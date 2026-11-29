@@ -1,76 +1,65 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp.js';
-import { SEMESTER, UNIVERSITY, todayLabel } from '../../utils/presentation.js';
+import { todayLabel } from '../../utils/presentation.js';
 import WorkspaceTrail from './WorkspaceTrail.jsx';
+import WorkspaceSidebar from './WorkspaceSidebar.jsx';
 import ScheduleDraftGuard from '../ScheduleDraftGuard.jsx';
-import Avatar from '../Avatar.jsx';
-
-const NAV = {
-    faculty: [
-        { to: '/faculty', label: 'Overview', end: true },
-        { to: '/faculty/availability', label: 'My availability' },
-        { to: '/faculty/consultations', label: 'Consultations' },
-    ],
-    student: [
-        { to: '/student', label: 'Overview', end: true },
-        { to: '/student/faculty', label: 'Find faculty', also: ['/student/request', '/student/booking-conflict'] },
-        { to: '/student/appointments', label: 'My appointments' },
-    ],
-};
+import {
+    isLeavingAvailability,
+    useDraftGuardEffects,
+    useRouteFocusAndScroll,
+} from './useShellNavigation.js';
 
 export default function Shell({ role }) {
     const {
-        now,
-        user,
-        signOut,
-        scheduleDraft,
-        setScheduleDraft,
-        saveFacultySchedule,
-        feedback,
-        setFeedback,
+        now, user, signOut, scheduleDraft, setScheduleDraft,
+        saveFacultySchedule, feedback, setFeedback, refreshWorkspace,
     } = useApp();
-    const { pathname, search, state } = useLocation();
+    const { pathname, search, state, key } = useLocation();
     const navigate = useNavigate();
     const [leaving, setLeaving] = useState(null);
     const [draftError, setDraftError] = useState('');
     const [open, setOpen] = useState(false);
     const loggingOut = useRef(false);
+    const bypassDraftGuard = useRef(false);
     const main = useRef(null);
-    const scrollPositions = useRef({});
 
     useEffect(function () {
-        function remember() {
-            scrollPositions.current[pathname] = window.scrollY;
+        if (user) {
+            loggingOut.current = false;
         }
-        window.addEventListener('scroll', remember);
-        return function () {
-            window.removeEventListener('scroll', remember);
-        };
-    }, [pathname]);
+    }, [user]);
 
-    const handleRouteEntry = useEffectEvent(function () {
-        setOpen(false);
-        setFeedback((state && state.feedback) || '');
-        const heading = main.current ? main.current.querySelector('h1') : null;
-        if (heading) {
-            heading.tabIndex = -1;
-            heading.focus({ preventScroll: true });
-            document.title = `${heading.textContent} · FacultyConnect`;
+    const userId = user && user.id;
+    const userRole = user && user.role;
+    useEffect(function () {
+        if (userId && userRole === role) {
+            refreshWorkspace({ id: userId, role: userRole }, userRole);
         }
-        const savedScroll = state && state.returnScroll !== undefined
-            ? state.returnScroll
-            : (scrollPositions.current[pathname] || 0);
-        window.scrollTo(0, savedScroll);
+    }, [pathname, userId, userRole, role, refreshWorkspace]);
+
+    const handleBlockNavigation = useCallback(function (target) {
+        setLeaving(target);
+        setDraftError('');
+    }, []);
+
+    useRouteFocusAndScroll({ pathname, search, state, key, mainRef: main, setOpen, setFeedback });
+    useDraftGuardEffects({
+        pathname, search, scheduleDraft, navigate,
+        bypassRef: bypassDraftGuard,
+        onBlock: handleBlockNavigation,
     });
 
-    useEffect(function () {
-        handleRouteEntry();
-    }, [pathname]);
+    const handleCloseSidebar = useCallback(function () { setOpen(false); }, []);
+    const handleToggleSidebar = useCallback(function () {
+        setOpen(function (current) { return !current; });
+    }, []);
 
     function finishLeaving() {
         const target = leaving;
         setLeaving(null);
+        bypassDraftGuard.current = true;
         if (target === 'logout') {
             loggingOut.current = true;
             signOut();
@@ -96,7 +85,7 @@ export default function Shell({ role }) {
 
     function handleSignOut() {
         if (scheduleDraft) {
-            setLeaving('logout');
+            handleBlockNavigation('logout');
             return;
         }
         loggingOut.current = true;
@@ -105,121 +94,56 @@ export default function Shell({ role }) {
     }
 
     function handleNavigation(event) {
-        const anchor = event.target.closest('a');
-        const href = anchor ? anchor.getAttribute('href') : null;
-        const target = href ? href.replace(/^#/, '') : null;
-        if (scheduleDraft && target && target.startsWith('/') && !target.startsWith('/faculty/availability') && !event.ctrlKey && !event.metaKey) {
+        if (
+            !scheduleDraft
+            || event.defaultPrevented
+            || (typeof event.button === 'number' && event.button !== 0)
+            || event.ctrlKey
+            || event.metaKey
+            || event.shiftKey
+            || event.altKey
+        ) {
+            return;
+        }
+        const target = event.target.closest('a')?.getAttribute('href')?.replace(/^#/, '');
+        if (isLeavingAvailability(target)) {
             event.preventDefault();
             event.stopPropagation();
-            setLeaving(target);
-            setDraftError('');
+            handleBlockNavigation(target);
         }
     }
 
-    if (!user && loggingOut.current) {
-        return null;
-    }
-    if (!user) {
-        return <Navigate to="/login" replace state={{ from: pathname + search, role: role }} />;
-    }
-    if (user.role !== role) {
-        return <Navigate to={`/${user.role}`} replace />;
-    }
-
-    function isActive(item) {
-        if (item.end) {
-            return pathname === item.to;
-        }
-        const paths = [item.to].concat(item.also || []);
-        return paths.some(function (p) {
-            return pathname.startsWith(p);
-        });
-    }
+    if (!user && loggingOut.current) { return null; }
+    if (!user) { return <Navigate to="/login" replace state={{ from: pathname + search, role }} />; }
+    if (user.role !== role) { return <Navigate to={`/${user.role}`} replace />; }
 
     return (
         <div className={`shell workspace-v2 workspace-${role}`} onClickCapture={handleNavigation}>
             <a
                 className="skip-link"
                 href="#workspace-content"
-                onClick={function (event) {
-                    event.preventDefault();
-                    if (main.current) {
-                        main.current.focus();
-                    }
-                }}
+                onClick={function (event) { event.preventDefault(); main.current?.focus(); }}
             >
                 Skip to content
             </a>
-            <aside className={`sidebar ${open ? 'open' : ''}`}>
-                <div className="mobile-bar">
-                    <Link to={`/${role}`} className="brand">FacultyConnect</Link>
-                    <button
-                        className="btn sm"
-                        aria-expanded={open}
-                        onClick={function () {
-                            setOpen(function (o) {
-                                return !o;
-                            });
-                        }}
-                    >
-                        {open ? 'Close' : 'Menu'}
-                    </button>
-                </div>
-                <div className="collapsible">
-                    <Link to={`/${role}`} className="brand">FacultyConnect</Link>
-                    <div className="brand-sub">{UNIVERSITY}</div>
-                    <hr />
-                    <div className="nav-label">{role} workspace</div>
-                    <nav className="nav" aria-label="Primary" onClick={function () { setOpen(false); }}>
-                        {NAV[role].map(function (item) {
-                            const active = isActive(item);
-                            return (
-                                <Link
-                                    key={item.to}
-                                    to={item.to}
-                                    className={active ? 'active' : ''}
-                                    aria-current={active ? 'page' : undefined}
-                                >
-                                    {item.label}
-                                </Link>
-                            );
-                        })}
-                    </nav>
-                    <div className="semester">
-                        <strong>{SEMESTER}</strong>
-                        <span>A little guidance goes a long way.</span>
-                    </div>
-                </div>
-                <div className="sidebar-foot collapsible">
-                    <div className="sidebar-identity">
-                        <Avatar person={user} size="sm" />
-                        <div style={{ minWidth: 0 }}>
-                            <div className="who" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {user.name}
-                            </div>
-                            <div className="role">{role === 'student' ? 'Student' : user.department}</div>
-                        </div>
-                    </div>
-                    <Link to={`/${role}/help`} aria-current={pathname === `/${role}/help` ? 'page' : undefined}>
-                        Help &amp; support
-                    </Link>
-                    <button className="link-btn" onClick={handleSignOut}>Log out →</button>
-                    <p className="session-note">Connected workspace · changes saved to database.</p>
-                </div>
-            </aside>
+            <WorkspaceSidebar
+                role={role}
+                user={user}
+                pathname={pathname}
+                open={open}
+                onToggle={handleToggleSidebar}
+                onClose={handleCloseSidebar}
+                onSignOut={handleSignOut}
+            />
             <main className="main" id="workspace-content" ref={main} tabIndex={-1}>
                 <div className="topline">
-                    <span className="eyebrow">Your academic connections</span>
+                    <span className="eyebrow">{role === 'faculty' ? 'Faculty workspace' : 'Student workspace'}</span>
                     <span>{todayLabel(now)}</span>
                 </div>
                 {feedback && (
                     <div className="feedback feedback-toast" role="status" aria-live="polite">
                         <span>{feedback}</span>
-                        <button
-                            type="button"
-                            aria-label="Dismiss notification"
-                            onClick={function () { setFeedback(''); }}
-                        >
+                        <button type="button" aria-label="Dismiss notification" onClick={function () { setFeedback(''); }}>
                             ×
                         </button>
                     </div>

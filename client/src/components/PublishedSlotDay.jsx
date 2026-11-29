@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../hooks/useApp.js';
 import { isFutureSlot } from '../utils/clock.js';
 import StatusBadge from './StatusBadge.jsx';
-import { isRequestOpen, modeLabel } from '../utils/presentation.js';
+import { formatSlotLocation, isRequestOpen, modeLabel } from '../utils/presentation.js';
 import { fmtShort, fmtRange } from '../utils/format.js';
 
-function PublishedSlotDay({ date, entries, referencedSlotIds }) {
+function PublishedSlotDay({ date, entries = [], referencedSlotIds }) {
     const { now } = useApp();
     const reservedCount = entries.filter(function (entry) {
         return Boolean(entry.holder);
@@ -29,7 +29,7 @@ function PublishedSlotDay({ date, entries, referencedSlotIds }) {
                             <div>
                                 <strong>{fmtRange(slot.start, slot.end)}</strong>
                                 <span className="meta">
-                                    {modeLabel(slot)} · {slot.location}{closedNote}
+                                    {modeLabel(slot)} · {formatSlotLocation(slot)}{closedNote}
                                 </span>
                             </div>
                             <StatusBadge status={(holder && holder.status) || 'available'} />
@@ -38,7 +38,7 @@ function PublishedSlotDay({ date, entries, referencedSlotIds }) {
                                     <Link className="btn" to={`/faculty/consultations/${holder.id}`}>
                                         View appointment
                                     </Link>
-                                ) : referencedSlotIds.has(slot.id) ? (
+                                ) : referencedSlotIds?.has(slot.id) ? (
                                     <span className="muted small">History retained</span>
                                 ) : (
                                     <>

@@ -5,6 +5,7 @@
 }
 .sidebar {
   background: var(--surface);
+  border-right: 1px solid var(--line);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -170,15 +171,6 @@
   height: 100%;
   min-width: 116px;
 }
-.hero-search {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 16px;
-}
-.hero-search .field {
-  margin: 0;
-  background: #fff;
-}
 .toolbar {
   display: flex;
   justify-content: space-between;
@@ -195,57 +187,6 @@
   color: var(--muted);
   font-size: 13px;
   margin: 0 0 20px;
-}
-.journey-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  list-style: none;
-  padding: 16px;
-  margin: 0 0 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.journey-steps li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.journey-steps li > span {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--grey-bg);
-  flex-shrink: 0;
-}
-.journey-steps li[aria-current="step"] {
-  color: var(--green);
-  font-weight: 600;
-}
-.journey-steps li[aria-current="step"] > span {
-  background: var(--green);
-  color: var(--surface);
-}
-.section-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--line);
-}
-.section-tabs a {
-  display: block;
-  padding: 12px 16px;
-  border-bottom: 3px solid transparent;
-}
-.section-tabs a[aria-current="page"] {
-  border-color: var(--green);
-  font-weight: 600;
 }
 
 .skip-link {
@@ -264,10 +205,14 @@
   opacity: 1;
   pointer-events: auto;
 }
-.main:focus, .page-head h1:focus {
+.main:focus:not(:focus-visible), .page-head h1:focus:not(:focus-visible) {
   outline: none;
 }
-.main, .card, .appt-row > *, .two-col > *, .overview-grid > *, .hero-search > *, .search-bar > * {
+.main:focus-visible, .page-head h1:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.main, .card, .appt-row > *, .two-col > *, .overview-grid > *, .search-bar > * {
   min-width: 0;
   overflow-wrap: anywhere;
 }

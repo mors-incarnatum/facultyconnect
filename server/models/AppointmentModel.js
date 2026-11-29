@@ -1,5 +1,10 @@
+// import module `mongoose`
 var mongoose = require('mongoose');
 
+// import shared appointment statuses from ./constants.js
+var constants = require('./constants.js');
+
+// defines the schema for collection `appointments`
 var AppointmentSchema = new mongoose.Schema({
     id: {
         type: String,
@@ -17,25 +22,53 @@ var AppointmentSchema = new mongoose.Schema({
     status: {
         type: String,
         required: true,
-        enum: ['pending', 'confirmed', 'completed', 'declined', 'cancelled'],
+        enum: constants.APPOINTMENT_STATUSES,
         default: 'pending'
     },
     subject: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     topic: {
         type: String,
-        default: null
+        default: null,
+        trim: true
     },
     description: {
         type: String,
-        default: null
+        default: null,
+        trim: true
     },
     autoDeclined: {
         type: Boolean,
         default: false
     }
+}, { timestamps: true });
+
+// prevent contradictory status combinations where autoDeclined is true without declined status
+AppointmentSchema.pre('validate', function () {
+    if (this.autoDeclined && this.status !== 'declined') {
+        this.invalidate('autoDeclined', 'Only declined appointments can be marked autoDeclined.');
+    }
 });
 
+// allow at most one active (pending or confirmed) booking per consultation slot
+AppointmentSchema.index(
+    { slotId: 1 },
+    { unique: true, partialFilterExpression: { status: { $in: ['pending', 'confirmed'] } } }
+);
+
+// index studentId for student appointment queries
+AppointmentSchema.index({ studentId: 1 });
+
+// index pending/status sweeps by status and slotId
+AppointmentSchema.index({ status: 1, slotId: 1 });
+
+/*
+    exports a mongoose.model object based on `AppointmentSchema` (defined above)
+    when another script exports from this file
+    This model executes CRUD operations
+    to collection `appointments` -> plural of the argument `Appointment`
+*/
 module.exports = mongoose.model('Appointment', AppointmentSchema);

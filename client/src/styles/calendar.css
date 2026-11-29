@@ -2,7 +2,10 @@
   padding: 20px 16px 16px;
 }
 .calendar-view-controls {
-  display: contents;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 .week-head {
   display: flex;
@@ -51,52 +54,23 @@
   font-size: 12px;
   border-radius: 6px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   color: var(--green);
   font-weight: 600;
 }
 .period-toggle button[aria-pressed="true"] {
   background: var(--green);
-  color: #fff;
+  color: var(--surface);
   border-color: var(--green);
 }
 .cal-scroll {
   overflow-x: auto;
 }
-.cal {
-  display: grid;
-  grid-template-columns: 52px repeat(5, minmax(96px, 1fr));
-  min-width: 600px;
-}
-.cal .dh {
-  text-align: center;
-  font-weight: 600;
-  font-size: 13px;
-  padding: 10px 4px;
-}
-.cal .dh.today {
-  background: var(--green-100);
-  color: var(--green);
-}
-.cal .th {
-  font-size: 12px;
-  color: var(--muted);
-  padding: 6px 4px;
-  height: 64px;
-}
-.cal .cell {
-  border: 1px solid var(--line);
-  margin: 0 0 -1px -1px;
-  height: 64px;
-  padding: 3px;
-}
-.cal .cell:empty {
-  background: transparent;
-}
 .cal-item {
   display: block;
   width: 100%;
-  height: 100%;
+  min-height: 100%;
+  height: auto;
   text-align: left;
   border: 0;
   border-radius: 6px;
@@ -105,7 +79,8 @@
   line-height: 1.35;
   background: var(--green-100);
   color: var(--green);
-  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 button.cal-item:hover {
   box-shadow: inset 0 0 0 1.5px var(--green);
@@ -115,15 +90,65 @@ button.cal-item.picked {
   background: var(--green-200);
 }
 .cal-item.own {
-  background: #f1efe6;
+  background: var(--grey-bg);
   color: var(--ink);
 }
 .cal-item.own.pending, .cal-item.reserved {
   background: var(--amber-bg);
   color: var(--amber);
 }
+.cal-item.class-conflict {
+  background: var(--red-bg, #fdecea);
+  color: var(--red, #912018);
+  border: 1px dashed var(--red, #b42318);
+}
+.cal-item.class-conflict:hover {
+  box-shadow: inset 0 0 0 1.5px var(--red, #b42318);
+}
 .cal-item.static {
   cursor: default;
+}
+.slot-faculty-names {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.slot-location-tag {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  opacity: 0.85;
+  line-height: 1.25;
+}
+.slot-conflict-tag {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--red, #912018);
+}
+.agenda-time-pill.class-conflict {
+  background: var(--red-bg, #fdecea);
+  border-color: var(--red, #b42318);
+  border-style: dashed;
+  color: var(--red, #912018);
+}
+.pill-conflict {
+  font-weight: 600;
+  margin-left: 4px;
+}
+.class-conflict-note {
+  color: var(--red, #912018);
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.badge.class-conflict-badge {
+  background: var(--red-bg, #fdecea);
+  color: var(--red, #912018);
+  border: 1px solid var(--red, #b42318);
 }
 .legend {
   display: flex;
@@ -182,6 +207,7 @@ button.cal-item.picked {
 }
 
 .agenda-scope-btn {
+  min-height: 38px;
   padding: 6px 14px;
   font-size: 13px;
   font-weight: 600;
@@ -190,7 +216,7 @@ button.cal-item.picked {
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .agenda-scope-btn:hover {
@@ -200,7 +226,7 @@ button.cal-item.picked {
 
 .agenda-scope-btn.active {
   background: var(--green);
-  color: #fff;
+  color: var(--surface);
   border-color: var(--green);
 }
 
@@ -213,6 +239,7 @@ button.cal-item.picked {
 }
 
 .agenda-sort-select {
+  min-height: 38px;
   padding: 6px 10px;
   border-radius: 6px;
   border: 1px solid var(--line);
@@ -222,12 +249,37 @@ button.cal-item.picked {
   font-weight: 500;
 }
 
+.agenda-more-filters {
+  width: 100%;
+}
+
+.agenda-more-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm, 6px);
+  user-select: none;
+}
+
+.agenda-more-summary:hover {
+  background: var(--green-100);
+}
+
+.agenda-more-filters[open] .agenda-more-summary {
+  margin-bottom: 8px;
+}
+
 .agenda-filters-card {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: flex-end;
-  background: #faf8f5;
+  background: var(--surface-subtle);
   padding: 12px 14px;
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -251,15 +303,17 @@ button.cal-item.picked {
 
 .agenda-filter-field input,
 .agenda-filter-field select {
+  min-height: 38px;
   padding: 6px 8px;
   font-size: 13px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
 }
 
 .agenda-reset-btn {
+  min-height: 38px;
   padding: 6px 12px;
   font-size: 12px;
   border-radius: 6px;
@@ -267,12 +321,11 @@ button.cal-item.picked {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  height: 33px;
   align-self: flex-end;
 }
 
 .agenda-reset-btn:hover {
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
   border-color: var(--ink);
 }
@@ -319,7 +372,7 @@ button.cal-item.picked {
   font-size: 11px;
   font-weight: 700;
   background: var(--green);
-  color: #fff;
+  color: var(--surface);
   padding: 2px 8px;
   border-radius: 12px;
   text-transform: uppercase;
@@ -333,18 +386,18 @@ button.cal-item.picked {
 }
 
 .agenda-faculty-card {
-  background: #ffffff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 14px 16px;
   margin-bottom: 10px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .agenda-faculty-card:hover {
-  border-color: #cbd5cb;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  border-color: var(--line-strong);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
 .agenda-faculty-top {
@@ -382,7 +435,7 @@ button.cal-item.picked {
   gap: 8px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid #f2efe9;
+  border-top: 1px solid var(--line);
 }
 
 .agenda-pill-label {
@@ -406,29 +459,34 @@ button.cal-item.picked {
   background: var(--green-100);
   color: var(--green);
   cursor: pointer;
-  transition: all 0.15s ease;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .agenda-time-pill:hover {
   background: var(--green-200);
-  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agenda-time-pill:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .agenda-time-pill.selected {
   background: var(--green);
-  color: #ffffff;
+  color: var(--surface);
   border-color: var(--green);
   box-shadow: 0 2px 4px rgba(45, 90, 72, 0.25);
 }
 
 .agenda-time-pill .pill-mode {
   font-size: 11px;
-  font-weight: 400;
-  opacity: 0.85;
+  font-weight: 500;
 }
 
 .agenda-grouped-card {
-  background: #ffffff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 16px;
@@ -505,7 +563,7 @@ button.cal-item.picked {
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   position: relative;
   min-height: 60px;
 }
@@ -517,27 +575,29 @@ button.cal-item.picked {
 
 .agenda-day-tab.selected {
   background: var(--green);
-  color: #ffffff;
+  color: var(--surface);
   border-color: var(--green);
   box-shadow: 0 2px 6px rgba(45, 90, 72, 0.25);
 }
 
 .agenda-day-tab.selected .agenda-tab-dow {
-  color: #e8eee4;
+  color: var(--green-100);
 }
 
 .agenda-day-tab.selected .agenda-tab-count {
-  color: #dcebe1;
+  color: var(--green-200);
   background: rgba(255, 255, 255, 0.18);
 }
 
 .agenda-day-tab.empty {
-  opacity: 0.6;
-  background: #fbf9f6;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  border-style: dashed;
 }
 
 .agenda-day-tab.empty:hover {
-  opacity: 0.9;
+  color: var(--ink);
+  border-style: solid;
   background: var(--green-100);
 }
 
@@ -555,6 +615,7 @@ button.cal-item.picked {
   font-weight: 700;
   margin: 3px 0 2px;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .agenda-tab-count {
@@ -562,7 +623,7 @@ button.cal-item.picked {
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 10px;
-  background: #edeae2;
+  background: var(--grey-bg);
   color: var(--muted);
   line-height: 1.2;
 }
@@ -578,7 +639,7 @@ button.cal-item.picked {
 }
 
 .agenda-day-tab.selected .agenda-tab-today-dot {
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .agenda-entity-strip {
@@ -594,6 +655,7 @@ button.cal-item.picked {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 38px;
   padding: 6px 14px;
   border-radius: 20px;
   border: 1px solid var(--line);
@@ -603,7 +665,7 @@ button.cal-item.picked {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .agenda-entity-tab:hover {
@@ -613,7 +675,7 @@ button.cal-item.picked {
 
 .agenda-entity-tab.selected {
   background: var(--green);
-  color: #ffffff;
+  color: var(--surface);
   border-color: var(--green);
   box-shadow: 0 2px 4px rgba(45, 90, 72, 0.2);
 }
@@ -622,12 +684,12 @@ button.cal-item.picked {
   font-size: 11px;
   padding: 1px 6px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--shadow-sm);
 }
 
 .agenda-entity-tab.selected .tab-badge {
   background: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  color: var(--surface);
 }
 
 .agenda-day-stepper {
@@ -640,6 +702,7 @@ button.cal-item.picked {
 }
 
 .agenda-stepper-btn {
+  min-height: 38px;
   background: none;
   border: 1px solid var(--line);
   color: var(--green);
@@ -648,7 +711,7 @@ button.cal-item.picked {
   padding: 5px 10px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .agenda-stepper-btn:hover {
@@ -672,7 +735,7 @@ button.cal-item.picked {
 .agenda-day-empty {
   text-align: center;
   padding: 32px 16px;
-  background: #faf8f5;
+  background: var(--surface-subtle);
   border: 1px dashed var(--line);
   border-radius: 8px;
   margin: 10px 0;

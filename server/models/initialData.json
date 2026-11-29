@@ -10,20 +10,13 @@
     {
       "id": "f1",
       "name": "Dr. Sofia Santos",
-      "email": "sample.sofia.santos@dlsu.edu.ph",
+      "email": "sofia.santos@dlsu.edu.ph",
+      "pw": "sofia.santos#2026",
       "rank": "Associate Professor",
       "department": "Software Technology",
       "pronouns": "she/her",
       "avatar": "/avatars/sofia-santos.svg",
       "motto": "Demystifying algorithms one whiteboard trace at a time. Never fear recursion!",
-      "subjects": [
-        "Data Structures and Algorithms",
-        "Algorithms and Complexity"
-      ],
-      "courses": [
-        "CCDSALG",
-        "CSALGCM"
-      ],
       "specialties": [
         "Data Structures & Algorithms",
         "Algorithmic Complexity",
@@ -33,27 +26,20 @@
       "education": "Ph.D. in Computer Science, De La Salle University; M.S. Computer Science, UP Diliman",
       "consultationStyle": "Interactive problem solving, whiteboard state tracing, high patience, and warm Earl Grey tea.",
       "consultationTip": "Bring your pseudocode or a failing edge-case test. We'll trace the call stack step-by-step together!",
-      "office": "CCS consultation room 1 (sample)",
-      "color": "#2d5a48",
-      "bio": "Algorithms enthusiast, competitive programming mentor, and big-O notation purist. Dr. Santos has guided hundreds of students through complex graph traversals, dynamic programming hurdles, and the dreaded CCDSALG machine project. Her consultations are collaborative problem-solving sessions where students are encouraged to draw out memory states and question edge cases."
+      "office": "GK302A",
+      "bio": "Algorithms enthusiast, competitive programming mentor, and big-O notation purist. Dr. Santos has guided hundreds of students through complex graph traversals, dynamic programming hurdles, and the dreaded CCDSALG machine project. Her consultations are collaborative problem-solving sessions where students are encouraged to draw out memory states and question edge cases.",
+      "campus": "Manila"
     },
     {
       "id": "f2",
       "name": "Dr. Miguel Reyes",
-      "email": "sample.miguel.reyes@dlsu.edu.ph",
+      "email": "miguel.reyes@dlsu.edu.ph",
+      "pw": "miguel.reyes#2026",
       "rank": "Assistant Professor",
       "department": "Software Technology",
       "pronouns": "he/him",
       "avatar": "/avatars/miguel-reyes.svg",
       "motto": "Pointers aren't scary once you can picture memory. Let's conquer the segfaults together.",
-      "subjects": [
-        "Logic Formulation and Introductory Programming",
-        "Programming with Structured Data Types"
-      ],
-      "courses": [
-        "CCPROG1",
-        "CCPROG2"
-      ],
       "specialties": [
         "Introductory Programming (C)",
         "Memory Management",
@@ -63,27 +49,20 @@
       "education": "Ph.D. in Information Technology, University of Melbourne; B.S. Computer Science, DLSU (Magna Cum Laude)",
       "consultationStyle": "Live code tracing, visual memory layout sketches, and friendly step-by-step GDB debugging.",
       "consultationTip": "Segfault? Bring your GDB backtrace or terminal output and we'll hunt down that dangling pointer in minutes.",
-      "office": "CCS consultation room 2 (sample)",
-      "color": "#8a5a1f",
-      "bio": "Dedicated mentor for novice programmers navigating the foundational leap into C programming. Dr. Reyes believes that wrestling with memory allocation and structs is a rite of passage, not a roadblock. Renowned for his patient debugging style, terminal workflows, and relatable analogies (like explaining linked lists using Manila train cars)."
+      "office": "GK302B",
+      "bio": "Dedicated mentor for novice programmers navigating the foundational leap into C programming. Dr. Reyes believes that wrestling with memory allocation and structs is a rite of passage, not a roadblock. Renowned for his patient debugging style, terminal workflows, and relatable analogies (like explaining linked lists using Manila train cars).",
+      "campus": "Manila"
     },
     {
       "id": "f3",
       "name": "Prof. Andrea Cruz",
-      "email": "sample.andrea.cruz@dlsu.edu.ph",
+      "email": "andrea.cruz@dlsu.edu.ph",
+      "pw": "andrea.cruz#2026",
       "rank": "Professor",
       "department": "Computer Technology",
       "pronouns": "she/her",
       "avatar": "/avatars/andrea-cruz.svg",
       "motto": "From silicon gates to global packets—understanding the physical heartbeat of computing.",
-      "subjects": [
-        "Introduction to Computer Organization and Architecture 1",
-        "Computer Networks"
-      ],
-      "courses": [
-        "CSARCH1",
-        "CSNETWK"
-      ],
       "specialties": [
         "Computer Architecture",
         "Network Routing & Protocols",
@@ -93,27 +72,20 @@
       "education": "Ph.D. in Electrical & Computer Engineering, NTU Singapore; B.S. Computer Engineering, DLSU",
       "consultationStyle": "Hardware block diagrams, packet trace reviews, subnetting drills, and calm, authoritative guidance.",
       "consultationTip": "Stuck on Wireshark captures or pipeline stalls? Grab your lab sheets and packet capture files.",
-      "office": "CCS consultation room 3 (sample)",
-      "color": "#4a5f8a",
-      "bio": "Veteran computer architect and networking researcher with 15+ years in high-performance computing and packet-switched topologies. Prof. Cruz makes deep hardware concepts tangible, whether you're calculating subnet masks, deciphering CPU pipeline hazards, or configuring VLANs. Fiercely supportive of undergraduate research and women in systems engineering."
+      "office": "GK304",
+      "bio": "Veteran computer architect and networking researcher with 15+ years in high-performance computing and packet-switched topologies. Prof. Cruz makes deep hardware concepts tangible, whether you're calculating subnet masks, deciphering CPU pipeline hazards, or configuring VLANs. Fiercely supportive of undergraduate research and women in systems engineering.",
+      "campus": "Manila"
     },
     {
       "id": "f4",
       "name": "Dr. Paolo Mendoza",
-      "email": "sample.paolo.mendoza@dlsu.edu.ph",
+      "email": "paolo.mendoza@dlsu.edu.ph",
+      "pw": "paolo.mendoza#2026",
       "rank": "Lecturer",
       "department": "Information Technology",
       "pronouns": "he/him",
       "avatar": "/avatars/paolo-mendoza.svg",
       "motto": "Building scalable, resilient web systems that withstand real human traffic.",
-      "subjects": [
-        "Web Application Development",
-        "Information Management"
-      ],
-      "courses": [
-        "CCAPDEV",
-        "CCINFOM"
-      ],
       "specialties": [
         "Full-Stack Web Architecture",
         "RESTful API Design",
@@ -123,27 +95,20 @@
       "education": "Doctor of Information Technology, DLSU; Former Principal Engineer at FinTech SEA",
       "consultationStyle": "Live architecture review, REST API contract inspection, DevTools network debugging, and agile code reviews.",
       "consultationTip": "Have your repository branch pulled and database migrations ready. We'll inspect network requests and query latency together.",
-      "office": "CCS consultation room 4 (sample)",
-      "color": "#7a4a6a",
-      "bio": "Practicing engineering consultant by day and passionate tech lecturer by night. Dr. Mendoza bridges academic theory with high-growth startup practices. He reviews student web architecture, RESTful API contracts, and schema designs with the eye of a veteran tech lead. A vocal champion of clean Git discipline, automated testing, and snappy frontend performance."
+      "office": "MH302",
+      "bio": "Practicing engineering consultant by day and passionate tech lecturer by night. Dr. Mendoza bridges academic theory with high-growth startup practices. He reviews student web architecture, RESTful API contracts, and schema designs with the eye of a veteran tech lead. A vocal champion of clean Git discipline, automated testing, and snappy frontend performance.",
+      "campus": "Manila"
     },
     {
       "id": "f5",
       "name": "Dr. Camille Garcia",
-      "email": "sample.camille.garcia@dlsu.edu.ph",
+      "email": "camille.garcia@dlsu.edu.ph",
+      "pw": "camille.garcia#2026",
       "rank": "Associate Professor",
       "department": "Software Technology",
       "pronouns": "she/her",
       "avatar": "/avatars/camille-garcia.svg",
       "motto": "Clean architecture is kindness to your future self. Design software crafted to last.",
-      "subjects": [
-        "Object Oriented Programming",
-        "Software Engineering"
-      ],
-      "courses": [
-        "CCPROG3",
-        "CSSWENG"
-      ],
       "specialties": [
         "Object-Oriented Design (Java)",
         "Software Architecture & SOLID",
@@ -153,27 +118,20 @@
       "education": "Ph.D. in Software Engineering, Carnegie Mellon (Visiting Scholar) / DLSU; B.S. CS-ST",
       "consultationStyle": "UML refactoring sessions, design pattern walkthroughs, code smell diagnosis, and supportive team mentorship.",
       "consultationTip": "Bring your class diagrams or git commit log. We can refactor any tangled inheritance hierarchy!",
-      "office": "CCS consultation room 5 (sample)",
-      "color": "#3f7a5a",
-      "bio": "Software engineering craftsman and OOP evangelist. Dr. Garcia champions SOLID principles, modular patterns, and comprehensive unit testing. Her consultations are celebrated for transforming messy, monolithic God objects into elegant, extensible class hierarchies. She also coaches capstone teams on agile velocity, conflict resolution, and PR etiquette."
+      "office": "GK306",
+      "bio": "Software engineering craftsman and OOP evangelist. Dr. Garcia champions SOLID principles, modular patterns, and comprehensive unit testing. Her consultations are celebrated for transforming messy, monolithic God objects into elegant, extensible class hierarchies. She also coaches capstone teams on agile velocity, conflict resolution, and PR etiquette.",
+      "campus": "Manila"
     },
     {
       "id": "f6",
       "name": "Prof. Rafael Domingo",
-      "email": "sample.rafael.domingo@dlsu.edu.ph",
+      "email": "rafael.domingo@dlsu.edu.ph",
+      "pw": "rafael.domingo#2026",
       "rank": "Professor",
       "department": "Information Technology",
       "pronouns": "he/him",
       "avatar": "/avatars/rafael-domingo.svg",
       "motto": "Data always tells a story—if your schemas, indexes, and queries respect its integrity.",
-      "subjects": [
-        "Information Management",
-        "Web Application Development"
-      ],
-      "courses": [
-        "CCINFOM",
-        "CCAPDEV"
-      ],
       "specialties": [
         "Database Normalization (3NF/BCNF)",
         "SQL Query Optimization",
@@ -183,124 +141,331 @@
       "education": "Ph.D. in Computer Science, Tokyo Institute of Technology; M.S. Information Systems, DLSU",
       "consultationStyle": "ERD auditing, SQL EXPLAIN plan dissection, database riddle challenges, and storytelling with a warm smile.",
       "consultationTip": "Bring your ER diagram and slow SQL queries. We'll turn full table scans into lightning-fast index seeks!",
-      "office": "CCS consultation room 6 (sample)",
-      "color": "#9a5a3a",
-      "bio": "Database guru and data modeling specialist with three decades of experience consulting on national enterprise database projects. Prof. Domingo is renowned for his humor, infectious love for 3NF normalization, and uncanny ability to spot an N+1 query problem from ten feet away. He loves helping students optimize complex SQL queries and architect robust data pipelines."
+      "office": "MH201",
+      "bio": "Database guru and data modeling specialist with three decades of experience consulting on national enterprise database projects. Prof. Domingo is renowned for his humor, infectious love for 3NF normalization, and uncanny ability to spot an N+1 query problem from ten feet away. He loves helping students optimize complex SQL queries and architect robust data pipelines.",
+      "campus": "Manila"
     }
   ],
   "initialStudents": [
     {
       "id": "s1",
       "name": "Alex Dela Cruz",
-      "email": "sample.alex.delacruz@dlsu.edu.ph",
+      "email": "alex_delacruz@dlsu.edu.ph",
+      "pw": "alex.delacruz#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/alex-delacruz.svg",
       "program": "BS Computer Science major in Software Technology",
       "yearLevel": "3rd Year",
-      "motto": "Building automated tools to catch bugs before they reach production.",
-      "interests": [
-        "Compiler Design",
-        "Automated Testing",
-        "Systems Programming"
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec01",
+        "sec03",
+        "sec06",
+        "sec07"
       ]
     },
     {
       "id": "s2",
       "name": "Maya Reyes",
-      "email": "sample.maya.reyes@dlsu.edu.ph",
+      "email": "maya_reyes@dlsu.edu.ph",
+      "pw": "maya.reyes#2026",
       "pronouns": "she/her",
       "avatar": "/avatars/maya-reyes.svg",
       "program": "BS Information Technology",
       "yearLevel": "2nd Year",
-      "motto": "Designing digital interfaces that empower everyone in our university community.",
-      "interests": [
-        "UI/UX Design",
-        "Accessible Frontend",
-        "Design Systems"
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec01",
+        "sec07",
+        "sec09"
       ]
     },
     {
       "id": "s3",
       "name": "Daniel Tan",
-      "email": "sample.daniel.tan@dlsu.edu.ph",
+      "email": "daniel_tan@dlsu.edu.ph",
+      "pw": "daniel.tan#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/daniel-tan.svg",
       "program": "BS Computer Science major in Computer Systems Engineering",
       "yearLevel": "4th Year",
-      "motto": "Exploring the intersection of embedded microcontrollers and robotics.",
-      "interests": [
-        "Computer Architecture",
-        "FPGA",
-        "Robotics & IoT"
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec02",
+        "sec04",
+        "sec05"
       ]
     },
     {
       "id": "s4",
       "name": "Isabella Navarro",
-      "email": "sample.isabella.navarro@dlsu.edu.ph",
+      "email": "isabella_navarro@dlsu.edu.ph",
+      "pw": "isabella.navarro#2026",
       "pronouns": "she/her",
       "avatar": "/avatars/isabella-navarro.svg",
       "program": "BS Information Systems",
       "yearLevel": "3rd Year",
-      "motto": "Connecting data insights with product decisions to solve real campus problems.",
-      "interests": [
-        "Product Management",
-        "Information Architecture",
-        "Data Analytics"
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec02",
+        "sec08",
+        "sec11"
       ]
     },
     {
       "id": "s5",
       "name": "Jacob Lim",
-      "email": "sample.jacob.lim@dlsu.edu.ph",
+      "email": "jacob_lim@dlsu.edu.ph",
+      "pw": "jacob.lim#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/jacob-lim.svg",
       "program": "BS Computer Science major in Network and Information Security",
       "yearLevel": "2nd Year",
-      "motto": "Defending web protocols and uncovering vulnerabilities before the bad actors do.",
-      "interests": [
-        "Network Security",
-        "CTF Challenges",
-        "Cryptographic Protocols"
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec01",
+        "sec04",
+        "sec05",
+        "sec09"
       ]
+    }
+  ],
+  "initialCourseSections": [
+    {
+      "id": "sec01",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCDSALG",
+      "courseTitle": "Data Structures and Algorithms",
+      "section": "S11",
+      "facultyId": "f1",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "09:15",
+      "end": "10:45",
+      "campus": "Manila",
+      "room": "GK201"
+    },
+    {
+      "id": "sec02",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSALGCM",
+      "courseTitle": "Algorithms and Complexity",
+      "section": "S12",
+      "facultyId": "f1",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Laguna",
+      "room": "MRE204"
+    },
+    {
+      "id": "sec03",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCPROG1",
+      "courseTitle": "Logic Formulation and Introductory Programming",
+      "section": "S11",
+      "facultyId": "f2",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "GK302B"
+    },
+    {
+      "id": "sec04",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCPROG2",
+      "courseTitle": "Programming with Structured Data Types",
+      "section": "S12",
+      "facultyId": "f2",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "14:30",
+      "end": "16:00",
+      "campus": "Laguna",
+      "room": "MRW102"
+    },
+    {
+      "id": "sec05",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSARCH1",
+      "courseTitle": "Introduction to Computer Organization and Architecture 1",
+      "section": "S11",
+      "facultyId": "f3",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "13:00",
+      "end": "14:30",
+      "campus": "Manila",
+      "room": "GK304"
+    },
+    {
+      "id": "sec06",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSNETWK",
+      "courseTitle": "Computer Networks",
+      "section": "S11",
+      "facultyId": "f3",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "09:15",
+      "end": "10:45",
+      "campus": "Laguna",
+      "room": "MRR201"
+    },
+    {
+      "id": "sec07",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCAPDEV",
+      "courseTitle": "Web Application Development",
+      "section": "S11",
+      "facultyId": "f4",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "13:00",
+      "end": "14:30",
+      "campus": "Laguna",
+      "room": "UH204"
+    },
+    {
+      "id": "sec08",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseTitle": "Information Management",
+      "section": "S12",
+      "facultyId": "f4",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "14:30",
+      "end": "16:00",
+      "campus": "Manila",
+      "room": "V302"
+    },
+    {
+      "id": "sec09",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCPROG3",
+      "courseTitle": "Object Oriented Programming",
+      "section": "S11",
+      "facultyId": "f5",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "14:30",
+      "end": "16:00",
+      "campus": "Manila",
+      "room": "GK306"
+    },
+    {
+      "id": "sec10",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSSWENG",
+      "courseTitle": "Software Engineering",
+      "section": "S11",
+      "facultyId": "f5",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "10:00",
+      "end": "12:00",
+      "campus": "Manila",
+      "room": "GK306"
+    },
+    {
+      "id": "sec11",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseTitle": "Information Management",
+      "section": "S11",
+      "facultyId": "f6",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "14:30",
+      "end": "16:00",
+      "campus": "Laguna",
+      "room": "GT109"
+    },
+    {
+      "id": "sec12",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCAPDEV",
+      "courseTitle": "Web Application Development",
+      "section": "S12",
+      "facultyId": "f6",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "13:00",
+      "end": "15:00",
+      "campus": "Manila",
+      "room": "A201"
     }
   ],
   "initialSlots": [
     {
       "id": "sl01",
       "facultyId": "f1",
-      "start": "09:00",
-      "end": "09:30",
+      "start": "14:30",
+      "end": "15:00",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 3
+      "location": "GK302A",
+      "dayOffset": 3,
+      "campus": "Manila",
+      "weekday": "Friday"
     },
     {
       "id": "sl02",
       "facultyId": "f1",
-      "start": "09:30",
-      "end": "10:00",
+      "start": "15:00",
+      "end": "15:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 3
+      "location": "GK302A",
+      "dayOffset": 3,
+      "campus": "Manila",
+      "weekday": "Friday"
     },
     {
       "id": "sl03",
       "facultyId": "f1",
-      "start": "10:00",
-      "end": "10:30",
+      "start": "15:30",
+      "end": "16:00",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 3
+      "location": "GK302A",
+      "dayOffset": 3,
+      "campus": "Manila",
+      "weekday": "Friday"
     },
     {
       "id": "sl04",
       "facultyId": "f1",
-      "start": "10:30",
-      "end": "11:00",
+      "start": "16:00",
+      "end": "16:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 3
+      "location": "GK302A",
+      "dayOffset": 3,
+      "campus": "Manila",
+      "weekday": "Friday"
     },
     {
       "id": "sl05",
@@ -308,8 +473,10 @@
       "start": "13:00",
       "end": "13:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 6
+      "location": "MRE204",
+      "dayOffset": 6,
+      "campus": "Laguna",
+      "weekday": "Monday"
     },
     {
       "id": "sl06",
@@ -317,35 +484,43 @@
       "start": "10:00",
       "end": "10:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 7
+      "location": "MH202",
+      "dayOffset": 7,
+      "campus": "Manila",
+      "weekday": "Tuesday"
     },
     {
       "id": "sl07",
       "facultyId": "f1",
-      "start": "14:00",
-      "end": "14:30",
+      "start": "11:00",
+      "end": "11:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": -1
+      "location": "GK302A",
+      "dayOffset": 2,
+      "campus": "Manila",
+      "weekday": "Thursday"
     },
     {
       "id": "sl08",
       "facultyId": "f1",
-      "start": "09:00",
-      "end": "09:30",
+      "start": "13:00",
+      "end": "13:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": -8
+      "location": "GK302A",
+      "dayOffset": -8,
+      "campus": "Manila",
+      "weekday": "Monday"
     },
     {
       "id": "sl09",
       "facultyId": "f1",
-      "start": "11:00",
-      "end": "11:30",
+      "start": "09:30",
+      "end": "10:00",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": -7
+      "location": "MRE204",
+      "dayOffset": -7,
+      "campus": "Laguna",
+      "weekday": "Tuesday"
     },
     {
       "id": "sl10",
@@ -354,7 +529,9 @@
       "end": "14:30",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 6
+      "dayOffset": 6,
+      "campus": "",
+      "weekday": "Monday"
     },
     {
       "id": "sl11",
@@ -363,25 +540,31 @@
       "end": "15:00",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 6
+      "dayOffset": 6,
+      "campus": "",
+      "weekday": "Monday"
     },
     {
       "id": "sl12",
       "facultyId": "f2",
-      "start": "14:00",
-      "end": "14:30",
+      "start": "13:00",
+      "end": "13:30",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": -1
+      "dayOffset": 3,
+      "campus": "",
+      "weekday": "Friday"
     },
     {
       "id": "sl13",
       "facultyId": "f2",
-      "start": "14:30",
-      "end": "15:00",
+      "start": "13:30",
+      "end": "14:00",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": -1
+      "dayOffset": 3,
+      "campus": "",
+      "weekday": "Friday"
     },
     {
       "id": "sl14",
@@ -389,8 +572,10 @@
       "start": "15:00",
       "end": "15:30",
       "mode": "in-person",
-      "location": "CCS consultation room 2 (sample)",
-      "dayOffset": 8
+      "location": "MH204",
+      "dayOffset": 8,
+      "campus": "Manila",
+      "weekday": "Wednesday"
     },
     {
       "id": "sl15",
@@ -398,17 +583,21 @@
       "start": "11:00",
       "end": "11:30",
       "mode": "in-person",
-      "location": "CCS consultation room 3 (sample)",
-      "dayOffset": 1
+      "location": "GK304",
+      "dayOffset": 1,
+      "campus": "Manila",
+      "weekday": "Wednesday"
     },
     {
       "id": "sl16",
       "facultyId": "f3",
-      "start": "10:00",
-      "end": "10:30",
+      "start": "11:00",
+      "end": "11:30",
       "mode": "in-person",
-      "location": "CCS consultation room 3 (sample)",
-      "dayOffset": 3
+      "location": "GK304",
+      "dayOffset": 3,
+      "campus": "Manila",
+      "weekday": "Friday"
     },
     {
       "id": "sl17",
@@ -416,8 +605,10 @@
       "start": "10:30",
       "end": "11:00",
       "mode": "in-person",
-      "location": "CCS consultation room 3 (sample)",
-      "dayOffset": 9
+      "location": "MRR201",
+      "dayOffset": 9,
+      "campus": "Laguna",
+      "weekday": "Thursday"
     },
     {
       "id": "sl18",
@@ -425,8 +616,10 @@
       "start": "10:00",
       "end": "10:30",
       "mode": "in-person",
-      "location": "CCS consultation room 3 (sample)",
-      "dayOffset": -6
+      "location": "GK304",
+      "dayOffset": -6,
+      "campus": "Manila",
+      "weekday": "Wednesday"
     },
     {
       "id": "sl19",
@@ -434,17 +627,21 @@
       "start": "09:30",
       "end": "10:00",
       "mode": "in-person",
-      "location": "CCS consultation room 3 (sample)",
-      "dayOffset": 8
+      "location": "MRR201",
+      "dayOffset": 8,
+      "campus": "Laguna",
+      "weekday": "Wednesday"
     },
     {
       "id": "sl20",
       "facultyId": "f4",
-      "start": "09:30",
-      "end": "10:00",
+      "start": "13:00",
+      "end": "13:30",
       "mode": "in-person",
-      "location": "CCS consultation room 4 (sample)",
-      "dayOffset": 6
+      "location": "MH302",
+      "dayOffset": 6,
+      "campus": "Manila",
+      "weekday": "Monday"
     },
     {
       "id": "sl21",
@@ -452,8 +649,10 @@
       "start": "09:00",
       "end": "09:30",
       "mode": "in-person",
-      "location": "CCS consultation room 4 (sample)",
-      "dayOffset": 0
+      "location": "MH302",
+      "dayOffset": 0,
+      "campus": "Manila",
+      "weekday": "Tuesday"
     },
     {
       "id": "sl22",
@@ -461,17 +660,21 @@
       "start": "11:00",
       "end": "11:30",
       "mode": "in-person",
-      "location": "CCS consultation room 4 (sample)",
-      "dayOffset": 2
+      "location": "LC1-206",
+      "dayOffset": 2,
+      "campus": "Laguna",
+      "weekday": "Thursday"
     },
     {
       "id": "sl23",
       "facultyId": "f4",
-      "start": "09:30",
-      "end": "10:00",
+      "start": "13:00",
+      "end": "13:30",
       "mode": "in-person",
-      "location": "CCS consultation room 4 (sample)",
-      "dayOffset": -5
+      "location": "MH302",
+      "dayOffset": -5,
+      "campus": "Manila",
+      "weekday": "Thursday"
     },
     {
       "id": "sl24",
@@ -479,8 +682,10 @@
       "start": "09:00",
       "end": "09:30",
       "mode": "in-person",
-      "location": "CCS consultation room 4 (sample)",
-      "dayOffset": 7
+      "location": "LC1-206",
+      "dayOffset": 7,
+      "campus": "Laguna",
+      "weekday": "Tuesday"
     },
     {
       "id": "sl25",
@@ -488,8 +693,10 @@
       "start": "09:30",
       "end": "10:00",
       "mode": "in-person",
-      "location": "CCS consultation room 5 (sample)",
-      "dayOffset": 1
+      "location": "GK306",
+      "dayOffset": 1,
+      "campus": "Manila",
+      "weekday": "Wednesday"
     },
     {
       "id": "sl26",
@@ -497,8 +704,10 @@
       "start": "13:30",
       "end": "14:00",
       "mode": "in-person",
-      "location": "CCS consultation room 5 (sample)",
-      "dayOffset": 2
+      "location": "MRR204",
+      "dayOffset": 2,
+      "campus": "Laguna",
+      "weekday": "Thursday"
     },
     {
       "id": "sl27",
@@ -506,8 +715,10 @@
       "start": "10:00",
       "end": "10:30",
       "mode": "in-person",
-      "location": "CCS consultation room 5 (sample)",
-      "dayOffset": 0
+      "location": "GK306",
+      "dayOffset": 0,
+      "campus": "Manila",
+      "weekday": "Tuesday"
     },
     {
       "id": "sl28",
@@ -515,17 +726,21 @@
       "start": "14:00",
       "end": "14:30",
       "mode": "in-person",
-      "location": "CCS consultation room 5 (sample)",
-      "dayOffset": 9
+      "location": "MRR204",
+      "dayOffset": 9,
+      "campus": "Laguna",
+      "weekday": "Thursday"
     },
     {
       "id": "sl29",
       "facultyId": "f5",
-      "start": "10:00",
-      "end": "10:30",
+      "start": "14:00",
+      "end": "14:30",
       "mode": "in-person",
-      "location": "CCS consultation room 5 (sample)",
-      "dayOffset": -13
+      "location": "GK306",
+      "dayOffset": -13,
+      "campus": "Manila",
+      "weekday": "Wednesday"
     },
     {
       "id": "sl30",
@@ -533,8 +748,10 @@
       "start": "10:30",
       "end": "11:00",
       "mode": "in-person",
-      "location": "CCS consultation room 6 (sample)",
-      "dayOffset": 2
+      "location": "MH201",
+      "dayOffset": 2,
+      "campus": "Manila",
+      "weekday": "Thursday"
     },
     {
       "id": "sl31",
@@ -542,17 +759,21 @@
       "start": "14:00",
       "end": "14:30",
       "mode": "in-person",
-      "location": "CCS consultation room 6 (sample)",
-      "dayOffset": 3
+      "location": "LC2-104",
+      "dayOffset": 3,
+      "campus": "Laguna",
+      "weekday": "Friday"
     },
     {
       "id": "sl32",
       "facultyId": "f6",
-      "start": "15:30",
-      "end": "16:00",
+      "start": "11:00",
+      "end": "11:30",
       "mode": "in-person",
-      "location": "CCS consultation room 6 (sample)",
-      "dayOffset": 7
+      "location": "LC2-104",
+      "dayOffset": 7,
+      "campus": "Laguna",
+      "weekday": "Tuesday"
     },
     {
       "id": "sl33",
@@ -561,25 +782,31 @@
       "end": "11:30",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 10
+      "dayOffset": 10,
+      "campus": "",
+      "weekday": "Friday"
     },
     {
       "id": "sl34",
       "facultyId": "f6",
-      "start": "15:00",
-      "end": "15:30",
+      "start": "11:30",
+      "end": "12:00",
       "mode": "in-person",
-      "location": "CCS consultation room 6 (sample)",
-      "dayOffset": 0
+      "location": "MH201",
+      "dayOffset": 0,
+      "campus": "Manila",
+      "weekday": "Tuesday"
     },
     {
       "id": "sl35",
       "facultyId": "f1",
-      "start": "09:00",
-      "end": "09:30",
+      "start": "11:00",
+      "end": "11:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 9
+      "location": "MRE204",
+      "dayOffset": 9,
+      "campus": "Laguna",
+      "weekday": "Thursday"
     },
     {
       "id": "sl36",
@@ -588,25 +815,31 @@
       "end": "13:30",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 10
+      "dayOffset": 10,
+      "campus": "",
+      "weekday": "Friday"
     },
     {
       "id": "sl37",
       "facultyId": "f1",
-      "start": "10:00",
-      "end": "10:30",
+      "start": "11:00",
+      "end": "11:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 13
+      "location": "GK302A",
+      "dayOffset": 13,
+      "campus": "Manila",
+      "weekday": "Monday"
     },
     {
       "id": "sl38",
       "facultyId": "f2",
-      "start": "14:30",
-      "end": "15:00",
+      "start": "13:00",
+      "end": "13:30",
       "mode": "in-person",
-      "location": "CCS consultation room 2 (sample)",
-      "dayOffset": 14
+      "location": "MRW102",
+      "dayOffset": 14,
+      "campus": "Laguna",
+      "weekday": "Tuesday"
     },
     {
       "id": "sl39",
@@ -614,8 +847,10 @@
       "start": "09:30",
       "end": "10:00",
       "mode": "in-person",
-      "location": "CCS consultation room 3 (sample)",
-      "dayOffset": 15
+      "location": "MRR201",
+      "dayOffset": 15,
+      "campus": "Laguna",
+      "weekday": "Wednesday"
     },
     {
       "id": "sl40",
@@ -623,8 +858,10 @@
       "start": "13:30",
       "end": "14:00",
       "mode": "in-person",
-      "location": "CCS consultation room 4 (sample)",
-      "dayOffset": 16
+      "location": "LC1-206",
+      "dayOffset": 16,
+      "campus": "Laguna",
+      "weekday": "Thursday"
     },
     {
       "id": "sl41",
@@ -632,8 +869,10 @@
       "start": "10:00",
       "end": "10:30",
       "mode": "in-person",
-      "location": "CCS consultation room 5 (sample)",
-      "dayOffset": 17
+      "location": "MRR204",
+      "dayOffset": 17,
+      "campus": "Laguna",
+      "weekday": "Friday"
     },
     {
       "id": "sl42",
@@ -641,8 +880,10 @@
       "start": "15:00",
       "end": "15:30",
       "mode": "in-person",
-      "location": "CCS consultation room 1 (sample)",
-      "dayOffset": 17
+      "location": "MRE204",
+      "dayOffset": 17,
+      "campus": "Laguna",
+      "weekday": "Friday"
     }
   ],
   "initialAppointments": [
@@ -720,7 +961,7 @@
     },
     {
       "id": "a9",
-      "studentId": "s5",
+      "studentId": "s2",
       "slotId": "sl20",
       "status": "pending",
       "subject": "CCAPDEV",

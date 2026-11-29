@@ -1,11 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp.js';
-import { intervalsOf } from '../../utils/presentation.js';
-import Field from '../../components/Field.jsx';
+import { intervalsOf, validateWeeklyHours, isValidException } from '../../utils/presentation.js';
 import PageHead from '../../components/PageHead.jsx';
 import AvailabilityTabs from '../../components/AvailabilityTabs.jsx';
-import Modal from '../../components/Modal.jsx';
-import { fmtShort, addDays, addMinutes } from '../../utils/format.js';
+import { fmtShort, addDays, addMinutes, minutesBetween } from '../../utils/format.js';
+import WeeklyScheduleEditor from './components/WeeklyScheduleEditor.jsx';
+import ExceptionManager, { exceptionKey, normalizeException } from './components/ExceptionManager.jsx';
+import AddSlotModal from './components/AddSlotModal.jsx';
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function createDefaultSlotForm(today, location, campus) {
+    return {
+        date: today,
+        start: '14:00',
+        end: '14:30',
+        mode: 'in-person',
+        location: location || '',
+        campus: campus || 'Manila',
+    };
+}
+
+function isValidExceptionRange(start, end, today, lastDate) {
+    if (!isValidException({ start: start, end: end })) {
+        return false;
+    }
+    return start >= today && end <= lastDate;
+}
+
+function validateOneOffSlot(slotForm, today) {
+    if (!slotForm.date || !slotForm.start || !slotForm.end || !slotForm.location.trim()) {
+        return 'Enter a date, start time, end time, and location.';
+    }
+    if (slotForm.date < today) {
+        return 'Choose today or a future date.';
+    }
+    if (!TIME_PATTERN.test(slotForm.start) || !TIME_PATTERN.test(slotForm.end)) {
+        return 'Enter valid start and end times.';
+    }
+    const duration = minutesBetween(slotForm.start, slotForm.end);
+    if (duration <= 0) {
+        return 'End time must be after start time on the same day.';
+    }
+    if (duration !== 30) {
+        return 'Each consultation slot must be 30 minutes.';
+    }
+    return '';
+}
 
 function AvailabilityPage() {
     const {
@@ -18,30 +60,52 @@ function AvailabilityPage() {
         setFeedback,
         saveFacultySlot,
     } = useApp();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [date, setDate] = useState(today);
     const [endDate, setEndDate] = useState(today);
     const [activeCopyDay, setActiveCopyDay] = useState(null);
     const [copyTargetDays, setCopyTargetDays] = useState([]);
     const [error, setError] = useState('');
+    const [submittingSchedule, setSubmittingSchedule] = useState(false);
 
     const draft = scheduleDraft || facultySchedule;
     const isDirty = Boolean(scheduleDraft);
     const publishWeeks = Number(draft.weeks) || 4;
     const lastDate = addDays(today, publishWeeks * 7 - 1);
+    const defaultLocation = draft.location || (user && user.office) || '';
+    const defaultCampus = draft.campus || (user && user.campus) || 'Manila';
 
-    const [showAddModal, setShowAddModal] = useState(function () {
-        return window.location.search.includes('add=') || window.location.hash === '#add-slot';
-    });
+    const hasAddTrigger = searchParams.has('add') || location.hash === '#add-slot';
+    const [showAddModal, setShowAddModal] = useState(hasAddTrigger);
     const [slotForm, setSlotForm] = useState(function () {
-        return {
-            date: today,
-            start: '14:00',
-            end: '14:30',
-            mode: 'in-person',
-            location: draft.location || (user && user.office) || '',
-        };
+        return createDefaultSlotForm(today, defaultLocation, defaultCampus);
     });
     const [slotError, setSlotError] = useState('');
+    const [submittingSlot, setSubmittingSlot] = useState(false);
+
+    useEffect(function () {
+        if (hasAddTrigger) {
+            setSlotForm(createDefaultSlotForm(today, defaultLocation, defaultCampus));
+            setSlotError('');
+            setShowAddModal(true);
+        }
+    }, [hasAddTrigger, today, defaultLocation, defaultCampus]);
+
+    function clearAddUrlTrigger() {
+        if (searchParams.has('add')) {
+            const next = new URLSearchParams(searchParams);
+            next.delete('add');
+            setSearchParams(next, { replace: true });
+        }
+        if (location.hash === '#add-slot') {
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete('add');
+            const suffix = nextParams.toString() ? `?${nextParams.toString()}` : '';
+            navigate(`${location.pathname}${suffix}`, { replace: true });
+        }
+    }
 
     function changeDraft(next) {
         setScheduleDraft(next);
@@ -51,7 +115,12 @@ function AvailabilityPage() {
     function updateDay(dayIndex, fields) {
         changeDraft(Object.assign({}, draft, {
             weekly: draft.weekly.map(function (row, index) {
-                return index === dayIndex ? Object.assign({}, row, fields) : row;
+                if (index !== dayIndex) return row;
+                return {
+                    day: row.day,
+                    enabled: fields.enabled !== undefined ? fields.enabled : row.enabled,
+                    intervals: fields.intervals !== undefined ? fields.intervals : intervalsOf(row),
+                };
             }),
         }));
     }
@@ -64,12 +133,16 @@ function AvailabilityPage() {
         updateDay(dayIndex, { intervals: intervals });
     }
 
+    function handleToggleCopyDrawer(nextDay) {
+        setActiveCopyDay(nextDay);
+        setCopyTargetDays([]);
+    }
+
     function handleToggleCopyTarget(dayIndex) {
         setCopyTargetDays(function (prev) {
-            if (prev.includes(dayIndex)) {
-                return prev.filter(function (d) { return d !== dayIndex; });
-            }
-            return prev.concat([dayIndex]);
+            return prev.includes(dayIndex)
+                ? prev.filter(function (d) { return d !== dayIndex; })
+                : prev.concat([dayIndex]);
         });
     }
 
@@ -77,17 +150,41 @@ function AvailabilityPage() {
         const source = draft.weekly[sourceIndex];
         changeDraft(Object.assign({}, draft, {
             weekly: draft.weekly.map(function (row, index) {
-                if (targetIndices.includes(index)) {
-                    return Object.assign({}, row, {
-                        enabled: source.enabled,
-                        intervals: structuredClone(intervalsOf(source)),
-                    });
+                if (!targetIndices.includes(index)) {
+                    return row;
                 }
-                return row;
+                return {
+                    day: row.day,
+                    enabled: source.enabled,
+                    intervals: structuredClone(intervalsOf(source)),
+                };
             }),
         }));
         setActiveCopyDay(null);
         setCopyTargetDays([]);
+    }
+
+    function handleWeeksChange(event) {
+        const nextWeeks = Number(event.target.value);
+        const nextLastDate = addDays(today, nextWeeks * 7 - 1);
+        if (date > nextLastDate) {
+            setDate(nextLastDate);
+        }
+        if (endDate > nextLastDate) {
+            setEndDate(nextLastDate);
+        }
+        const prunedExceptions = (draft.exceptions || []).filter(function (item) {
+            const range = normalizeException(item);
+            return range.start <= nextLastDate && range.end <= nextLastDate;
+        });
+        const removedCount = (draft.exceptions || []).length - prunedExceptions.length;
+        changeDraft(Object.assign({}, draft, {
+            weeks: nextWeeks,
+            exceptions: prunedExceptions,
+        }));
+        if (removedCount > 0) {
+            setFeedback(`Removed ${removedCount} out-of-range exception(s) beyond ${nextWeeks} ${nextWeeks === 1 ? 'week' : 'weeks'}.`);
+        }
     }
 
     function handleStartDateChange(event) {
@@ -99,23 +196,67 @@ function AvailabilityPage() {
     }
 
     function handleAddException() {
-        if (!date || !endDate || date < today || endDate < date || endDate > lastDate) {
-            setError(`Choose an exception range within the next ${publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`}.`);
+        const horizonText = publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`;
+        if (!isValidExceptionRange(date, endDate, today, lastDate)) {
+            setError(`Choose an exception range within the next ${horizonText}.`);
+            return;
+        }
+        const candidateKey = `${date}-${endDate}`;
+        const exists = (draft.exceptions || []).some(function (item) {
+            return exceptionKey(item) === candidateKey;
+        });
+        if (exists) {
+            setError('That exception range is already listed.');
             return;
         }
         changeDraft(Object.assign({}, draft, {
-            exceptions: draft.exceptions.concat([{ start: date, end: endDate }]),
+            exceptions: (draft.exceptions || []).concat([{ start: date, end: endDate }]),
+        }));
+    }
+
+    function handleRemoveException(targetKey) {
+        changeDraft(Object.assign({}, draft, {
+            exceptions: (draft.exceptions || []).filter(function (item) {
+                return exceptionKey(item) !== targetKey;
+            }),
         }));
     }
 
     async function handleSubmit(event) {
         event.preventDefault();
-        const result = await saveFacultySchedule(draft);
-        if (!result.ok) {
-            setError(result.error);
+        if (submittingSchedule) {
             return;
         }
-        setFeedback(`Availability published for the next ${publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`}.`);
+        const weeklyError = validateWeeklyHours(draft.weekly, defaultLocation);
+        if (weeklyError) {
+            setError(weeklyError);
+            return;
+        }
+        const hasInvalidException = (draft.exceptions || []).some(function (item) {
+            return !isValidException(item);
+        });
+        if (hasInvalidException) {
+            setError('Choose valid exception dates.');
+            return;
+        }
+        setSubmittingSchedule(true);
+        try {
+            const result = await saveFacultySchedule(draft);
+            if (!result.ok) {
+                setError(result.error);
+                return;
+            }
+            const horizonText = publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`;
+            navigate('/faculty/availability/saved', {
+                state: {
+                    published: true,
+                    weeks: publishWeeks,
+                    feedback: `Availability published for the next ${horizonText}.`,
+                },
+            });
+        } finally {
+            setSubmittingSchedule(false);
+        }
     }
 
     function handleDiscard() {
@@ -127,13 +268,7 @@ function AvailabilityPage() {
     }
 
     function handleOpenAddModal() {
-        setSlotForm({
-            date: today,
-            start: '14:00',
-            end: '14:30',
-            mode: 'in-person',
-            location: draft.location || (user && user.office) || '',
-        });
+        setSlotForm(createDefaultSlotForm(today, defaultLocation, defaultCampus));
         setSlotError('');
         setShowAddModal(true);
     }
@@ -141,14 +276,21 @@ function AvailabilityPage() {
     function handleCloseAddModal() {
         setShowAddModal(false);
         setSlotError('');
+        clearAddUrlTrigger();
     }
 
     function handleSlotChange(event) {
         const { name, value } = event.target;
         setSlotForm(function (prev) {
             const next = Object.assign({}, prev, { [name]: value });
-            if (name === 'start' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
-                next.end = addMinutes(value, 30);
+            if (name === 'mode') {
+                next.campus = value === 'online' ? '' : (prev.campus || defaultCampus || 'Manila');
+            }
+            if (name === 'start' && TIME_PATTERN.test(value)) {
+                const startMins = minutesBetween('00:00', value);
+                if (startMins + 30 < 24 * 60) {
+                    next.end = addMinutes(value, 30);
+                }
             }
             return next;
         });
@@ -157,17 +299,31 @@ function AvailabilityPage() {
 
     async function handleSaveSlot(event) {
         event.preventDefault();
-        if (!slotForm.date || !slotForm.start || !slotForm.end || !slotForm.location.trim()) {
-            setSlotError('Enter a date, start time, end time, and location.');
+        if (submittingSlot) {
             return;
         }
-        const result = await saveFacultySlot(slotForm);
-        if (!result.ok) {
-            setSlotError(result.error);
+        const validationError = validateOneOffSlot(slotForm, today);
+        if (validationError) {
+            setSlotError(validationError);
             return;
         }
-        setShowAddModal(false);
-        setFeedback(`Availability slot added for ${fmtShort(slotForm.date)} · ${slotForm.start} – ${slotForm.end}.`);
+        setSubmittingSlot(true);
+        try {
+            const result = await saveFacultySlot(slotForm);
+            if (!result.ok) {
+                setSlotError(result.error);
+                return;
+            }
+            setShowAddModal(false);
+            navigate('/faculty/availability/saved', {
+                state: {
+                    slot: result.slot || slotForm,
+                    feedback: `Availability slot added for ${fmtShort(slotForm.date)} · ${slotForm.start} – ${slotForm.end}.`,
+                },
+            });
+        } finally {
+            setSubmittingSlot(false);
+        }
     }
 
     return (
@@ -182,315 +338,58 @@ function AvailabilityPage() {
                     {isDirty ? 'Unsaved draft · retained during navigation' : 'Published schedule'}
                 </span>
             </AvailabilityTabs>
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
                 {error && <div className="form-error" role="alert">{error}</div>}
                 <div className="faculty-manager">
-                    <section className="card recurring-hours">
-                        <h2>Weekly recurring hours</h2>
-                        <p className="muted small schedule-help">
-                            Monday–Friday · 30-minute consultations · Campus local time · Publishing {publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`}
-                        </p>
-                        {draft.weekly.map(function (row, dayIndex) {
-                            const intervals = intervalsOf(row);
-                            const isCopyingThisDay = activeCopyDay === dayIndex;
-                            return (
-                                <div className="schedule-day" role="group" aria-label={`${row.day} hours`} key={row.day}>
-                                    <span className="schedule-day-label">{row.day}</span>
-                                    <button
-                                        className={`btn day-toggle ${row.enabled ? 'primary' : ''}`}
-                                        type="button"
-                                        aria-label={`${row.day} availability`}
-                                        aria-pressed={row.enabled}
-                                        onClick={function () { updateDay(dayIndex, { enabled: !row.enabled }); }}
-                                    >
-                                        {row.enabled ? '● On' : '○ Off'}
-                                    </button>
-                                    <div className="schedule-intervals">
-                                        {intervals.map(function (interval, intervalIndex) {
-                                            return (
-                                                <div className="schedule-interval" key={intervalIndex}>
-                                                    {['start', 'end'].map(function (name) {
-                                                        return (
-                                                            <Field
-                                                                key={name}
-                                                                name={name}
-                                                                label={`${row.day} ${name} ${intervalIndex + 1}`}
-                                                                className="time-field"
-                                                                type="time"
-                                                                disabled={!row.enabled}
-                                                                required={row.enabled}
-                                                                value={interval[name]}
-                                                                onChange={function (event) {
-                                                                    handleIntervalChange(dayIndex, intervalIndex, event);
-                                                                }}
-                                                            />
-                                                        );
-                                                    })}
-                                                    <div className="interval-actions">
-                                                        {intervalIndex === 0 ? (
-                                                            <>
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn interval-add"
-                                                                    aria-label={`Add ${row.day} interval`}
-                                                                    disabled={!row.enabled}
-                                                                    onClick={function () {
-                                                                        updateDay(dayIndex, {
-                                                                            intervals: intervals.concat([{ start: '15:00', end: '16:00' }]),
-                                                                        });
-                                                                    }}
-                                                                >
-                                                                    + Interval
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    className={`btn copy-btn ${isCopyingThisDay ? 'active' : ''}`}
-                                                                    aria-label={`Copy ${row.day} hours to other days`}
-                                                                    aria-expanded={isCopyingThisDay}
-                                                                    disabled={!row.enabled}
-                                                                    title={`Copy ${row.day} hours to other days`}
-                                                                    onClick={function () {
-                                                                        setActiveCopyDay(isCopyingThisDay ? null : dayIndex);
-                                                                        setCopyTargetDays([]);
-                                                                    }}
-                                                                >
-                                                                    Copy to...
-                                                                </button>
-                                                            </>
-                                                        ) : (
-                                                            <button
-                                                                type="button"
-                                                                className="btn interval-remove"
-                                                                disabled={!row.enabled || intervals.length === 1}
-                                                                aria-label={`Remove ${row.day} interval ${intervalIndex + 1}`}
-                                                                onClick={function () {
-                                                                    updateDay(dayIndex, {
-                                                                        intervals: intervals.filter(function (_, index) {
-                                                                            return index !== intervalIndex;
-                                                                        }),
-                                                                    });
-                                                                }}
-                                                            >
-                                                                Remove
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                        {isCopyingThisDay && (
-                                            <div className="inline-copy-drawer" role="region" aria-label={`Copy ${row.day} hours to other days`}>
-                                                <span className="copy-prompt">Copy {row.day} to:</span>
-                                                <div className="copy-target-pills" role="group" aria-label="Destination days">
-                                                    {draft.weekly.map(function (targetRow, targetIndex) {
-                                                        if (targetIndex === dayIndex) {
-                                                            return null;
-                                                        }
-                                                        const isChecked = copyTargetDays.includes(targetIndex);
-                                                        return (
-                                                            <label key={targetRow.day} title={targetRow.day}>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    aria-label={`Copy to ${targetRow.day}`}
-                                                                    checked={isChecked}
-                                                                    onChange={function () { handleToggleCopyTarget(targetIndex); }}
-                                                                />
-                                                                {targetRow.day.slice(0, 3)}
-                                                            </label>
-                                                        );
-                                                    })}
-                                                </div>
-                                                <div className="copy-drawer-actions">
-                                                    <button
-                                                        type="button"
-                                                        className="btn small primary"
-                                                        disabled={!copyTargetDays.length}
-                                                        onClick={function () { handleApplyCopy(dayIndex, copyTargetDays); }}
-                                                    >
-                                                        Apply
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="btn small"
-                                                        onClick={function () {
-                                                            const allOtherIndices = draft.weekly
-                                                                .map(function (_, i) { return i; })
-                                                                .filter(function (i) { return i !== dayIndex; });
-                                                            handleApplyCopy(dayIndex, allOtherIndices);
-                                                        }}
-                                                    >
-                                                        All weekdays
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="btn small link-btn"
-                                                        onClick={function () {
-                                                            setActiveCopyDay(null);
-                                                            setCopyTargetDays([]);
-                                                        }}
-                                                    >
-                                                        Cancel
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                        <div className="field-row">
-                            <Field
-                                label="Location"
-                                value={draft.location}
-                                onChange={function (event) {
-                                    changeDraft(Object.assign({}, draft, { location: event.target.value }));
-                                }}
-                                required
-                            />
-                            <Field
-                                label="Publish schedule for"
-                                as="select"
-                                value={draft.weeks || 4}
-                                onChange={function (event) {
-                                    const nextWeeks = Number(event.target.value);
-                                    const nextLastDate = addDays(today, nextWeeks * 7 - 1);
-                                    if (date > nextLastDate) {
-                                        setDate(nextLastDate);
-                                    }
-                                    if (endDate > nextLastDate) {
-                                        setEndDate(nextLastDate);
-                                    }
-                                    changeDraft(Object.assign({}, draft, { weeks: nextWeeks }));
-                                }}
-                            >
-                                <option value={1}>1 week</option>
-                                <option value={2}>2 weeks</option>
-                                <option value={3}>3 weeks</option>
-                                <option value={4}>4 weeks (1 month · default)</option>
-                                <option value={6}>6 weeks</option>
-                                <option value={8}>8 weeks (half term)</option>
-                                <option value={12}>12 weeks (full term / semester)</option>
-                                <option value={16}>16 weeks</option>
-                            </Field>
-                        </div>
-                        <div className="schedule-protection muted small">
-                            <strong>Occupied slots stay protected</strong>
-                            <p>
-                                Pending, confirmed, and historical appointment slots stay unchanged, including within blocked date ranges. Exceptions remove only unreferenced times in the next {publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`}.
-                            </p>
-                        </div>
-                    </section>
-                    <section className="card">
-                        <h2>Date-specific overrides</h2>
-                        <p className="muted faculty-spaced">Block exam weeks, holidays, or one day.</p>
-                        <Field
-                            label="Exception start date"
-                            type="date"
-                            min={today}
-                            max={lastDate}
-                            value={date}
-                            onChange={handleStartDateChange}
-                        />
-                        <Field
-                            label="Exception end date"
-                            type="date"
-                            min={date}
-                            max={lastDate}
-                            value={endDate}
-                            onChange={function (event) { setEndDate(event.target.value); }}
-                        />
-                        <button className="btn block" type="button" onClick={handleAddException}>Add exception</button>
-                        <ul className="exception-list">
-                            {draft.exceptions.map(function (exception, index) {
-                                const label = typeof exception === 'string'
-                                    ? fmtShort(exception)
-                                    : `${fmtShort(exception.start)} – ${fmtShort(exception.end)}`;
-                                return (
-                                    <li key={index}>
-                                        <span>{label} · Unavailable</span>
-                                        <button
-                                            type="button"
-                                            className="link-btn"
-                                            aria-label={`Remove exception ${index + 1}`}
-                                            onClick={function () {
-                                                changeDraft(Object.assign({}, draft, {
-                                                    exceptions: draft.exceptions.filter(function (_, otherIndex) {
-                                                        return otherIndex !== index;
-                                                    }),
-                                                }));
-                                            }}
-                                        >
-                                            Remove
-                                        </button>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                        <p className="muted small">
-                            {draft.exceptions.length ? `${draft.exceptions.length} date exception(s).` : 'No exceptions added yet.'}{' '}
-                            Save changes publishes the next {publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`}.
-                        </p>
-                    </section>
+                    <WeeklyScheduleEditor
+                        draft={draft}
+                        defaultLocation={defaultLocation}
+                        defaultCampus={defaultCampus}
+                        publishWeeks={publishWeeks}
+                        activeCopyDay={activeCopyDay}
+                        copyTargetDays={copyTargetDays}
+                        onUpdateDay={updateDay}
+                        onIntervalChange={handleIntervalChange}
+                        onToggleCopyDrawer={handleToggleCopyDrawer}
+                        onToggleCopyTarget={handleToggleCopyTarget}
+                        onApplyCopy={handleApplyCopy}
+                        onCancelCopy={function () { handleToggleCopyDrawer(null); }}
+                        onWeeksChange={handleWeeksChange}
+                    />
+                    <ExceptionManager
+                        today={today}
+                        lastDate={lastDate}
+                        publishWeeks={publishWeeks}
+                        date={date}
+                        endDate={endDate}
+                        exceptions={draft.exceptions || []}
+                        onStartDateChange={handleStartDateChange}
+                        onEndDateChange={function (event) { setEndDate(event.target.value); }}
+                        onAddException={handleAddException}
+                        onRemoveException={handleRemoveException}
+                    />
                 </div>
                 <div className="draft-controls">
-                    <button className="btn primary" type="submit">Save changes</button>
-                    <button className="btn" type="button" disabled={!isDirty} onClick={handleDiscard}>Discard draft</button>
-                    <span role="status">{isDirty ? 'Unsaved changes' : 'No unsaved changes'}</span>
+                    <button className="btn primary" type="submit" disabled={submittingSchedule}>
+                        {submittingSchedule ? 'Saving…' : 'Save changes'}
+                    </button>
+                    <button className="btn" type="button" disabled={!isDirty || submittingSchedule} onClick={handleDiscard}>
+                        Discard draft
+                    </button>
+                    <span>{isDirty ? 'Unsaved changes' : 'No unsaved changes'}</span>
                 </div>
             </form>
 
             {showAddModal && (
-                <Modal
-                    title="Add availability slot"
-                    description="Add a one-off 30-minute consultation slot on a specific date."
+                <AddSlotModal
+                    today={today}
+                    slotForm={slotForm}
+                    slotError={slotError}
+                    submitting={submittingSlot}
+                    onChange={handleSlotChange}
+                    onSubmit={handleSaveSlot}
                     onClose={handleCloseAddModal}
-                >
-                    <form onSubmit={handleSaveSlot} noValidate>
-                        {slotError && <div className="form-error" role="alert">{slotError}</div>}
-                        <Field
-                            name="date"
-                            label="Date"
-                            type="date"
-                            min={today}
-                            value={slotForm.date}
-                            onChange={handleSlotChange}
-                            required
-                        />
-                        <div className="field-row">
-                            <Field
-                                name="start"
-                                label="Start time"
-                                type="time"
-                                value={slotForm.start}
-                                onChange={handleSlotChange}
-                                required
-                            />
-                            <Field
-                                name="end"
-                                label="End time"
-                                type="time"
-                                value={slotForm.end}
-                                onChange={handleSlotChange}
-                                required
-                            />
-                        </div>
-                        <Field name="mode" label="Consultation mode" as="select" value={slotForm.mode} onChange={handleSlotChange}>
-                            <option value="in-person">In person</option>
-                            <option value="online">Online</option>
-                        </Field>
-                        <Field
-                            name="location"
-                            label="Location / meeting details"
-                            value={slotForm.location}
-                            onChange={handleSlotChange}
-                            required
-                        />
-                        <div className="modal-actions">
-                            <button type="button" className="btn" onClick={handleCloseAddModal}>Cancel</button>
-                            <button type="submit" className="btn primary">+ Add consultation slot</button>
-                        </div>
-                    </form>
-                </Modal>
+                />
             )}
         </>
     );

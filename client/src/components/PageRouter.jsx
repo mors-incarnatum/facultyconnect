@@ -5,6 +5,7 @@ import Login from '../views/LoginPage.jsx';
 import Register from '../views/RegisterPage.jsx';
 import RegisterSuccess from '../views/RegisterSuccessPage.jsx';
 import Overview from '../views/student/StudentOverviewPage.jsx';
+import StudentCourses from '../views/student/StudentCoursesPage.jsx';
 import FacultySearch from '../views/student/FacultySearchPage.jsx';
 import FacultyProfile from '../views/student/FacultyProfilePage.jsx';
 import Request from '../views/student/RequestPage.jsx';
@@ -39,6 +40,7 @@ export default function PageRouter() {
 
             <Route path="/student" element={<Shell role="student" />}>
                 <Route index element={<Overview />} />
+                <Route path="courses" element={<StudentCourses />} />
                 <Route path="faculty" element={<FacultySearch view="list" />} />
                 <Route path="faculty/calendar" element={<FacultySearch view="calendar" />} />
                 <Route path="faculty/:id" element={<FacultyProfile />} />
@@ -62,7 +64,7 @@ export default function PageRouter() {
                 <Route path="consultations/:id/updated" element={<ConsultationUpdated />} />
                 <Route path="availability" element={<Availability />} />
                 <Route path="availability/slots" element={<PublishedSlots />} />
-                <Route path="availability/new" element={<Navigate to="/faculty/availability#add-slot" replace />} />
+                <Route path="availability/new" element={<SlotForm />} />
                 <Route path="availability/:id/edit" element={<SlotForm />} />
                 <Route path="availability/:id/remove" element={<RemoveSlot />} />
                 <Route path="availability/saved" element={<AvailabilityOutcome />} />

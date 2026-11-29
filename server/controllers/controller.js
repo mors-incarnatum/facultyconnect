@@ -1,80 +1,96 @@
+// import module `database` from `../models/db.js`
 const db = require('../models/db.js');
 
+// import User Mongoose model and shared projections from `../models/`
 const User = require('../models/UserModel.js');
+const constants = require('../models/constants.js');
 
-const Faculty = require('../models/FacultyModel.js');
+// exclude password, Mongoose version key, and profile-only prose from session lookups
+const USER_PROJECTION = constants.USER_SUMMARY_PROJECTION;
 
-const Student = require('../models/StudentModel.js');
-
-const Slot = require('../models/SlotModel.js');
-
-const Appointment = require('../models/AppointmentModel.js');
-
-const Schedule = require('../models/ScheduleModel.js');
-
+/*
+    defines an object which contains functions executed as callback
+    of each route for general application session lookup and login
+*/
 const controller = {
 
+    /*
+        executed when client requests `/favicon.ico`
+        returns HTTP 204 No Content
+    */
     getFavicon: function (req, res) {
         res.status(204).end();
     },
 
-    getBootstrap: async function (req, res) {
+    /*
+        executed when client requests `GET /api/users/:id`
+        retrieves a single user document from MongoDB for live session restoration
+    */
+    getUserById: async function (req, res) {
         try {
-
-            var faculty = await db.findMany(Faculty, {});
-            var students = await db.findMany(Student, {});
-            var slots = await db.findMany(Slot, {});
-            var appointments = await db.findMany(Appointment, {});
-            var scheduleDocs = await db.findMany(Schedule, {});
-
-            var schedules = {};
-            for (var i = 0; i < scheduleDocs.length; i++) {
-                var doc = scheduleDocs[i];
-                schedules[doc.facultyId] = {
-                    weekly: doc.weekly,
-                    exceptions: doc.exceptions || [],
-                    location: doc.location,
-                    weeks: doc.weeks || 4
-                };
+            var id = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+            if (!id) {
+                return res.status(400).send({
+                    ok: false,
+                    error: 'User ID is required.'
+                });
             }
 
-            res.send({
-                ok: true,
-                faculty: faculty,
-                students: students,
-                slots: slots,
-                appointments: appointments,
-                schedules: schedules
+            var result = await db.findOne(User, { id: id }, USER_PROJECTION);
+            if (result != null) {
+                return res.send({
+                    ok: true,
+                    user: result
+                });
+            }
+
+            return res.status(404).send({
+                ok: false,
+                error: 'Account not found.'
             });
         } catch (err) {
-            console.error('Error loading bootstrap data:', err);
-            res.status(500).send({
+            console.error('Error loading user account:', err);
+            return res.status(500).send({
                 ok: false,
-                error: 'Failed to load application data from the database.'
+                error: 'Unable to load account details from the database.'
             });
         }
     },
 
+    /*
+        executed when client submits `POST /api/login`
+        queries the `users` collection by email, verifies the password, and returns the matched persona
+    */
     postLogin: async function (req, res) {
         try {
-
-            var email = (req.body.email || '').trim().toLowerCase();
-            var query = { email: email };
-
-            var result = await db.findOne(User, query);
-
-            if (result != null) {
-                return res.send({
-                    ok: true,
-                    role: result.role,
-                    user: result
-                });
-            } else {
+            // normalize email and password from req.body
+            var body = req.body || {};
+            var email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+            var password = typeof body.password === 'string' ? body.password : '';
+            if (!email || !password) {
                 return res.send({
                     ok: false,
-                    error: 'No account found for that email address.'
+                    error: 'Enter your email address and password.'
                 });
             }
+
+            // find a single user matching the email address, including `pw` for verification
+            var result = await db.findOne(User, { email: email }, '+pw -__v -bio -education -consultationStyle');
+
+            if (result != null && result.pw === password) {
+                var userObj = typeof result.toObject === 'function' ? result.toObject() : Object.assign({}, result);
+                delete userObj.pw;
+                return res.send({
+                    ok: true,
+                    role: userObj.role,
+                    user: userObj
+                });
+            }
+
+            return res.send({
+                ok: false,
+                error: 'Invalid email address or password.'
+            });
         } catch (err) {
             console.error('Error during login:', err);
             return res.status(500).send({
@@ -86,4 +102,8 @@ const controller = {
 
 };
 
+/*
+    exports the object `controller` (defined above)
+    when another script exports from this file
+*/
 module.exports = controller;

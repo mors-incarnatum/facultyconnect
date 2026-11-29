@@ -1,28 +1,37 @@
 import { Link, useLocation } from 'react-router-dom';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
 
+const ROLE_COPY = {
+    faculty: {
+        heading: 'Faculty account created',
+        action: 'publish your consultation schedule',
+    },
+    student: {
+        heading: 'Student account created',
+        action: 'find faculty and request consultations',
+    },
+    default: {
+        heading: 'Account created',
+        action: 'access your FacultyConnect workspace',
+    },
+};
+
 export default function RegisterSuccessPage() {
     const { state } = useLocation();
-    const role = (state && state.role) || 'student';
+    const copy = (state && ROLE_COPY[state.role]) || ROLE_COPY.default;
+    const greeting = state && state.name ? `Welcome, ${state.name}. ` : '';
+    const loginState = state ? { email: state.email, from: state.from } : undefined;
 
     return (
         <AuthLayout>
             <div className="auth-card">
                 <span className="badge confirmed">Account created</span>
-                <h1 style={{ marginTop: 14 }}>{role === 'faculty' ? 'Faculty' : 'Student'} account created</h1>
+                <h1 style={{ marginTop: 14 }}>{copy.heading}</h1>
                 <p className="muted">
-                    {state && state.name ? `Welcome, ${state.name}. ` : ''}
-                    Your account is ready. Sign in to {role === 'faculty' ? 'publish your consultation schedule' : 'find faculty and request consultations'}.
+                    {greeting}Your account is ready. Sign in to {copy.action}.
                 </p>
                 <div className="btn-row">
-                    <Link
-                        to="/login"
-                        state={{
-                            email: state ? state.email : undefined,
-                            from: state ? state.from : undefined,
-                        }}
-                        className="btn primary"
-                    >
+                    <Link to="/login" state={loginState} className="btn primary">
                         Sign in
                     </Link>
                     <Link to="/" className="btn">Back to home</Link>

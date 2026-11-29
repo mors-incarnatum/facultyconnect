@@ -1,45 +1,68 @@
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import PageHead from '../../components/PageHead.jsx';
 import AppointmentSummary from '../../components/AppointmentSummary.jsx';
 import MissingRecord from '../../components/MissingRecord.jsx';
+import { useApp } from '../../hooks/useApp.js';
 import { useAppointment } from '../../hooks/useAppointments.js';
 import StatusActions from '../../components/StatusActions.jsx';
 import { ACTIVE } from '../../utils/presentation.js';
 
+const FALLBACK_STUDENT = { name: 'Student', program: 'Student', email: '' };
+
+function statusHelperCopy(appointment, isActive) {
+    if (isActive) {
+        return 'Choose the status that reflects this consultation.';
+    }
+    if (appointment.autoDeclined) {
+        return 'The record is retained in your history.';
+    }
+    return `This consultation is ${appointment.status}. The record is retained in your history.`;
+}
+
 function ConsultationDetailsPage() {
+    const { id } = useParams();
+    const { loadConsultationDetails } = useApp();
     const { state } = useLocation();
     const appointment = useAppointment();
-    if (!appointment) {
+
+    useEffect(function () {
+        if (id && typeof loadConsultationDetails === 'function') {
+            loadConsultationDetails(id);
+        }
+    }, [id, loadConsultationDetails]);
+
+    if (!appointment || !appointment.slot) {
         return <MissingRecord />;
     }
 
+    const safeAppointment = appointment.student
+        ? appointment
+        : Object.assign({}, appointment, { student: FALLBACK_STUDENT });
     const isActive = ACTIVE.includes(appointment.status);
     const showActions = isActive || appointment.autoDeclined;
+    const title = appointment.status === 'pending' ? 'Consultation request' : 'Consultation details';
+    const returnTo = (state && state.returnTo) || '/faculty/consultations';
+    const returnState = state && state.returnScroll !== undefined
+        ? { returnScroll: state.returnScroll }
+        : undefined;
 
     return (
         <>
             <PageHead
-                title={appointment.status === 'pending' ? 'Consultation request' : 'Consultation details'}
+                title={title}
                 subtitle="Review the student’s topic and update the appointment status."
             />
             <div className="two-col consultation-detail-grid">
-                <AppointmentSummary appointment={appointment} />
+                <AppointmentSummary appointment={safeAppointment} />
                 <aside className="card">
                     <h2>Update status</h2>
                     <p className="muted faculty-spaced">
-                        {isActive
-                            ? 'Choose the status that reflects this consultation.'
-                            : appointment.autoDeclined
-                                ? 'The record is retained in your history.'
-                                : `This consultation is ${appointment.status}. The record is retained in your history.`}
+                        {statusHelperCopy(appointment, isActive)}
                     </p>
-                    {showActions && <StatusActions appointment={appointment} />}
+                    {showActions && <StatusActions appointment={safeAppointment} />}
                     <div className="btn-row">
-                        <Link
-                            className="btn block"
-                            to={(state && state.returnTo) || '/faculty/consultations'}
-                            state={{ returnScroll: state ? state.returnScroll : undefined }}
-                        >
+                        <Link className="btn block" to={returnTo} state={returnState}>
                             Back to consultations
                         </Link>
                     </div>

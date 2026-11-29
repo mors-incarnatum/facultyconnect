@@ -1,37 +1,45 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { isCurrentAppointment } from '../../utils/presentation.js';
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { formatSlotLocation, isCurrentAppointment } from '../../utils/presentation.js';
 import { useApp } from '../../hooks/useApp.js';
 import { useStudentRecords } from '../../hooks/useAppointments.js';
 import Avatar from '../../components/Avatar.jsx';
+import Modal from '../../components/Modal.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import WeekCalendar from '../../components/WeekCalendar.jsx';
-import { fmtRange, fmtShort } from '../../utils/format.js';
+import { fmtLong, fmtRange, fmtShort } from '../../utils/format.js';
+import { countByStatus } from '../shared/statusCounts.js';
+
+function greetingForHour(hour) {
+    if (hour < 12) {
+        return 'Good morning';
+    }
+    if (hour < 18) {
+        return 'Good afternoon';
+    }
+    return 'Good evening';
+}
 
 export default function StudentOverviewPage() {
-    const { now, user, faculty, setSelection } = useApp();
-    const hour = now.getHours();
-    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const { now, user, allowedFacultyIds, studentEnrolledSections, getFaculty, findClassConflict, isAvailable } = useApp();
+    const greeting = greetingForHour(now.getHours());
     const mine = useStudentRecords();
-    const navigate = useNavigate();
-
-    function count(status) {
-        return mine.filter(function (a) {
-            return a.status === status;
-        }).length;
-    }
+    const { pathname, search } = useLocation();
+    const [slotChoices, setSlotChoices] = useState([]);
+    const statusCounts = countByStatus(mine);
+    const firstName = ((user && user.name) || '').trim().split(/\s+/)[0] || 'Student';
 
     const upcoming = mine
         .filter(function (a) {
-            return isCurrentAppointment(a, a.slot, now);
+            return Boolean(a.slot && a.faculty) && isCurrentAppointment(a, a.slot, now);
         })
         .sort(function (a, b) {
             return (a.slot.date + a.slot.start).localeCompare(b.slot.date + b.slot.start);
         })
         .slice(0, 3);
 
-    function handlePickSlot([slot]) {
-        setSelection({ facultyId: slot.facultyId, slotId: slot.id });
-        navigate(`/student/faculty/calendar?faculty=${slot.facultyId}&slot=${slot.id}`);
+    function closeSlotDetails() {
+        setSlotChoices([]);
     }
 
     return (
@@ -40,16 +48,20 @@ export default function StudentOverviewPage() {
                 <Avatar person={user} size="lg" />
                 <div>
                     <h1 style={{ margin: 0 }}>
-                        {greeting}, {user.name.split(' ')[0]}
-                        {user.pronouns && (
+                        {greeting}, {firstName}
+                        {user && user.pronouns && (
                             <span className="profile-pronouns" style={{ marginLeft: 8, fontSize: 13, fontWeight: 500 }}>
                                 {user.pronouns}
                             </span>
                         )}
                     </h1>
                     <p style={{ margin: '4px 0 0' }}>
-                        {count('pending')} pending · {count('confirmed')} confirmed · {count('completed')} completed · {count('declined')} declined · {count('cancelled')} cancelled.{' '}
+                        {statusCounts.pending} pending · {statusCounts.confirmed} confirmed · {statusCounts.completed} completed · {statusCounts.declined} declined · {statusCounts.cancelled} cancelled.{' '}
                         <Link to="/student/appointments">View every status in My appointments.</Link>
+                        {' · '}
+                        <Link to="/student/courses">
+                            {studentEnrolledSections.length} enrolled {studentEnrolledSections.length === 1 ? 'course' : 'courses'}
+                        </Link>
                     </p>
                 </div>
             </div>
@@ -65,6 +77,7 @@ export default function StudentOverviewPage() {
                             </div>
                         )}
                         {upcoming.map(function (a) {
+                            const facultyMeta = [a.faculty.rank, a.faculty.department].filter(Boolean).join(' · ');
                             return (
                                 <div className="card upcoming-card" key={a.id}>
                                     <StatusBadge status={a.status} />
@@ -72,7 +85,7 @@ export default function StudentOverviewPage() {
                                         <Avatar person={a.faculty} size="md" />
                                         <div>
                                             <h3 style={{ margin: 0, fontSize: 18 }}>{a.faculty.name}</h3>
-                                            <div className="muted small">{a.faculty.rank} · {a.faculty.department}</div>
+                                            {facultyMeta && <div className="muted small">{facultyMeta}</div>}
                                         </div>
                                     </div>
                                     <p className="when">{fmtShort(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}</p>
@@ -90,12 +103,54 @@ export default function StudentOverviewPage() {
                     <h2 className="section-title">Your week at a glance</h2>
                     <WeekCalendar
                         className="overview-calendar"
-                        facultyIds={faculty.map(function (f) { return f.id; })}
-                        studentId={user.id}
-                        onPick={handlePickSlot}
+                        facultyIds={allowedFacultyIds}
+                        studentId={user && user.id}
+                        onPick={setSlotChoices}
                     />
                 </section>
             </div>
+            {slotChoices.length > 0 && (
+                <Modal
+                    className="overview-slot-dialog"
+                    title={slotChoices.length === 1 ? 'Consultation time' : 'Consultation times'}
+                    onClose={closeSlotDetails}
+                >
+                    <ul className="overview-slot-choices">
+                        {slotChoices.map(function (slot) {
+                            const facultyName = getFaculty(slot.facultyId)?.name || 'Faculty';
+                            const conflict = findClassConflict(slot);
+                            return (
+                                <li key={slot.id}>
+                                    <h3>{facultyName}</h3>
+                                    <p>{fmtLong(slot.date)} · {fmtRange(slot.start, slot.end)}</p>
+                                    <p className="muted">{formatSlotLocation(slot)}</p>
+                                    {conflict ? (
+                                        <p className="class-conflict-note">
+                                            Class conflict with {conflict.courseCode} ({conflict.section}), {fmtRange(conflict.start, conflict.end)}.
+                                        </p>
+                                    ) : !isAvailable(slot) ? (
+                                        <p className="muted">This time is no longer available.</p>
+                                    ) : (
+                                        <Link
+                                            className="btn primary"
+                                            to={`/student/request?slot=${slot.id}`}
+                                            state={{ returnTo: pathname + search }}
+                                            aria-label={`Request consultation with ${facultyName}`}
+                                        >
+                                            Request consultation
+                                        </Link>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    <div className="btn-row">
+                        <button type="button" className="btn" onClick={closeSlotDetails} autoFocus>
+                            Back to calendar
+                        </button>
+                    </div>
+                </Modal>
+            )}
         </>
     );
 }

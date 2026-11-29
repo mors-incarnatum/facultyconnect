@@ -1,91 +1,161 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp.js';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import MissingRecord from '../../components/MissingRecord.jsx';
+import { CAMPUS_OPTIONS } from '../../utils/presentation.js';
+import { addMinutes, minutesBetween } from '../../utils/format.js';
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function buildInitialForm(slot, today, user) {
+    if (slot) {
+        return Object.assign({}, slot, {
+            location: slot.location || '',
+            campus: slot.campus || '',
+        });
+    }
+    return {
+        date: today,
+        start: '14:00',
+        end: '14:30',
+        mode: 'in-person',
+        location: (user && user.office) || '',
+        campus: (user && user.campus) || 'Manila',
+    };
+}
+
+function validateSlotForm(form, today) {
+    const newErrors = {};
+    if (!form.date || !form.date.trim()) {
+        newErrors.date = 'Enter a valid date.';
+    } else if (form.date < today) {
+        newErrors.date = 'Choose today or a future date.';
+    }
+
+    if (!form.start || !TIME_PATTERN.test(form.start)) {
+        newErrors.start = 'Enter a valid start time.';
+    }
+    if (!form.end || !TIME_PATTERN.test(form.end)) {
+        newErrors.end = 'Enter a valid end time.';
+    }
+
+    if (!newErrors.start && !newErrors.end) {
+        const duration = minutesBetween(form.start, form.end);
+        if (duration <= 0) {
+            newErrors.end = 'End time must be after start time on the same day.';
+        } else if (duration !== 30) {
+            newErrors.end = 'Each consultation slot must be 30 minutes.';
+        }
+    }
+
+    if (!form.location || !form.location.trim()) {
+        newErrors.location = 'Enter a location or meeting details.';
+    }
+    return newErrors;
+}
+
+function inferErrorField(message) {
+    if (/date/i.test(message)) {
+        return 'date';
+    }
+    if (/location/i.test(message)) {
+        return 'location';
+    }
+    if (/start/i.test(message)) {
+        return 'start';
+    }
+    return 'end';
+}
+
+function focusInvalidField(formElement) {
+    requestAnimationFrame(function () {
+        const invalidEl = formElement.querySelector('[aria-invalid="true"]');
+        if (invalidEl) {
+            invalidEl.focus();
+        }
+    });
+}
 
 function SlotFormPage() {
     const { id } = useParams();
-    const { today, user, getSlot, holderOf, saveFacultySlot, setFeedback } = useApp();
+    const { today, user, appointments, getSlot, holderOf, saveFacultySlot } = useApp();
     const navigate = useNavigate();
     const slot = id ? getSlot(id) : null;
     const [form, setForm] = useState(function () {
-        if (slot) {
-            return Object.assign({}, slot);
-        }
-        return {
-            date: today,
-            start: '14:00',
-            end: '14:30',
-            mode: 'in-person',
-            location: user.office,
-        };
+        return buildInitialForm(slot, today, user);
     });
     const [error, setError] = useState('');
     const [errors, setErrors] = useState({});
+    const [submitting, setSubmitting] = useState(false);
+
+    useEffect(function () {
+        setForm(buildInitialForm(slot, today, user));
+        setError('');
+        setErrors({});
+    }, [id, slot, today, user]);
 
     function handleChange(event) {
         const { name, value } = event.target;
         setForm(function (prev) {
-            return Object.assign({}, prev, { [name]: value });
+            const next = Object.assign({}, prev, { [name]: value });
+            if (name === 'mode') {
+                next.campus = value === 'online' ? '' : (prev.campus || (user && user.campus) || 'Manila');
+            }
+            if (name === 'start' && TIME_PATTERN.test(value)) {
+                const startMins = minutesBetween('00:00', value);
+                if (startMins + 30 < 24 * 60) {
+                    next.end = addMinutes(value, 30);
+                }
+            }
+            return next;
         });
         setErrors(function (prev) {
-            return Object.assign({}, prev, { [name]: '' });
+            return Object.assign({}, prev, { [name]: '', end: name === 'start' ? '' : prev.end });
         });
         setError('');
     }
 
-    function validate() {
-        const newErrors = {};
-        const requiredFields = ['date', 'start', 'end', 'location'];
-        for (const name of requiredFields) {
-            if (!form[name] || !form[name].trim()) {
-                const label = name === 'location' ? 'a location or meeting details' : `a valid ${name} date/time`;
-                newErrors[name] = `Enter ${label}.`;
-            }
-        }
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    }
-
-    function focusInvalidField(formElement) {
-        requestAnimationFrame(function () {
-            const invalidEl = formElement.querySelector('[aria-invalid="true"]');
-            if (invalidEl) {
-                invalidEl.focus();
-            }
-        });
-    }
-
     async function handleSubmit(event) {
         event.preventDefault();
+        if (submitting) {
+            return;
+        }
         const formElement = event.currentTarget;
-        if (!validate()) {
+        const nextErrors = validateSlotForm(form, today);
+        if (Object.keys(nextErrors).length > 0) {
+            setErrors(nextErrors);
             focusInvalidField(formElement);
             return;
         }
-        const result = await saveFacultySlot(form, id);
-        if (!result.ok) {
-            const field = /date/i.test(result.error)
-                ? 'date'
-                : /location/i.test(result.error)
-                    ? 'location'
-                    : 'end';
-            setErrors({ [field]: result.error });
-            setError(result.error);
-            focusInvalidField(formElement);
-            return;
+        setSubmitting(true);
+        try {
+            const result = await saveFacultySlot(form, id);
+            if (!result.ok) {
+                const field = inferErrorField(result.error || '');
+                setErrors({ [field]: result.error });
+                setError(result.error);
+                focusInvalidField(formElement);
+                return;
+            }
+            navigate('/faculty/availability/saved', {
+                state: {
+                    slot: result.slot || form,
+                    feedback: id ? 'Availability slot updated.' : 'Availability slot published.',
+                },
+            });
+        } finally {
+            setSubmitting(false);
         }
-        const feedback = 'Availability published.';
-        setFeedback(feedback);
-        navigate('/faculty/availability/slots', { state: { feedback: feedback } });
     }
 
     if (id && (!slot || slot.facultyId !== user.id)) {
         return <MissingRecord availability />;
     }
-    const occupied = id && holderOf(id);
+
+    const occupied = id ? holderOf(id) : null;
+    const hasHistory = Boolean(id && appointments.some(function (a) { return a.slotId === id; }));
 
     return (
         <>
@@ -103,6 +173,10 @@ function SlotFormPage() {
                     {occupied ? (
                         <div className="notice warn">
                             This slot is reserved. <Link to={`/faculty/consultations/${occupied.id}`}>View appointment</Link>
+                        </div>
+                    ) : hasHistory ? (
+                        <div className="notice warn">
+                            History retained. Slots referenced by past consultation records cannot be edited.
                         </div>
                     ) : (
                         <>
@@ -140,18 +214,33 @@ function SlotFormPage() {
                                 <option value="in-person">In person</option>
                                 <option value="online">Online</option>
                             </Field>
-                            <Field
-                                name="location"
-                                error={errors.location}
-                                label="Location / meeting details"
-                                required
-                                value={form.location}
-                                onChange={handleChange}
-                            />
+                            <div className="field-row">
+                                <Field
+                                    name="location"
+                                    error={errors.location}
+                                    label="Location / meeting details"
+                                    required
+                                    value={form.location}
+                                    onChange={handleChange}
+                                />
+                                {form.mode !== 'online' && (
+                                    <Field
+                                        name="campus"
+                                        label="Campus"
+                                        as="select"
+                                        value={form.campus || 'Manila'}
+                                        onChange={handleChange}
+                                    >
+                                        {CAMPUS_OPTIONS.map(function (campus) {
+                                            return <option key={campus} value={campus}>{campus}</option>;
+                                        })}
+                                    </Field>
+                                )}
+                            </div>
                             <p className="muted small">One appointment per slot · 30-minute consultations.</p>
                             <div className="btn-row">
-                                <button className="btn primary" type="submit">
-                                    {id ? 'Save changes' : 'Publish availability'}
+                                <button className="btn primary" type="submit" disabled={submitting}>
+                                    {submitting ? 'Saving...' : (id ? 'Save changes' : 'Publish availability')}
                                 </button>
                                 <Link className="btn" to="/faculty/availability/slots">Cancel</Link>
                             </div>

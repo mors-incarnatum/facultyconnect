@@ -25,7 +25,7 @@
   font-size: 15px;
 }
 .auth-side .line {
-  border-top: 1px solid #cfd8ca;
+  border-top: 1px solid var(--line-strong);
   margin: 28px 0 18px;
 }
 .auth-side .line + strong {
@@ -67,13 +67,4 @@
   color: var(--muted);
   font-size: 12px;
   margin-top: 12px;
-}
-
-@media (max-width: 600px) {
-  .auth-card {
-    padding: 28px 24px;
-  }
-  .auth-card h1 {
-    font-size: 30px;
-  }
 }

@@ -1,9 +1,9 @@
-import { useCallback } from 'react';
-import { apiUrl } from '../utils/api.js';
-import { ACTIVE, isRequestOpen } from '../utils/presentation.js';
+import { useCallback, useMemo } from 'react';
+import { getJson, postJson } from '../utils/api.js';
+import { ACTIVE, isRequestOpen, shouldAutoDecline } from '../utils/presentation.js';
 import { isFutureSlot } from '../utils/clock.js';
 
-export function useAppointmentActions({ appointments, setAppointments, slots, now }) {
+export function useAppointmentActions({ user, appointments, setAppointments, slots, now, syncFacultyAvailability, syncCheckedSlot }) {
     const getSlot = useCallback(function (id) {
         return slots.find(function (slot) {
             return slot.id === id;
@@ -47,123 +47,153 @@ export function useAppointmentActions({ appointments, setAppointments, slots, no
         });
     }, [setAppointments]);
 
+    const postAppointmentUpdate = useCallback(async function (id, path, payload, fallbackFields) {
+        const res = await postJson(path, payload);
+        if (!res.ok || !res.data || !res.data.ok) {
+            return {
+                ok: false,
+                error: (res.data && res.data.error) || res.error || 'Unable to update appointment.',
+            };
+        }
+        updateAppointmentState(id, res.data.appointment || fallbackFields);
+        return { ok: true };
+    }, [updateAppointmentState]);
+
     const createAppointment = useCallback(async function ({ studentId, slotId, subject, topic, description }) {
-        try {
-            const queryString = new URLSearchParams({ slotId: slotId }).toString();
+        async function refreshAvailability(slot) {
+            if (!slot) return false;
+            const profile = await getJson(`/faculty/${encodeURIComponent(slot.facultyId)}`);
+            if (!profile.ok || !profile.data || !profile.data.ok) return false;
+            syncFacultyAvailability(slot.facultyId, profile.data);
+            return true;
+        }
+        const effectiveStudentId = studentId || (user ? user.id : '');
+        const queryString = new URLSearchParams({ slotId: slotId, studentId: effectiveStudentId }).toString();
+        const checkRes = await getJson(`/getCheckSlot?${queryString}`);
+        if (!checkRes.ok || !checkRes.data) {
+            return {
+                ok: false,
+                reason: 'error',
+                error: checkRes.error || 'Unable to verify slot availability.',
+            };
+        }
 
-            const checkRes = await fetch(apiUrl(`/getCheckSlot?${queryString}`), {
-                method: 'GET',
-            });
-            const checkData = await checkRes.json();
-            if (!checkData.available) {
-                const slot = checkData.slot || getSlot(slotId);
-                if (slot && isFutureSlot(slot, new Date()) && !isRequestOpen(slot, new Date())) {
-                    return { ok: false, reason: 'closed' };
+        if (!checkRes.data.available) {
+            const slot = checkRes.data.slot || getSlot(slotId);
+            if (!checkRes.data.slot || !isFutureSlot(slot, now) || !isRequestOpen(slot, now)) {
+                await refreshAvailability(slot);
+                return { ok: false, reason: 'closed' };
+            }
+            if (checkRes.data.holder) syncCheckedSlot(slot, checkRes.data.holder);
+            if (!await refreshAvailability(slot) && !checkRes.data.holder) {
+                return { ok: false, reason: 'error', error: 'Unable to refresh availability. Please try again.' };
+            }
+            return { ok: false, reason: 'conflict' };
+        }
+
+        const targetSlot = checkRes.data.slot || getSlot(slotId);
+        const hasLocalConflict = Boolean(effectiveStudentId) && appointments.some(function (a) {
+            if (a.studentId !== effectiveStudentId || a.slotId === slotId || !ACTIVE.includes(a.status)) {
+                return false;
+            }
+            const existingSlot = getSlot(a.slotId);
+            return Boolean(
+                existingSlot
+                && targetSlot
+                && !shouldAutoDecline(a, existingSlot, now)
+                && existingSlot.date === targetSlot.date
+                && existingSlot.start < targetSlot.end
+                && targetSlot.start < existingSlot.end
+            );
+        });
+        if (checkRes.data.studentConflict === true || hasLocalConflict) {
+            return {
+                ok: false,
+                reason: 'error',
+                error: 'You already have a pending or confirmed consultation during this time.',
+            };
+        }
+
+        const res = await postJson('/appointments', {
+            studentId: effectiveStudentId || undefined,
+            slotId: slotId,
+            subject: subject,
+            topic: topic,
+            description: description,
+        });
+        if (!res.ok || !res.data || !res.data.ok) {
+            const reason = res.ok && res.data && ['conflict', 'closed'].includes(res.data.reason)
+                ? res.data.reason : 'error';
+            if (reason === 'conflict' || reason === 'closed') {
+                const slot = getSlot(slotId);
+                if (res.data.holder) syncCheckedSlot(slot, res.data.holder);
+                const refreshed = await refreshAvailability(slot);
+                if (reason === 'conflict' && !refreshed && !res.data.holder) {
+                    return { ok: false, reason: 'error', error: 'Unable to refresh availability. Please try again.' };
                 }
-                return { ok: false, reason: 'conflict' };
             }
-
-            const response = await fetch(apiUrl('/appointments'), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    studentId: studentId,
-                    slotId: slotId,
-                    subject: subject,
-                    topic: topic,
-                    description: description,
-                }),
-            });
-            const data = await response.json();
-            if (!data.ok) {
-                return { ok: false, reason: data.reason || 'conflict', error: data.error };
-            }
-            setAppointments(function (list) {
-                return list.concat([data.appointment]);
-            });
-            return { ok: true, id: data.id };
-        } catch (err) {
-            console.error('Request error:', err);
-            return { ok: false, reason: 'conflict', error: 'Unable to reach the server.' };
+            return {
+                ok: false,
+                reason: reason,
+                error: (res.data && res.data.error) || res.error || 'Unable to submit consultation request.',
+            };
         }
-    }, [getSlot, setAppointments]);
 
-    const updateTopic = useCallback(async function (id, fields) {
-        try {
+        setAppointments(function (list) {
+            return list.concat([res.data.appointment]);
+        });
+        return { ok: true, id: res.data.id };
+    }, [appointments, getSlot, now, setAppointments, user, syncFacultyAvailability, syncCheckedSlot]);
 
-            const response = await fetch(apiUrl(`/appointments/${encodeURIComponent(id)}/topic`), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(fields),
-            });
-            const data = await response.json();
-            if (!data.ok) {
-                return { ok: false, error: data.error };
-            }
-            updateAppointmentState(id, data.appointment || fields);
-            return { ok: true };
-        } catch (err) {
-            console.error('Request error:', err);
-            return { ok: false, error: 'Unable to reach the server.' };
-        }
-    }, [updateAppointmentState]);
+    const updateTopic = useCallback(function (id, fields) {
+        const payload = Object.assign({}, fields, { studentId: user ? user.id : undefined });
+        return postAppointmentUpdate(id, `/appointments/${encodeURIComponent(id)}/topic`, payload, fields);
+    }, [postAppointmentUpdate, user]);
 
-    const deleteTopic = useCallback(async function (id) {
-        try {
+    const deleteTopic = useCallback(function (id) {
+        const payload = { studentId: user ? user.id : undefined };
+        return postAppointmentUpdate(
+            id,
+            `/appointments/${encodeURIComponent(id)}/delete-topic`,
+            payload,
+            { topic: null, description: null }
+        );
+    }, [postAppointmentUpdate, user]);
 
-            const response = await fetch(apiUrl(`/appointments/${encodeURIComponent(id)}/delete-topic`), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            });
-            const data = await response.json();
-            if (!data.ok) {
-                return { ok: false, error: data.error };
-            }
-            updateAppointmentState(id, data.appointment || { topic: null, description: null });
-            return { ok: true };
-        } catch (err) {
-            console.error('Request error:', err);
-            return { ok: false, error: 'Unable to reach the server.' };
-        }
-    }, [updateAppointmentState]);
+    const setStatus = useCallback(function (id, status) {
+        const payload = {
+            status: status,
+            studentId: user ? user.id : undefined,
+        };
+        return postAppointmentUpdate(
+            id,
+            `/appointments/${encodeURIComponent(id)}/cancel`,
+            payload,
+            { status: status }
+        );
+    }, [postAppointmentUpdate, user]);
 
-    const setStatus = useCallback(async function (id, status) {
-        try {
-
-            const response = await fetch(apiUrl(`/appointments/${encodeURIComponent(id)}/cancel`), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ status: status }),
-            });
-            const data = await response.json();
-            if (!data.ok) {
-                return { ok: false, error: data.error };
-            }
-            updateAppointmentState(id, data.appointment || { status: status });
-            return { ok: true };
-        } catch (err) {
-            console.error('Request error:', err);
-            return { ok: false, error: 'Unable to reach the server.' };
-        }
-    }, [updateAppointmentState]);
-
-    return {
-        getSlot: getSlot,
-        getAppointment: getAppointment,
-        holderOf: holderOf,
-        isAvailable: isAvailable,
-        availableSlotsFor: availableSlotsFor,
-        createAppointment: createAppointment,
-        updateTopic: updateTopic,
-        deleteTopic: deleteTopic,
-        setStatus: setStatus,
-    };
+    return useMemo(function () {
+        return {
+            getSlot: getSlot,
+            getAppointment: getAppointment,
+            holderOf: holderOf,
+            isAvailable: isAvailable,
+            availableSlotsFor: availableSlotsFor,
+            createAppointment: createAppointment,
+            updateTopic: updateTopic,
+            deleteTopic: deleteTopic,
+            setStatus: setStatus,
+        };
+    }, [
+        getSlot,
+        getAppointment,
+        holderOf,
+        isAvailable,
+        availableSlotsFor,
+        createAppointment,
+        updateTopic,
+        deleteTopic,
+        setStatus,
+    ]);
 }

@@ -1,0 +1,141 @@
+import { useId } from 'react';
+
+export default function AgendaFilterBar({
+    scope,
+    onScopeChange,
+    openCount,
+    countThisWeek,
+    countNextWeek,
+    sortBy,
+    onSortChange,
+    facultyFilter,
+    onFacultyFilterChange,
+    facultyOptions,
+    showFacultyFilter = true,
+    timeFilter,
+    onTimeFilterChange,
+    fromDate,
+    onFromDateChange,
+    toDate,
+    onToDateChange,
+    isFiltered,
+    onClearFilters,
+}) {
+    const baseId = useId();
+    const sortId = `${baseId}-sort`;
+    const facultyId = `${baseId}-faculty`;
+    const timeId = `${baseId}-time`;
+    const fromId = `${baseId}-from`;
+    const toId = `${baseId}-to`;
+
+    const hasExtraFilters = Boolean(facultyFilter || timeFilter || fromDate || toDate);
+
+    const scopeOptions = [
+        { value: 'all', label: `All upcoming (${openCount})` },
+        { value: 'this-week', label: `This week (${countThisWeek})` },
+        { value: 'next-week', label: `Next week (${countNextWeek})` },
+    ];
+
+    return (
+        <div className="agenda-header-controls">
+            <div className="agenda-scope-row">
+                <div className="agenda-scope-pills" role="group" aria-label="Date range scope">
+                    {scopeOptions.map(function (option) {
+                        const active = scope === option.value;
+                        return (
+                            <button
+                                key={option.value}
+                                type="button"
+                                className={`agenda-scope-btn ${active ? 'active' : ''}`.trim()}
+                                onClick={function () { onScopeChange(option.value); }}
+                                aria-pressed={active}
+                            >
+                                {option.label}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="agenda-sort-control">
+                    <label htmlFor={sortId}>Sort by:</label>
+                    <select
+                        id={sortId}
+                        className="agenda-sort-select"
+                        value={sortBy}
+                        onChange={function (event) { onSortChange(event.target.value); }}
+                    >
+                        <option value="date">Date &amp; time (soonest first)</option>
+                        <option value="faculty">Faculty name (A–Z)</option>
+                        <option value="department">Department</option>
+                    </select>
+                    {isFiltered && (
+                        <button
+                            type="button"
+                            className="agenda-reset-btn"
+                            onClick={onClearFilters}
+                            title="Reset all filters and sort order"
+                        >
+                            Reset filters
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            <details className="agenda-more-filters" open={hasExtraFilters}>
+                <summary className="agenda-more-summary">
+                    More filters{hasExtraFilters ? ' (active)' : ''}
+                </summary>
+                <div className="agenda-filters-card">
+                    {showFacultyFilter && (
+                        <div className="agenda-filter-field">
+                            <label htmlFor={facultyId}>Faculty</label>
+                            <select
+                                id={facultyId}
+                                value={facultyFilter}
+                                onChange={function (event) { onFacultyFilterChange(event.target.value); }}
+                            >
+                                <option value="">All faculty ({facultyOptions.length})</option>
+                                {facultyOptions.map(function (faculty) {
+                                    return <option key={faculty.id} value={faculty.id}>{faculty.name}</option>;
+                                })}
+                            </select>
+                        </div>
+                    )}
+
+                    <div className="agenda-filter-field">
+                        <label htmlFor={timeId}>Time of day</label>
+                        <select
+                            id={timeId}
+                            value={timeFilter}
+                            onChange={function (event) { onTimeFilterChange(event.target.value); }}
+                        >
+                            <option value="">Any time</option>
+                            <option value="morning">Morning (before 12 PM)</option>
+                            <option value="afternoon">Afternoon (12 PM onwards)</option>
+                        </select>
+                    </div>
+
+                    <div className="agenda-filter-field">
+                        <label htmlFor={fromId}>From date</label>
+                        <input
+                            id={fromId}
+                            type="date"
+                            value={fromDate}
+                            onChange={function (event) { onFromDateChange(event.target.value); }}
+                        />
+                    </div>
+
+                    <div className="agenda-filter-field">
+                        <label htmlFor={toId}>Through date</label>
+                        <input
+                            id={toId}
+                            type="date"
+                            value={toDate}
+                            onChange={function (event) { onToDateChange(event.target.value); }}
+                        />
+                    </div>
+                </div>
+            </details>
+        </div>
+    );
+}

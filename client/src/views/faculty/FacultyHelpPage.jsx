@@ -1,4 +1,4 @@
-import PageHead from '../../components/PageHead.jsx';
+import HelpGuide from '../shared/HelpGuide.jsx';
 
 const STEPS = [
     [
@@ -21,20 +21,10 @@ const STEPS = [
 
 export default function FacultyHelpPage() {
     return (
-        <>
-            <PageHead title="Help & support" subtitle="A quick guide to managing consultations in FacultyConnect." />
-            <div className="stack faculty-help">
-                {STEPS.map(function ([title, description], index) {
-                    return (
-                        <section className="card" key={title}>
-                            <span className="badge">Step {index + 1}</span>
-                            <h2 className="faculty-spaced">{title}</h2>
-                            <p className="muted">{description}</p>
-                        </section>
-                    );
-                })}
-                <div className="notice">Need more help? Contact your CCS program coordinator.</div>
-            </div>
-        </>
+        <HelpGuide
+            subtitle="A quick guide to managing consultations in FacultyConnect."
+            steps={STEPS}
+            className="faculty-help"
+        />
     );
 }

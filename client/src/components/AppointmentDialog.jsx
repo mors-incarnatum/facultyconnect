@@ -1,19 +1,43 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../hooks/useApp.js';
 import { canManageAppointment } from '../utils/presentation.js';
 import Field from './Field.jsx';
 import Modal from './Modal.jsx';
 
+function initialForm(appointment) {
+    return {
+        subject: appointment?.subject || '',
+        topic: appointment?.topic || '',
+        description: appointment?.description || '',
+    };
+}
+
+function submitButtonLabel(editing, submitting) {
+    if (submitting) {
+        return editing ? 'Saving…' : 'Cancelling…';
+    }
+    return editing ? 'Save Changes' : 'Yes, Cancel Consultation';
+}
+
 function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
     const { now, updateTopic, setStatus, setFeedback } = useApp();
-    const [form, setForm] = useState({
-        subject: appointment.subject,
-        topic: appointment.topic || '',
-        description: appointment.description || '',
-    });
+    const [form, setForm] = useState(function () { return initialForm(appointment); });
     const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    useEffect(function () {
+        setForm(initialForm(appointment));
+        setError('');
+    }, [appointment?.id]);
+
+    if (!appointment) {
+        return null;
+    }
+
     const editing = mode === 'edit';
     const editable = canManageAppointment(appointment, appointment.slot, now);
+    const facultyName = appointment.faculty?.name || 'your faculty member';
 
     function handleChange(event) {
         const { name, value } = event.target;
@@ -25,6 +49,9 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
 
     async function handleSubmit(event) {
         event.preventDefault();
+        if (submitting) {
+            return;
+        }
         if (!editable) {
             setError('This appointment can no longer be changed.');
             return;
@@ -33,19 +60,24 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
             setError('Subject and topic are required.');
             return;
         }
-        const result = editing
-            ? await updateTopic(appointment.id, {
-                subject: form.subject.trim(),
-                topic: form.topic.trim(),
-                description: form.description.trim(),
-            })
-            : await setStatus(appointment.id, 'cancelled');
-        if (!result.ok) {
-            setError(result.error);
-            return;
+        setSubmitting(true);
+        try {
+            const result = editing
+                ? await updateTopic(appointment.id, {
+                    subject: form.subject.trim(),
+                    topic: form.topic.trim(),
+                    description: form.description.trim(),
+                })
+                : await setStatus(appointment.id, 'cancelled');
+            if (!result.ok) {
+                setError(result.error);
+                return;
+            }
+            setFeedback(editing ? 'Topic updated in-place.' : 'Consultation cancelled. The time is available for other students.');
+            onSaved(mode);
+        } finally {
+            setSubmitting(false);
         }
-        setFeedback(editing ? 'Topic updated in-place.' : 'Consultation cancelled. The time is available for other students.');
-        onSaved(mode);
     }
 
     return (
@@ -53,11 +85,11 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
             title={editing ? 'Edit Consultation Topic' : 'Cancel Consultation?'}
             description={
                 editing
-                    ? `Update notes for your upcoming session with ${appointment.faculty.name}.`
+                    ? `Update notes for your upcoming session with ${facultyName}.`
                     : 'Are you sure? This frees up the slot for other students. You can request another time afterwards.'
             }
             className={editing ? 'topic-dialog' : 'cancel-dialog'}
-            onClose={onClose}
+            onClose={submitting ? function () {} : onClose}
         >
             <form onSubmit={handleSubmit} noValidate>
                 {error && <p className="form-error" role="alert">{error}</p>}
@@ -73,35 +105,57 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                             label="Topic / Discussion Goal"
                             value={form.topic}
                             onChange={handleChange}
-                            autoFocus
-                            disabled={!editable}
+                            autoFocus={editable}
+                            disabled={!editable || submitting}
+                            required
                         />
-                        <details className="additional-notes">
-                            <summary>Course and preparation notes</summary>
-                            <Field
-                                name="subject"
-                                label="Subject / course"
-                                value={form.subject}
-                                onChange={handleChange}
-                                disabled={!editable}
-                            />
+                        <Field
+                            name="subject"
+                            label="Subject / course"
+                            value={form.subject}
+                            onChange={handleChange}
+                            disabled={!editable || submitting}
+                            required
+                        />
+                        <details className="additional-notes" open={Boolean(appointment.description)}>
+                            <summary>Preparation notes (optional)</summary>
                             <Field
                                 name="description"
                                 label="Preparation notes"
                                 as="textarea"
                                 value={form.description}
                                 onChange={handleChange}
-                                disabled={!editable}
+                                disabled={!editable || submitting}
                             />
                         </details>
                     </>
                 )}
                 <div className="modal-actions">
-                    <button type="button" className="btn" onClick={onClose} autoFocus={!editing}>
+                    {editing && appointment.topic && editable && (
+                        <Link
+                            to={`/student/appointments/${appointment.id}/delete-topic`}
+                            className="link-btn danger"
+                            style={{ marginRight: 'auto', alignSelf: 'center' }}
+                            onClick={onClose}
+                        >
+                            Delete topic
+                        </Link>
+                    )}
+                    <button
+                        type="button"
+                        className="btn"
+                        onClick={onClose}
+                        disabled={submitting}
+                        autoFocus={!editing || !editable}
+                    >
                         {editing ? 'Cancel' : 'Keep Appointment'}
                     </button>
-                    <button type="submit" className={`btn ${editing ? 'primary' : 'danger'}`} disabled={!editable}>
-                        {editing ? 'Save Changes' : 'Yes, Cancel Consultation'}
+                    <button
+                        type="submit"
+                        className={`btn ${editing ? 'primary' : 'danger'}`}
+                        disabled={!editable || submitting}
+                    >
+                        {submitButtonLabel(editing, submitting)}
                     </button>
                 </div>
             </form>

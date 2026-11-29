@@ -1,4 +1,4 @@
-import PageHead from '../../components/PageHead.jsx';
+import HelpGuide from '../shared/HelpGuide.jsx';
 
 const STEPS = [
     ['Find faculty', 'Search by name, department, or subject, then compare open consultation times.'],
@@ -9,20 +9,10 @@ const STEPS = [
 
 export default function StudentHelpPage() {
     return (
-        <>
-            <PageHead title="Help & support" subtitle="A quick guide to how consultations work in FacultyConnect." />
-            <div className="stack" style={{ maxWidth: 760 }}>
-                {STEPS.map(function ([title, description], index) {
-                    return (
-                        <div className="card" key={title}>
-                            <span className="badge">Step {index + 1}</span>
-                            <h3 style={{ fontSize: 22, margin: '10px 0 6px' }}>{title}</h3>
-                            <p className="muted">{description}</p>
-                        </div>
-                    );
-                })}
-                <div className="notice">Need more help? Contact your CCS program coordinator.</div>
-            </div>
-        </>
+        <HelpGuide
+            subtitle="A quick guide to how consultations work in FacultyConnect."
+            steps={STEPS}
+            style={{ maxWidth: 760 }}
+        />
     );
 }

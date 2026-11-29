@@ -25,27 +25,26 @@ const outcomes = {
 
 function AppointmentOutcome({ outcome }) {
     const a = useAppointment();
-    if (!a) {
+    const details = outcomes[outcome];
+    if (!details || !a || !a.slot) {
         return <AppointmentNotFound />;
     }
 
-    const details = outcomes[outcome];
-    const title = details.title;
-    const subtitle = details.subtitle;
-    const message = details.message;
+    const { title, subtitle, message } = details;
+    const facultyName = a.faculty?.name || 'Faculty';
 
     return (
         <>
             <PageHead title={title} subtitle={subtitle} />
             <div className="card">
                 <StatusBadge status={a.status} />
-                <h2 style={{ fontSize: 26, margin: '14px 0' }}>
-                    {a.faculty.name} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
+                <h2 className="section-title">
+                    {facultyName} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
                 </h2>
                 {outcome === 'updated' ? (
                     <>
                         <strong>{topicLine(a)}</strong>
-                        {a.description && <p className="muted" style={{ marginTop: 10 }}>{a.description}</p>}
+                        {a.description && <p className="muted faculty-spaced">{a.description}</p>}
                     </>
                 ) : (
                     <p className="muted">{message}</p>

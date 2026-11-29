@@ -1,11 +1,12 @@
 .list-head {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
+  gap: 8px;
   padding: 8px 16px;
   font-size: 11px;
   letter-spacing: .06em;
   text-transform: uppercase;
-  width: 80%;
+  width: 100%;
   color: var(--muted);
 }
 .row {
@@ -18,7 +19,7 @@
   border-radius: 10px;
   padding: 14px 16px;
   margin-bottom: 12px;
-  width: 70%;
+  width: 100%;
   text-align: left;
   color: inherit;
 }
@@ -57,13 +58,6 @@
   margin-bottom: 8px;
 }
 
-.faculty-directory .row,
-.faculty-directory .list-head {
-  width: 100%;
-}
-.faculty-directory .list-head {
-  gap: 8px;
-}
 @media (min-width: 1101px) {
   .faculty-directory,
   .appointments-workspace {
@@ -121,12 +115,9 @@
   text-decoration: underline;
 }
 
-.appointments-workspace .appt-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
 .appt-row {
   display: grid;
-  grid-template-columns: 1fr 120px 90px;
+  grid-template-columns: minmax(0, 1fr) 120px 90px;
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -137,6 +128,9 @@
   padding: 16px 18px;
   margin-bottom: 12px;
   color: inherit;
+}
+.appointments-workspace .appt-row {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .appt-row.selected {
   background: var(--green-100);
@@ -175,7 +169,7 @@
 }
 .filters button[aria-pressed="true"] {
   background: var(--green);
-  color: #fff;
+  color: var(--surface);
   border-color: var(--green);
 }
 .detail h3 {
@@ -234,7 +228,7 @@
 .req-card .topic {
   margin: 12px 0;
   padding: 12px 14px;
-  background: #faf8f3;
+  background: var(--surface-subtle);
   border-radius: var(--radius);
 }
 .req-card .topic strong {
@@ -243,4 +237,101 @@
 
 .appointment-guidance {
   margin-top: 16px;
+}
+.mobile-details-back {
+  display: none;
+}
+
+/* Faculty published-slots filter bar: align fields and Clear filters button cleanly */
+.filters.published-slot-filters {
+  align-items: flex-end;
+}
+.filters.published-slot-filters .field {
+  margin-bottom: 0;
+}
+.filters.published-slot-filters .clear-filters-btn {
+  min-height: 48px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-weight: 500;
+  font-size: 14px;
+  align-self: flex-end;
+}
+.filters.published-slot-filters .clear-filters-btn:hover:not(:disabled) {
+  border-color: var(--green);
+  color: var(--green);
+}
+.filters.published-slot-filters .clear-filters-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Student enrolled courses & section catalog */
+.course-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.course-section-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.course-section-item:hover {
+  border-color: var(--green);
+}
+.course-section-item.selected {
+  border-color: var(--green);
+  background: var(--green-100);
+}
+.course-section-item input[type="checkbox"] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+  flex-shrink: 0;
+}
+.course-section-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.course-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mapped-faculty-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mapped-faculty-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-subtle, var(--surface));
+}
+.mapped-section-pills {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
 }

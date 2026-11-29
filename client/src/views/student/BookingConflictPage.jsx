@@ -9,8 +9,8 @@ export default function BookingConflictPage() {
     const { getSlot, getFaculty, availableSlotsFor, setSelection } = useApp();
     const navigate = useNavigate();
     const slot = getSlot(params.get('slot'));
-    const f = slot && getFaculty(slot.facultyId);
-    const others = f
+    const f = slot ? getFaculty(slot.facultyId) : null;
+    const others = slot && f
         ? availableSlotsFor(f.id)
             .filter(function (s) {
                 return s.id !== slot.id;
@@ -28,20 +28,26 @@ export default function BookingConflictPage() {
     return (
         <>
             <PageHead
-                title="That time was just taken"
-                subtitle="Another student reserved this slot before your request was submitted."
+                title="That time is no longer available"
+                subtitle="The slot may have been booked or removed before your request was submitted."
             />
             <div className="card">
-                <span className="badge pending">Slot reserved</span>
-                {slot && (
+                <span className="badge pending">Slot unavailable</span>
+                {slot && f ? (
                     <h2 style={{ fontSize: 26, margin: '14px 0 6px' }}>
                         {f.name} · {fmtLong(slot.date)} · {fmtRange(slot.start, slot.end)}
                     </h2>
+                ) : (
+                    <h2 style={{ fontSize: 26, margin: '14px 0 6px' }}>
+                        The requested slot is no longer available
+                    </h2>
                 )}
                 <p className="muted" style={{ marginBottom: 18 }}>
-                    Slots are checked again when you submit, so two students can never hold the same time.
+                    {slot && f
+                        ? 'Choose another available time to submit your request.'
+                        : 'The slot may have been booked or removed. Browse the faculty calendar to choose an open time.'}
                 </p>
-                {others.length > 0 && (
+                {f && others.length > 0 && (
                     <>
                         <strong>Other times with {f.name}</strong>
                         <div className="btn-row" style={{ marginTop: 10 }}>
@@ -56,7 +62,7 @@ export default function BookingConflictPage() {
                     </>
                 )}
                 <div className="btn-row">
-                    <button className="btn primary" onClick={handleChooseTime}>Choose another time</button>
+                    <button type="button" className="btn primary" onClick={handleChooseTime}>Choose another time</button>
                     <Link className="btn" to="/student">Back to overview</Link>
                 </div>
             </div>

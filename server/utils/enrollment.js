@@ -1,0 +1,117 @@
+// weekday names indexed by Date.prototype.getDay()
+var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/*
+    resolves the weekday name (e.g. 'Monday') for an ISO date string (YYYY-MM-DD)
+*/
+function weekdayOfIso(isoDate) {
+    if (typeof isoDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+        return '';
+    }
+    var parts = isoDate.split('-').map(Number);
+    var date = new Date(parts[0], parts[1] - 1, parts[2]);
+    return WEEKDAYS[date.getDay()] || '';
+}
+
+/*
+    filters all course sections down to those the student is enrolled in for their active term
+*/
+function getEnrolledSections(student, allSections, overrideTerm) {
+    if (!student || !Array.isArray(student.enrolledSectionIds) || student.enrolledSectionIds.length === 0) {
+        return [];
+    }
+    var term = overrideTerm || student.enrolledTerm || '';
+    var idSet = {};
+    for (var i = 0; i < student.enrolledSectionIds.length; i++) {
+        idSet[student.enrolledSectionIds[i]] = true;
+    }
+    return (allSections || []).filter(function (sec) {
+        if (!idSet[sec.id]) {
+            return false;
+        }
+        return !term || sec.term === term;
+    });
+}
+
+/*
+    returns unique faculty IDs handling the student's enrolled sections
+*/
+function getAllowedFacultyIds(enrolledSections) {
+    var seen = {};
+    var ids = [];
+    for (var i = 0; i < (enrolledSections || []).length; i++) {
+        var fid = enrolledSections[i].facultyId;
+        if (fid && !seen[fid]) {
+            seen[fid] = true;
+            ids.push(fid);
+        }
+    }
+    return ids;
+}
+
+/*
+    checks whether a consultation slot overlaps with any enrolled class section's weekday & time window
+    returns the first conflicting CourseSection object, or null if no conflict exists
+*/
+function findClassScheduleConflict(slot, enrolledSections) {
+    if (!slot || !slot.date || !slot.start || !slot.end || !Array.isArray(enrolledSections) || !enrolledSections.length) {
+        return null;
+    }
+    var dayName = weekdayOfIso(slot.date);
+    if (!dayName) {
+        return null;
+    }
+    for (var i = 0; i < enrolledSections.length; i++) {
+        var sec = enrolledSections[i];
+        if (!Array.isArray(sec.days) || sec.days.indexOf(dayName) === -1) {
+            continue;
+        }
+        if (sec.start < slot.end && slot.start < sec.end) {
+            return sec;
+        }
+    }
+    return null;
+}
+
+/*
+    derives `courses` (unique course codes) and `subjects` (unique course titles)
+    from `CourseSection` records and attaches them to plain faculty objects
+*/
+function attachFacultyTeachingFields(facultyList, courseSections) {
+    var byFaculty = {};
+    var sections = courseSections || [];
+    for (var i = 0; i < sections.length; i++) {
+        var sec = sections[i];
+        if (!sec || !sec.facultyId) {
+            continue;
+        }
+        if (!byFaculty[sec.facultyId]) {
+            byFaculty[sec.facultyId] = { courses: [], subjects: [], courseSeen: {}, subjectSeen: {} };
+        }
+        var bucket = byFaculty[sec.facultyId];
+        if (sec.courseCode && !bucket.courseSeen[sec.courseCode]) {
+            bucket.courseSeen[sec.courseCode] = true;
+            bucket.courses.push(sec.courseCode);
+        }
+        if (sec.courseTitle && !bucket.subjectSeen[sec.courseTitle]) {
+            bucket.subjectSeen[sec.courseTitle] = true;
+            bucket.subjects.push(sec.courseTitle);
+        }
+    }
+
+    return (facultyList || []).map(function (doc) {
+        var plain = doc && typeof doc.toObject === 'function' ? doc.toObject() : Object.assign({}, doc);
+        var derived = byFaculty[plain.id];
+        plain.courses = derived ? derived.courses : [];
+        plain.subjects = derived ? derived.subjects : [];
+        return plain;
+    });
+}
+
+module.exports = {
+    weekdayOfIso: weekdayOfIso,
+    getEnrolledSections: getEnrolledSections,
+    getAllowedFacultyIds: getAllowedFacultyIds,
+    findClassScheduleConflict: findClassScheduleConflict,
+    attachFacultyTeachingFields: attachFacultyTeachingFields
+};

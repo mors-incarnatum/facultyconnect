@@ -11,4 +11,17 @@ dist-static/
 /client/verification
 
 AGENTS.md
+CLAUDE.md
+GEMINI.md
 implementation_plan.md
+.repowise/
+graphify-out/
+
+/.agents
+/.claude
+/.codex
+/.gemini
+/.paul
+
+
+

@@ -4,27 +4,34 @@ import AppointmentSummary from '../../components/AppointmentSummary.jsx';
 import MissingRecord from '../../components/MissingRecord.jsx';
 import { useAppointment } from '../../hooks/useAppointments.js';
 
+const STATUS_TITLES = {
+    confirmed: 'Request accepted',
+    declined: 'Request declined',
+    completed: 'Consultation completed',
+    cancelled: 'Consultation cancelled',
+    pending: 'Consultation request',
+};
+
+const FALLBACK_STUDENT = { name: 'Student', program: 'Student', email: '' };
+
 export default function ConsultationUpdatedPage() {
     const a = useAppointment();
-    if (!a) {
+    if (!a || !a.slot) {
         return <MissingRecord />;
     }
 
-    const titles = {
-        confirmed: 'Request accepted',
-        declined: 'Request declined',
-        completed: 'Consultation completed',
-        cancelled: 'Consultation cancelled',
-        pending: 'Consultation request',
-    };
+    const safeAppointment = a.student
+        ? a
+        : Object.assign({}, a, { student: FALLBACK_STUDENT });
+    const title = STATUS_TITLES[a.status] || 'Consultation updated';
 
     return (
         <>
             <PageHead
-                title={titles[a.status]}
+                title={title}
                 subtitle="The appointment status is recorded for the student and faculty."
             />
-            <AppointmentSummary appointment={a}>
+            <AppointmentSummary appointment={safeAppointment}>
                 <div className="notice">
                     This consultation is marked {a.status} in the appointment record.
                 </div>

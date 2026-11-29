@@ -2,8 +2,9 @@ import { Link, useLocation } from 'react-router-dom';
 
 function AvailabilityTabs({ children }) {
     const { pathname } = useLocation();
-    const isWeekly = pathname === '/faculty/availability';
-    const isSlots = pathname === '/faculty/availability/slots';
+    const normalized = pathname.replace(/\/+$/, '') || '/';
+    const isWeekly = normalized === '/faculty/availability';
+    const isSlots = normalized === '/faculty/availability/slots';
 
     return (
         <nav className="availability-tabs" aria-label="Availability views">

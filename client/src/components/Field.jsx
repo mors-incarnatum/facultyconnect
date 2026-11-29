@@ -1,27 +1,30 @@
 import { useId } from 'react';
 
-function Field({ label, as = 'input', error, children, className = '', ...props }) {
+function Field({ label, as = 'input', error, children, className = '', id, ...props }) {
     const Tag = as;
-    const labelId = useId();
-    const errorId = `${labelId}-error`;
+    const generatedId = useId();
+    const inputId = id || generatedId;
+    const errorId = `${inputId}-error`;
     const describedBy = [props['aria-describedby'], error ? errorId : '']
         .filter(Boolean)
         .join(' ') || undefined;
 
     const control = Object.assign({}, props, {
-        'aria-labelledby': labelId,
+        id: inputId,
         'aria-invalid': error ? true : undefined,
         'aria-describedby': describedBy,
     });
 
     return (
-        <label className={`field ${error ? 'invalid' : ''} ${className}`}>
-            <span id={labelId}>
-                {label}{props.required ? ' (required)' : ''}
+        <div className={`field${error ? ' invalid' : ''}${className ? ` ${className}` : ''}`}>
+            <span>
+                <label htmlFor={inputId}>
+                    {label}{props.required ? ' (required)' : ''}
+                </label>
             </span>
-            {as === 'select' ? <select {...control}>{children}</select> : <Tag {...control} />}
-            {error && <span className="field-error" id={errorId}>{error}</span>}
-        </label>
+            {children !== undefined ? <Tag {...control}>{children}</Tag> : <Tag {...control} />}
+            {error && <span className="field-error" id={errorId} role="alert">{error}</span>}
+        </div>
     );
 }
 

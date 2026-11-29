@@ -1,10 +1,30 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UNIVERSITY } from '../utils/presentation.js';
 import { useApp } from '../hooks/useApp.js';
+import { getJson } from '../utils/api.js';
 import Avatar from '../components/Avatar.jsx';
 
 export default function HomePage() {
-    const { user, faculty } = useApp();
+    const { user } = useApp();
+    const [featuredFaculty, setFeaturedFaculty] = useState([]);
+
+    useEffect(function () {
+        const controller = new AbortController();
+        async function loadFeaturedFaculty() {
+            const res = await getJson('/faculty', { signal: controller.signal });
+            if (res.aborted) {
+                return;
+            }
+            if (res.ok && Array.isArray(res.data)) {
+                setFeaturedFaculty(res.data.slice(0, 3));
+            }
+        }
+        loadFeaturedFaculty();
+        return function () {
+            controller.abort();
+        };
+    }, []);
 
     return (
         <div>
@@ -55,22 +75,35 @@ export default function HomePage() {
                     <p className="muted" style={{ textAlign: 'center', marginBottom: 24, fontSize: 14 }}>
                         Connect with professors across Software Technology, Computer Technology, and Information Technology.
                     </p>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-                        {faculty.slice(0, 3).map(function (f) {
-                            return (
-                                <div key={f.id} className="card" style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                                    <Avatar person={f} size="lg" />
-                                    <div style={{ minWidth: 0, flex: 1 }}>
-                                        <strong style={{ display: 'block', fontSize: 15 }}>{f.name}</strong>
-                                        <div className="muted small" style={{ marginBottom: 6 }}>{f.rank} · {f.department}</div>
-                                        <p className="muted small" style={{ fontStyle: 'italic', margin: 0, lineHeight: 1.4 }}>
-                                            “{f.motto}”
-                                        </p>
+                    {featuredFaculty.length === 0 ? (
+                        <div className="card empty">
+                            <p className="muted" style={{ margin: 0 }}>
+                                Sign in or register to explore available CCS faculty members and consultation hours.
+                            </p>
+                        </div>
+                    ) : (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+                            {featuredFaculty.map(function (f) {
+                                const subtitle = [f.rank, f.department].filter(Boolean).join(' · ');
+                                return (
+                                    <div key={f.id} className="card" style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                                        <Avatar person={f} size="lg" />
+                                        <div style={{ minWidth: 0, flex: 1 }}>
+                                            <strong style={{ display: 'block', fontSize: 15 }}>{f.name}</strong>
+                                            {subtitle && (
+                                                <div className="muted small" style={{ marginBottom: 6 }}>{subtitle}</div>
+                                            )}
+                                            {f.motto ? (
+                                                <p className="muted small" style={{ fontStyle: 'italic', margin: 0, lineHeight: 1.4 }}>
+                                                    “{f.motto}”
+                                                </p>
+                                            ) : null}
+                                        </div>
                                     </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
             </header>
 

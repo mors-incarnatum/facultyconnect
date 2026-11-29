@@ -1,27 +1,43 @@
 const format = require('./format.js');
 
-function slotTime(slot, field) {
-    if (!field) {
-        field = 'start';
+const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+function toNowMs(now) {
+    if (!(now instanceof Date)) {
+        return NaN;
     }
-    if (!slot || !slot.date || !slot[field]) {
+    return now.getTime();
+}
+
+function slotTime(slot, field) {
+    var key = field || 'start';
+    if (!slot || typeof slot.date !== 'string' || typeof slot[key] !== 'string') {
+        return NaN;
+    }
+    if (!TIME_PATTERN.test(slot[key])) {
         return NaN;
     }
 
     var date = format.parseDate(slot.date);
-    var parts = slot[field].split(':');
-    var hours = Number(parts[0]);
-    var minutes = Number(parts[1]);
-    date.setHours(hours, minutes, 0, 0);
+    if (isNaN(date.getTime())) {
+        return NaN;
+    }
+
+    var parts = slot[key].split(':');
+    date.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
     return date.getTime();
 }
 
 function hasEnded(slot, now) {
-    return slotTime(slot, 'end') <= now.getTime();
+    var nowMs = toNowMs(now);
+    var endMs = slotTime(slot, 'end');
+    return isFinite(nowMs) && isFinite(endMs) && endMs <= nowMs;
 }
 
 function isFutureSlot(slot, now) {
-    return slotTime(slot, 'start') > now.getTime();
+    var nowMs = toNowMs(now);
+    var startMs = slotTime(slot, 'start');
+    return isFinite(nowMs) && isFinite(startMs) && startMs > nowMs;
 }
 
 const clock = {

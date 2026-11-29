@@ -1,48 +1,70 @@
+// import module `mongoose`
 var mongoose = require('mongoose');
 
+// import base model `User` from ./UserModel.js
 var User = require('./UserModel.js');
 
+// import shared campus options from ./constants.js
+var constants = require('./constants.js');
+
+// defines the discriminator schema for faculty users in collection `users`
 var FacultySchema = new mongoose.Schema({
     department: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     rank: {
         type: String,
-        default: 'Faculty'
+        default: 'Faculty',
+        trim: true
     },
     office: {
         type: String,
-        default: 'To be announced'
+        default: 'To be announced',
+        trim: true
+    },
+    campus: {
+        type: String,
+        enum: constants.OPTIONAL_CAMPUSES,
+        default: 'Manila'
+    },
+    motto: {
+        type: String,
+        default: '',
+        trim: true
     },
     bio: {
-        type: String
-    },
-    subjects: {
-        type: [String],
-        default: []
-    },
-    courses: {
-        type: [String],
-        default: []
+        type: String,
+        default: '',
+        trim: true
     },
     specialties: {
         type: [String],
         default: []
     },
     education: {
-        type: String
+        type: String,
+        default: '',
+        trim: true
     },
     consultationStyle: {
-        type: String
+        type: String,
+        default: '',
+        trim: true
     },
     consultationTip: {
-        type: String
-    },
-    color: {
         type: String,
-        default: '#2d5a48'
+        default: '',
+        trim: true
     }
 });
 
+// index faculty lookups filtered by department and campus
+FacultySchema.index({ department: 1, campus: 1 });
+
+/*
+    exports a discriminator model `Faculty` registered on `User`
+    with role discriminator value `'faculty'`
+*/
 module.exports = User.discriminator('Faculty', FacultySchema, 'faculty');

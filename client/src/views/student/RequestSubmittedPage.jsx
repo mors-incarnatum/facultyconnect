@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageHead from '../../components/PageHead.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
-import { modeLabel, topicLine } from '../../utils/presentation.js';
+import { formatSlotLocation, modeLabel, topicLine } from '../../utils/presentation.js';
 import { fmtLong, fmtRange } from '../../utils/format.js';
 import { useAppointment } from '../../hooks/useAppointments.js';
 import AppointmentNotFound from '../../components/AppointmentNotFound.jsx';
@@ -9,7 +9,7 @@ import BookingStepper from '../../components/BookingStepper.jsx';
 
 export default function RequestSubmittedPage() {
     const a = useAppointment();
-    if (!a) {
+    if (!a || !a.slot || !a.faculty) {
         return <AppointmentNotFound />;
     }
 
@@ -17,6 +17,7 @@ export default function RequestSubmittedPage() {
     const subtitle = a.status === 'pending'
         ? 'Your time is reserved while you wait for faculty approval.'
         : 'View the latest status and details in My appointments.';
+    const facultyLine = [a.faculty.name, a.faculty.department].filter(Boolean).join(' · ');
 
     return (
         <>
@@ -27,10 +28,8 @@ export default function RequestSubmittedPage() {
                 <h2 style={{ fontSize: 38, margin: '18px 0 10px' }}>
                     {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
                 </h2>
-                <h3 style={{ fontSize: 26, margin: '0 0 14px' }}>
-                    {a.faculty.name} · {a.faculty.department}
-                </h3>
-                <p className="muted">{modeLabel(a.slot)} · {a.slot.location}</p>
+                <h3 style={{ fontSize: 26, margin: '0 0 14px' }}>{facultyLine}</h3>
+                <p className="muted">{modeLabel(a.slot)} · {formatSlotLocation(a.slot)}</p>
                 <hr className="divider" />
                 <strong>{topicLine(a)}</strong>
                 {a.description && <p className="muted" style={{ marginTop: 10 }}>{a.description}</p>}

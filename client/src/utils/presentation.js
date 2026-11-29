@@ -1,4 +1,4 @@
-import { addDays, addMinutes, fmtShort, minutesBetween, parseDate, toIso } from './format.js';
+import { fmtShort, fmtTime, minutesBetween, parseDate, toIso } from './format.js';
 import { hasEnded, isFutureSlot, slotTime } from './clock.js';
 
 export const UNIVERSITY = 'De La Salle University';
@@ -16,15 +16,21 @@ export const AUTO_DECLINE_HOURS = 24;
 const HOUR_MS = 60 * 60 * 1000;
 
 export const AUTO_DECLINED_MESSAGE = 'This request was automatically declined because it was not accepted 24 hours before the consultation.';
-export const AUTO_DECLINED_FACULTY_MESSAGE = 'This request was automatically declined because it was not accepted 24 hours before the consultation.';
+export const AUTO_DECLINED_FACULTY_MESSAGE = AUTO_DECLINED_MESSAGE;
 export const REQUEST_CLOSED_MESSAGE = 'Requests for this time closed 24 hours before the consultation, so it can no longer be booked. Choose a later time.';
+
+function formatDateTimeClock(date) {
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return fmtTime(`${hours}:${minutes}`);
+}
 
 export function requestDeadline(slot) {
     return slotTime(slot) - AUTO_DECLINE_HOURS * HOUR_MS;
 }
 
 export function isRequestOpen(slot, now) {
-    return Boolean(slot && now.getTime() < requestDeadline(slot));
+    return Boolean(slot && now instanceof Date && now.getTime() < requestDeadline(slot));
 }
 
 export function shouldAutoDecline(appointment, slot, now) {
@@ -37,96 +43,153 @@ export function shouldAutoDecline(appointment, slot, now) {
 }
 
 export function formatDeadline(slot) {
-    const d = new Date(requestDeadline(slot));
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    return `${fmtShort(iso)}, ${time}`;
+    const deadlineMs = requestDeadline(slot);
+    if (Number.isNaN(deadlineMs)) {
+        return '';
+    }
+    const d = new Date(deadlineMs);
+    return `${fmtShort(toIso(d))}, ${formatDateTimeClock(d)}`;
 }
 
 export function applyAutoDecline(appointments, slots, now) {
-    return appointments.map(function (appointment) {
+    if (!Array.isArray(appointments) || appointments.length === 0) {
+        return appointments;
+    }
+    const slotMap = new Map();
+    for (const s of slots || []) {
+        slotMap.set(s.id, s);
+    }
+
+    let changed = false;
+    const next = appointments.map(function (appointment) {
         if (appointment.status !== 'pending') {
             return appointment;
         }
-        const slot = slots.find(function (s) {
-            return s.id === appointment.slotId;
-        }) || null;
-        if (shouldAutoDecline(appointment, slot, now)) {
-            return Object.assign({}, appointment, { status: 'declined', autoDeclined: true });
+        const slot = slotMap.get(appointment.slotId) || null;
+        if (!shouldAutoDecline(appointment, slot, now)) {
+            return appointment;
         }
-        return appointment;
+        changed = true;
+        return Object.assign({}, appointment, { status: 'declined', autoDeclined: true });
     });
+
+    return changed ? next : appointments;
 }
 
 export function isCurrentAppointment(appointment, slot, now) {
-    return ACTIVE.includes(appointment.status) && !hasEnded(slot, now);
+    return Boolean(appointment && slot) && ACTIVE.includes(appointment.status) && !hasEnded(slot, now);
 }
 
 export function canManageAppointment(appointment, slot, now) {
     return (
-        Boolean(appointment)
+        Boolean(appointment && slot)
         && ACTIVE.includes(appointment.status)
         && !shouldAutoDecline(appointment, slot, now)
         && isFutureSlot(slot, now)
     );
 }
 
-export function defaultWeeklyHours() {
+export const CAMPUS_OPTIONS = ['Manila', 'Laguna'];
+
+const AVATAR_PALETTE = ['#2d5a48', '#8a5a1f', '#4a5f8a', '#7a4a6a', '#3f7a5a', '#9a5a3a'];
+
+export function personColor(person) {
+    if (person && person.color) {
+        return person.color;
+    }
+    const key = String((person && (person.id || person.name)) || '');
+    if (!key) {
+        return 'var(--green)';
+    }
+    const numeric = /^f(\d+)$/i.exec(key);
+    if (numeric) {
+        const idx = (Number(numeric[1]) - 1) % AVATAR_PALETTE.length;
+        return AVATAR_PALETTE[idx >= 0 ? idx : 0];
+    }
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) {
+        hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+    }
+    return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+}
+
+export function formatSlotLocation(slot) {
+    if (!slot) {
+        return '';
+    }
+    const loc = slot.location || (slot.mode === 'online' ? 'Online consultation' : '');
+    if (slot.mode === 'online' || !slot.campus) {
+        return loc;
+    }
+    return loc ? `${loc} · ${slot.campus}` : slot.campus;
+}
+
+export function defaultWeeklyHours(defaultLocation, secondArg, thirdCampus) {
+    const manilaLocation = typeof defaultLocation === 'string' && defaultLocation.trim() ? defaultLocation.trim() : '';
+    let primaryCampus;
+    let lagunaLocation;
+
+    if (secondArg === 'Manila' || secondArg === 'Laguna' || !secondArg) {
+        primaryCampus = secondArg === 'Laguna' ? 'Laguna' : 'Manila';
+        lagunaLocation = manilaLocation;
+    } else {
+        lagunaLocation = typeof secondArg === 'string' && secondArg.trim() ? secondArg.trim() : manilaLocation;
+        primaryCampus = thirdCampus === 'Laguna' ? 'Laguna' : 'Manila';
+    }
+
+    function row(day, enabled, start, end, location, campus) {
+        return {
+            day: day,
+            enabled: enabled,
+            intervals: [{ start: start, end: end, location: location, campus: campus }],
+        };
+    }
+
     return [
-        { day: 'Monday', enabled: true, start: '13:00', end: '15:00' },
-        { day: 'Tuesday', enabled: false, start: '13:00', end: '15:00' },
-        { day: 'Wednesday', enabled: true, start: '13:00', end: '15:00' },
-        { day: 'Thursday', enabled: true, start: '10:00', end: '12:00' },
-        { day: 'Friday', enabled: true, start: '09:00', end: '11:00' },
+        row('Monday', true, '13:00', '15:00', manilaLocation, primaryCampus),
+        row('Tuesday', true, '13:00', '15:00', lagunaLocation, 'Laguna'),
+        row('Wednesday', false, '13:00', '15:00', manilaLocation, primaryCampus),
+        row('Thursday', true, '10:00', '12:00', manilaLocation, primaryCampus),
+        row('Friday', true, '09:00', '11:00', lagunaLocation, 'Laguna'),
     ];
 }
 
 export function intervalsOf(row) {
-    if (row && row.intervals) {
-        return row.intervals;
+    if (!row) {
+        return [];
     }
-    return [{ start: row.start, end: row.end }];
+    const rowLoc = typeof row.location === 'string' ? row.location : '';
+    const rowCampus = typeof row.campus === 'string' ? row.campus : '';
+    if (Array.isArray(row.intervals)) {
+        return row.intervals.map(function (item) {
+            return {
+                start: item.start,
+                end: item.end,
+                location: typeof item.location === 'string' ? item.location : rowLoc,
+                campus: typeof item.campus === 'string' && item.campus.trim() ? item.campus : rowCampus,
+            };
+        });
+    }
+    return [{ start: row.start, end: row.end, location: rowLoc, campus: rowCampus }];
 }
 
 export function facultyTransitions(appointment, slot, now) {
-    if (appointment && appointment.status === 'pending') {
+    if (!appointment || !slot) {
+        return [];
+    }
+    if (appointment.status === 'pending') {
         return isRequestOpen(slot, now) ? ['confirmed', 'declined'] : [];
     }
-    if (appointment && appointment.status === 'confirmed') {
-        return hasEnded(slot, now) ? ['completed'] : ['cancelled'];
+    if (appointment.status === 'confirmed') {
+        if (hasEnded(slot, now)) {
+            return ['completed'];
+        }
+        if (isFutureSlot(slot, now)) {
+            return ['cancelled'];
+        }
+        return [];
     }
     return [];
-}
-
-export function nextUserId(users, prefix) {
-    let max = 0;
-    for (const user of users) {
-        const id = user.id || '';
-        if (id.startsWith(prefix)) {
-            const num = parseInt(id.slice(prefix.length), 10);
-            if (!Number.isNaN(num) && num > max) {
-                max = num;
-            }
-        }
-    }
-    return prefix + (max + 1);
-}
-
-export function nextAppointmentId(appointments, requestedId) {
-    if (requestedId && !appointments.some(function (a) { return a.id === requestedId; })) {
-        return requestedId;
-    }
-    let max = 0;
-    for (const appointment of appointments) {
-        const id = appointment.id || '';
-        if (id.startsWith('a')) {
-            const num = parseInt(id.slice(1), 10);
-            if (!Number.isNaN(num) && num > max) {
-                max = num;
-            }
-        }
-    }
-    return 'a' + (max + 1);
 }
 
 function isValidTime(value) {
@@ -134,26 +197,13 @@ function isValidTime(value) {
 }
 
 function isValidCalendarDate(value) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) && toIso(parseDate(value)) === value;
+    return typeof value === 'string'
+        && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        && toIso(parseDate(value)) === value;
 }
 
-export function validateSlot(slot, slots, ignoredId) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(slot.date || '')
-        || !isValidTime(slot.start)
-        || !isValidTime(slot.end)) {
-        return 'Enter a valid date and time.';
-    }
-    if (toIso(parseDate(slot.date)) !== slot.date) {
-        return 'Enter a valid calendar date.';
-    }
-    if (minutesBetween(slot.start, slot.end) !== 30) {
-        return 'Each consultation slot must be 30 minutes.';
-    }
-    if (!slot.location || !slot.location.trim()) {
-        return 'Enter a location or meeting details.';
-    }
-
-    const overlaps = slots.some(function (s) {
+function hasSlotOverlap(slot, slots, ignoredId) {
+    return (slots || []).some(function (s) {
         return (
             s.id !== ignoredId
             && s.facultyId === slot.facultyId
@@ -162,7 +212,22 @@ export function validateSlot(slot, slots, ignoredId) {
             && slot.start < s.end
         );
     });
-    if (overlaps) {
+}
+
+export function validateSlot(slot, slots, ignoredId) {
+    if (!slot || !/^\d{4}-\d{2}-\d{2}$/.test(slot.date || '') || !isValidTime(slot.start) || !isValidTime(slot.end)) {
+        return 'Enter a valid date and time.';
+    }
+    if (!isValidCalendarDate(slot.date)) {
+        return 'Enter a valid calendar date.';
+    }
+    if (minutesBetween(slot.start, slot.end) !== 30) {
+        return 'Each consultation slot must be 30 minutes.';
+    }
+    if (!slot.location || !slot.location.trim()) {
+        return 'Enter a location or meeting details.';
+    }
+    if (hasSlotOverlap(slot, slots, ignoredId)) {
         return 'This time overlaps an existing slot.';
     }
     return '';
@@ -173,149 +238,92 @@ export function exceptionIncludes(exceptions, date) {
         if (typeof e === 'string') {
             return e === date;
         }
-        return e.start <= date && date <= e.end;
+        return Boolean(e && e.start <= date && date <= e.end);
     });
 }
 
-export function validateWeeklyHours(weekly) {
+function isValidInterval(interval) {
+    if (!interval || !isValidTime(interval.start) || !isValidTime(interval.end)) {
+        return false;
+    }
+    const duration = minutesBetween(interval.start, interval.end);
+    return duration > 0 && duration % 30 === 0;
+}
+
+function hasIntervalOverlap(intervals, index) {
+    const target = intervals[index];
+    return intervals.some(function (other, j) {
+        return j !== index && target.start < other.end && other.start < target.end;
+    });
+}
+
+function resolveIntervalLocation(interval, row, fallbackLocation) {
+    if (interval && typeof interval.location === 'string') {
+        return interval.location.trim();
+    }
+    if (row && typeof row.location === 'string' && row.location.trim()) {
+        return row.location.trim();
+    }
+    return typeof fallbackLocation === 'string' ? fallbackLocation.trim() : '';
+}
+
+function validateDayRow(row, fallbackLocation) {
+    if (!row || !row.enabled) {
+        return '';
+    }
+    const intervals = intervalsOf(row);
+    if (!intervals.length) {
+        return `${row.day}: add at least one interval.`;
+    }
+    for (let i = 0; i < intervals.length; i++) {
+        if (!isValidInterval(intervals[i])) {
+            return `${row.day}: choose a time range in 30-minute intervals.`;
+        }
+        if (!resolveIntervalLocation(intervals[i], row, fallbackLocation)) {
+            return `${row.day}: enter a room or location for each timeslot.`;
+        }
+    }
+    for (let i = 0; i < intervals.length; i++) {
+        if (hasIntervalOverlap(intervals, i)) {
+            return `${row.day}: intervals must not overlap.`;
+        }
+    }
+    return '';
+}
+
+export function validateWeeklyHours(weekly, fallbackLocation) {
     if (!Array.isArray(weekly)) {
         return 'Invalid weekly schedule.';
     }
     for (const row of weekly) {
-        if (!row || !row.enabled) {
-            continue;
-        }
-        const intervals = intervalsOf(row);
-        if (!intervals.length) {
-            return `${row.day}: add at least one interval.`;
-        }
-        for (let i = 0; i < intervals.length; i++) {
-            const start = intervals[i].start;
-            const end = intervals[i].end;
-            const duration = minutesBetween(start || '', end || '');
-            if (!isValidTime(start) || !isValidTime(end) || duration <= 0 || duration % 30 !== 0) {
-                return `${row.day}: choose a time range in 30-minute intervals.`;
-            }
-            const hasOverlap = intervals.some(function (other, j) {
-                return j !== i && start < other.end && other.start < end;
-            });
-            if (hasOverlap) {
-                return `${row.day}: intervals must not overlap.`;
-            }
+        const error = validateDayRow(row, fallbackLocation);
+        if (error) {
+            return error;
         }
     }
     return '';
 }
 
 export function isValidException(exception) {
-    const start = typeof exception === 'string' ? exception : (exception ? exception.start : '');
-    const end = typeof exception === 'string' ? exception : (exception ? exception.end : '');
-    return Boolean(
-        start
-        && end
-        && isValidCalendarDate(start)
-        && isValidCalendarDate(end)
-        && start <= end
-    );
-}
-
-export function createSlotIdGenerator(slots) {
-    let max = 0;
-    for (const slot of slots) {
-        const id = slot.id || '';
-        if (id.startsWith('sl')) {
-            const num = parseInt(id.slice(2), 10);
-            if (!Number.isNaN(num) && num > max) {
-                max = num;
-            }
-        }
+    if (!exception) {
+        return false;
     }
-    return function () {
-        max += 1;
-        return 'sl' + (max < 10 ? '0' + max : String(max));
-    };
-}
-
-export function publishSchedule(options) {
-    const slots = options.slots;
-    const appointments = options.appointments;
-    const facultyId = options.facultyId;
-    const weekly = options.weekly;
-    const exceptions = options.exceptions || [];
-    const location = options.location || '';
-    const today = options.today;
-    const now = options.now || parseDate(today);
-    const nextId = options.nextId;
-    const weeks = options.weeks;
-
-    if (!location.trim()) {
-        return { ok: false, error: 'Enter a location or meeting details.' };
-    }
-    const error = validateWeeklyHours(weekly);
-    if (error) {
-        return { ok: false, error };
-    }
-    if (!exceptions.every(isValidException)) {
-        return { ok: false, error: 'Choose a valid exception date range.' };
-    }
-
-    const numWeeks = Math.max(1, Math.min(16, Number(weeks) || 4));
-    const until = addDays(today, numWeeks * 7 - 1);
-    const referenced = new Set(appointments.map(function (a) { return a.slotId; }));
-    const retained = slots.filter(function (s) {
-        return s.facultyId !== facultyId || s.date < today || referenced.has(s.id) || s.source !== 'weekly';
-    });
-    const result = retained.filter(function (s) {
-        return s.facultyId !== facultyId || !exceptionIncludes(exceptions, s.date) || referenced.has(s.id) || s.date < today;
-    });
-
-    for (let date = today; date <= until; date = addDays(date, 1)) {
-        const day = parseDate(date).getDay();
-        const row = weekly[day - 1];
-        if (day === 0 || day === 6 || !row || !row.enabled || exceptionIncludes(exceptions, date)) {
-            continue;
-        }
-        for (const interval of intervalsOf(row)) {
-            for (let start = interval.start; start < interval.end; start = addMinutes(start, 30)) {
-                const candidate = {
-                    facultyId,
-                    date,
-                    start,
-                    end: addMinutes(start, 30),
-                    mode: 'in-person',
-                    location: location.trim(),
-                    source: 'weekly',
-                };
-                if (isFutureSlot(candidate, now) && !validateSlot(candidate, result)) {
-                    result.push(Object.assign({ id: nextId() }, candidate));
-                }
-            }
-        }
-    }
-
-    return { ok: true, slots: result };
-}
-
-export function hasActiveHolder(appointments, slot, now) {
-    return appointments.some(function (a) {
-        if (a.slotId !== slot.id) {
-            return false;
-        }
-        if (a.status === 'confirmed') {
-            return true;
-        }
-        return a.status === 'pending' && isRequestOpen(slot, now);
-    });
+    const start = typeof exception === 'string' ? exception : exception.start;
+    const end = typeof exception === 'string' ? exception : exception.end;
+    return isValidCalendarDate(start) && isValidCalendarDate(end) && start <= end;
 }
 
 export function modeLabel(slot) {
-    return slot.mode === 'online' ? 'Online' : 'In person';
+    return slot && slot.mode === 'online' ? 'Online' : 'In person';
 }
 
 export function todayLabel(now) {
-    return `${fmtShort(toIso(now))}, ${now.getFullYear()} · ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Local time`;
+    if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+        return '';
+    }
+    return `${fmtShort(toIso(now))}, ${now.getFullYear()} · ${formatDateTimeClock(now)} · Local time`;
 }
 
 export function topicLine(a) {
-    return a.topic ? `${a.subject} · ${a.topic}` : 'No topic added';
+    return a && a.topic ? `${a.subject} · ${a.topic}` : 'No topic added';
 }

@@ -1,22 +1,42 @@
+import { Link, useSearchParams } from 'react-router-dom';
 import { hasEnded, isFutureSlot } from '../../utils/clock.js';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp.js';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import PublishedSlotDay from '../../components/PublishedSlotDay.jsx';
 import AvailabilityTabs from '../../components/AvailabilityTabs.jsx';
-import { addDays, fmtShort, weekStartOf } from '../../utils/format.js';
+import { addDays, cap, fmtShort, weekStartOf } from '../../utils/format.js';
+
+const SLOT_STATUS_OPTIONS = ['available', 'pending', 'confirmed'];
 
 function weekLabel(start) {
     const endIso = addDays(start, 6);
     return `${fmtShort(start)} – ${fmtShort(endIso)}, ${endIso.slice(0, 4)}`;
 }
 
+function groupSlotsByDate(list, activeWeek) {
+    const days = new Map();
+    if (!activeWeek) {
+        return days;
+    }
+    list.filter(function ({ slot }) {
+        return weekStartOf(slot.date) === activeWeek;
+    }).forEach(function (entry) {
+        const entries = days.get(entry.slot.date) || [];
+        entries.push(entry);
+        days.set(entry.slot.date, entries);
+    });
+    return days;
+}
+
 function PublishedSlotsPage() {
     const { now, user, slots, holderOf, appointments } = useApp();
-    const [filters, setFilters] = useState({ date: '', status: '' });
-    const [selectedWeek, setSelectedWeek] = useState('');
+    const [params, setParams] = useSearchParams();
+    const filterDate = params.get('date') || '';
+    const rawStatus = params.get('status') || '';
+    const filterStatus = SLOT_STATUS_OPTIONS.includes(rawStatus) ? rawStatus : '';
+    const selectedWeek = params.get('week') || '';
+
     const referencedSlotIds = new Set(appointments.map(function (appointment) {
         return appointment.slotId;
     }));
@@ -30,11 +50,10 @@ function PublishedSlotsPage() {
         })
         .filter(function ({ slot, holder }) {
             const slotStatus = (holder && holder.status) || 'available';
-            return (
-                (holder || isFutureSlot(slot, now))
-                && (!filters.date || slot.date === filters.date)
-                && (!filters.status || slotStatus === filters.status)
-            );
+            const visible = Boolean(holder) || isFutureSlot(slot, now);
+            const matchesDate = !filterDate || slot.date === filterDate;
+            const matchesStatus = !filterStatus || slotStatus === filterStatus;
+            return visible && matchesDate && matchesStatus;
         })
         .sort(function (a, b) {
             return (a.slot.date + a.slot.start).localeCompare(b.slot.date + b.slot.start);
@@ -43,29 +62,35 @@ function PublishedSlotsPage() {
     const weeks = Array.from(new Set(list.map(function ({ slot }) {
         return weekStartOf(slot.date);
     })));
-    const activeWeek = weeks.includes(selectedWeek) ? selectedWeek : weeks[0];
-    const weekIndex = weeks.indexOf(activeWeek);
-    const days = new Map();
-
-    list.filter(function ({ slot }) {
-        return weekStartOf(slot.date) === activeWeek;
-    }).forEach(function (entry) {
-        const entries = days.get(entry.slot.date) || [];
-        entries.push(entry);
-        days.set(entry.slot.date, entries);
-    });
+    const activeWeek = weeks.includes(selectedWeek) ? selectedWeek : (weeks[0] || '');
+    const weekIndex = activeWeek ? weeks.indexOf(activeWeek) : -1;
+    const days = groupSlotsByDate(list, activeWeek);
+    const hasFilters = Boolean(filterDate || filterStatus);
 
     function handleFilterChange(event) {
         const { name, value } = event.target;
-        setFilters(function (prev) {
-            return Object.assign({}, prev, { [name]: value });
-        });
-        setSelectedWeek('');
+        const next = new URLSearchParams(params);
+        if (value) {
+            next.set(name, value);
+        } else {
+            next.delete(name);
+        }
+        next.delete('week');
+        setParams(next);
+    }
+
+    function handleSelectWeek(week) {
+        const next = new URLSearchParams(params);
+        if (week) {
+            next.set('week', week);
+        } else {
+            next.delete('week');
+        }
+        setParams(next);
     }
 
     function handleClearFilters() {
-        setFilters({ date: '', status: '' });
-        setSelectedWeek('');
+        setParams({});
     }
 
     return (
@@ -75,29 +100,36 @@ function PublishedSlotsPage() {
                 subtitle="Create, review, edit, or remove the dates and times students can request."
             />
             <AvailabilityTabs>
-                <Link className="btn primary" to="/faculty/availability?add=1">+ Add availability</Link>
+                <Link className="btn primary" to="/faculty/availability/new">+ Add availability</Link>
             </AvailabilityTabs>
-            <div className="filters">
+            <div className="filters published-slot-filters">
                 <Field
                     name="date"
                     label="Filter slots by date"
                     type="date"
-                    value={filters.date}
+                    value={filterDate}
                     onChange={handleFilterChange}
                 />
                 <Field
                     name="status"
                     label="Filter slot status"
                     as="select"
-                    value={filters.status}
+                    value={filterStatus}
                     onChange={handleFilterChange}
                 >
                     <option value="">All statuses</option>
-                    {['available', 'pending', 'confirmed'].map(function (status) {
-                        return <option key={status}>{status}</option>;
+                    {SLOT_STATUS_OPTIONS.map(function (status) {
+                        return <option key={status} value={status}>{cap(status)}</option>;
                     })}
                 </Field>
-                <button className="btn" onClick={handleClearFilters}>Clear filters</button>
+                <button
+                    type="button"
+                    className="btn clear-filters-btn"
+                    disabled={!hasFilters}
+                    onClick={handleClearFilters}
+                >
+                    Clear filters
+                </button>
             </div>
             <section className="card published-slots">
                 <h2>Published time slots</h2>
@@ -106,9 +138,9 @@ function PublishedSlotsPage() {
                 </p>
                 {!list.length && (
                     <div className="empty">
-                        <h3>{filters.date || filters.status ? 'No matching slots' : 'No published slots'}</h3>
+                        <h3>{hasFilters ? 'No matching slots' : 'No published slots'}</h3>
                         <p className="muted">
-                            {filters.date || filters.status
+                            {hasFilters
                                 ? 'Try another date or status, or clear the filters.'
                                 : 'Add a time or publish weekly hours to get started.'}
                         </p>
@@ -118,9 +150,10 @@ function PublishedSlotsPage() {
                     <>
                         <div className="published-week-navigation" role="group" aria-label="Published slot weeks">
                             <button
+                                type="button"
                                 className="btn"
-                                disabled={weekIndex === 0}
-                                onClick={function () { setSelectedWeek(weeks[weekIndex - 1]); }}
+                                disabled={weekIndex <= 0}
+                                onClick={function () { handleSelectWeek(weeks[weekIndex - 1]); }}
                             >
                                 ← Previous week
                             </button>
@@ -129,16 +162,17 @@ function PublishedSlotsPage() {
                                 label="Published week"
                                 as="select"
                                 value={activeWeek}
-                                onChange={function (event) { setSelectedWeek(event.target.value); }}
+                                onChange={function (event) { handleSelectWeek(event.target.value); }}
                             >
                                 {weeks.map(function (week) {
                                     return <option key={week} value={week}>{weekLabel(week)}</option>;
                                 })}
                             </Field>
                             <button
+                                type="button"
                                 className="btn"
-                                disabled={weekIndex === weeks.length - 1}
-                                onClick={function () { setSelectedWeek(weeks[weekIndex + 1]); }}
+                                disabled={weekIndex >= weeks.length - 1}
+                                onClick={function () { handleSelectWeek(weeks[weekIndex + 1]); }}
                             >
                                 Next week →
                             </button>

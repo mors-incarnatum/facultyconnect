@@ -1,117 +1,100 @@
+// import module `express`
 const express = require('express');
 
+// import module `controller` from `../controllers/controller.js`
 const controller = require('../controllers/controller.js');
 
+// import module `signupController` from `../controllers/signupController.js`
 const signupController = require('../controllers/signupController.js');
 
+// import module `profileController` from `../controllers/profileController.js`
 const profileController = require('../controllers/profileController.js');
 
+// import module `studentController` from `../controllers/studentController.js`
 const studentController = require('../controllers/studentController.js');
 
+// import module `facultyController` from `../controllers/facultyController.js`
 const facultyController = require('../controllers/facultyController.js');
 
-const auth = require('../utils/auth.js');
+const app = express();
 
-const app = express.Router();
-
-/* Public pages */
-
+/* execute function getFavicon() as defined in object controller in ../controllers/controller.js */
 app.get('/favicon.ico', controller.getFavicon);
 
-app.get('/', controller.getHome);
+/* execute function getUserById() as defined in object controller in ../controllers/controller.js */
+app.get('/users/:id', controller.getUserById);
 
-app.get('/login', controller.getLogin);
-
+/* execute function postLogin() as defined in object controller in ../controllers/controller.js */
 app.post('/login', controller.postLogin);
 
-app.get('/logout', controller.logout);
-
-app.post('/logout', controller.logout);
-
-app.get('/register', signupController.getRegister);
-
+/* execute function postRegister() as defined in object signupController in ../controllers/signupController.js */
 app.post('/register', signupController.postRegister);
 
-app.get('/register/success', signupController.getRegisterSuccess);
-
+/* execute function getCheckEmail() as defined in object signupController in ../controllers/signupController.js */
 app.get('/getCheckEmail', signupController.getCheckEmail);
 
-/* Student pages (signed-in students only) */
+/* execute function getFacultySearch() as defined in object profileController in ../controllers/profileController.js */
+app.get('/faculty', profileController.getFacultySearch);
 
-app.get('/student', auth.requireStudent, studentController.getOverview);
+/* execute function getFacultyWorkspace() as defined in object facultyController in ../controllers/facultyController.js */
+app.get('/faculty/workspace', facultyController.getFacultyWorkspace);
 
-app.get('/student/faculty', auth.requireStudent, profileController.getFacultyList);
+/* execute function getFacultyConsultations() as defined in object facultyController in ../controllers/facultyController.js */
+app.get('/faculty/consultations', facultyController.getFacultyConsultations);
 
-app.get('/student/faculty/calendar', auth.requireStudent, profileController.getFacultyCalendar);
+/* execute function getConsultationDetails() as defined in object facultyController in ../controllers/facultyController.js */
+app.get('/faculty/consultations/:id', facultyController.getConsultationDetails);
 
-app.get('/student/faculty/:id', auth.requireStudent, profileController.getFacultyProfile);
+/* execute function postUpdateConsultationStatus() as defined in object facultyController in ../controllers/facultyController.js */
+app.post('/faculty/consultations/:id/status', facultyController.postUpdateConsultationStatus);
 
-app.get('/student/request', auth.requireStudent, studentController.getRequest);
+/* execute function getFacultyAvailability() as defined in object facultyController in ../controllers/facultyController.js */
+app.get('/faculty/availability', facultyController.getFacultyAvailability);
 
-app.post('/student/request', auth.requireStudent, studentController.postCreateAppointment);
+/* execute function postSaveSlot() as defined in object facultyController in ../controllers/facultyController.js */
+app.post('/faculty/slots', facultyController.postSaveSlot);
 
-app.get('/student/request/submitted/:id', auth.requireStudent, studentController.getRequestSubmitted);
+/* execute function postSaveSlot() as defined in object facultyController in ../controllers/facultyController.js */
+app.post('/faculty/slots/:id', facultyController.postSaveSlot);
 
-app.get('/student/booking-conflict', auth.requireStudent, studentController.getBookingConflict);
+/* execute function postRemoveSlot() as defined in object facultyController in ../controllers/facultyController.js */
+app.post('/faculty/slots/:id/remove', facultyController.postRemoveSlot);
 
-app.get('/student/appointments', auth.requireStudent, studentController.getAppointments);
+/* execute function postSaveSchedule() as defined in object facultyController in ../controllers/facultyController.js */
+app.post('/faculty/schedule', facultyController.postSaveSchedule);
 
-app.get('/student/appointments/:id/edit-topic', auth.requireStudent, studentController.getEditTopic);
+/* execute function getFacultyProfile() as defined in object profileController in ../controllers/profileController.js */
+app.get('/faculty/:id', profileController.getFacultyProfile);
 
-app.post('/student/appointments/:id/edit-topic', auth.requireStudent, studentController.postUpdateTopic);
+/* execute function getStudentWorkspace() as defined in object studentController in ../controllers/studentController.js */
+app.get('/student/workspace', studentController.getStudentWorkspace);
 
-app.get('/student/appointments/:id/topic-updated', auth.requireStudent, studentController.getTopicUpdated);
+/* execute function getStudentAppointments() as defined in object studentController in ../controllers/studentController.js */
+app.get('/student/appointments', studentController.getStudentAppointments);
 
-app.get('/student/appointments/:id/delete-topic', auth.requireStudent, studentController.getDeleteTopic);
+/* execute function getStudentCourses() as defined in object studentController in ../controllers/studentController.js */
+app.get('/student/courses', studentController.getStudentCourses);
 
-app.post('/student/appointments/:id/delete-topic', auth.requireStudent, studentController.postDeleteTopic);
+/* execute function postSaveStudentCourses() as defined in object studentController in ../controllers/studentController.js */
+app.post('/student/courses', studentController.postSaveStudentCourses);
 
-app.get('/student/appointments/:id/topic-deleted', auth.requireStudent, studentController.getTopicDeleted);
+/* execute function getCheckSlot() as defined in object studentController in ../controllers/studentController.js */
+app.get('/getCheckSlot', studentController.getCheckSlot);
 
-app.get('/student/appointments/:id/cancel', auth.requireStudent, studentController.getCancelAppointment);
+/* execute function postCreateAppointment() as defined in object studentController in ../controllers/studentController.js */
+app.post('/appointments', studentController.postCreateAppointment);
 
-app.post('/student/appointments/:id/cancel', auth.requireStudent, studentController.postCancelAppointment);
+/* execute function postUpdateTopic() as defined in object studentController in ../controllers/studentController.js */
+app.post('/appointments/:id/topic', studentController.postUpdateTopic);
 
-app.get('/student/appointments/:id/cancelled', auth.requireStudent, studentController.getAppointmentCancelled);
+/* execute function postDeleteTopic() as defined in object studentController in ../controllers/studentController.js */
+app.post('/appointments/:id/delete-topic', studentController.postDeleteTopic);
 
-app.get('/student/help', auth.requireStudent, controller.getStudentHelp);
+/* execute function postCancelAppointment() as defined in object studentController in ../controllers/studentController.js */
+app.post('/appointments/:id/cancel', studentController.postCancelAppointment);
 
-app.get('/getCheckSlot', auth.requireStudent, studentController.getCheckSlot);
-
-/* Faculty pages (signed-in faculty only) */
-
-app.get('/faculty', auth.requireFaculty, facultyController.getOverview);
-
-app.get('/faculty/consultations', auth.requireFaculty, facultyController.getConsultations);
-
-app.get('/faculty/consultations/:id', auth.requireFaculty, facultyController.getConsultationDetails);
-
-app.post('/faculty/consultations/:id/status', auth.requireFaculty, facultyController.postUpdateConsultationStatus);
-
-app.get('/faculty/consultations/:id/updated', auth.requireFaculty, facultyController.getConsultationUpdated);
-
-app.get('/faculty/availability', auth.requireFaculty, facultyController.getAvailability);
-
-app.post('/faculty/availability', auth.requireFaculty, facultyController.postSaveSchedule);
-
-app.get('/faculty/availability/new', auth.requireFaculty, facultyController.getNewSlot);
-
-app.get('/faculty/availability/slots', auth.requireFaculty, facultyController.getPublishedSlots);
-
-app.post('/faculty/availability/slots', auth.requireFaculty, facultyController.postCreateSlot);
-
-app.get('/faculty/availability/saved', auth.requireFaculty, facultyController.getAvailabilitySaved);
-
-app.get('/faculty/availability/removed', auth.requireFaculty, facultyController.getAvailabilityRemoved);
-
-app.get('/faculty/availability/:id/edit', auth.requireFaculty, facultyController.getEditSlot);
-
-app.post('/faculty/availability/:id/edit', auth.requireFaculty, facultyController.postUpdateSlot);
-
-app.get('/faculty/availability/:id/remove', auth.requireFaculty, facultyController.getRemoveSlot);
-
-app.post('/faculty/availability/:id/remove', auth.requireFaculty, facultyController.postRemoveSlot);
-
-app.get('/faculty/help', auth.requireFaculty, controller.getFacultyHelp);
-
+/*
+    exports the object `app` (defined above)
+    when another script exports from this file
+*/
 module.exports = app;

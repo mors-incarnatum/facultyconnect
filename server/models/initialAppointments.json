@@ -1,0 +1,191 @@
+[
+  {
+    "id": "a1",
+    "studentId": "s1",
+    "slotId": "sl01",
+    "status": "confirmed",
+    "subject": "CCDSALG",
+    "topic": "Recursion and linked lists",
+    "description": "Review recursive list traversal and the linked-list machine project."
+  },
+  {
+    "id": "a2",
+    "studentId": "s1",
+    "slotId": "sl10",
+    "status": "pending",
+    "subject": "CCPROG1",
+    "topic": "Practical exam preparation",
+    "description": "Practice tracing loops, writing functions, and checking C program output."
+  },
+  {
+    "id": "a3",
+    "studentId": "s1",
+    "slotId": "sl08",
+    "status": "completed",
+    "subject": "CCDSALG",
+    "topic": "Sorting algorithm analysis",
+    "description": "Walk through Big-O analysis for insertion sort and merge sort."
+  },
+  {
+    "id": "a4",
+    "studentId": "s1",
+    "slotId": "sl18",
+    "status": "declined",
+    "subject": "CSARCH1",
+    "topic": "Number representation review",
+    "description": "Ask about binary arithmetic, hexadecimal conversion, and signed integers."
+  },
+  {
+    "id": "a5",
+    "studentId": "s1",
+    "slotId": "sl23",
+    "status": "cancelled",
+    "subject": "CCAPDEV",
+    "topic": "Web application project planning",
+    "description": "Discuss dividing the FacultyConnect routes, views, and form validation tasks."
+  },
+  {
+    "id": "a6",
+    "studentId": "s2",
+    "slotId": "sl02",
+    "status": "pending",
+    "subject": "CCDSALG",
+    "topic": "Binary tree traversal",
+    "description": "I keep mixing up preorder and postorder results and want to practice with examples."
+  },
+  {
+    "id": "a7",
+    "studentId": "s3",
+    "slotId": "sl06",
+    "status": "pending",
+    "subject": "CSALGCM",
+    "topic": "Dynamic programming review",
+    "description": "Need help defining the subproblems and recurrence for the knapsack problem."
+  },
+  {
+    "id": "a8",
+    "studentId": "s4",
+    "slotId": "sl09",
+    "status": "completed",
+    "subject": "CSALGCM",
+    "topic": "Algorithm design feedback",
+    "description": "Review the correctness proof and time complexity of our proposed solution."
+  },
+  {
+    "id": "a9",
+    "studentId": "s2",
+    "slotId": "sl20",
+    "status": "pending",
+    "subject": "CCAPDEV",
+    "topic": "Sprint retrospective",
+    "description": "Our team wants advice on handling uneven workload before the next project milestone."
+  },
+  {
+    "id": "a10",
+    "studentId": "s2",
+    "slotId": "sl25",
+    "status": "confirmed",
+    "subject": "CCPROG3",
+    "topic": "Java machine project review",
+    "description": "Check our class responsibilities, inheritance hierarchy, and event handlers."
+  },
+  {
+    "id": "a11",
+    "studentId": "s3",
+    "slotId": "sl12",
+    "status": "confirmed",
+    "subject": "CCPROG1",
+    "topic": "Programming quiz review",
+    "description": "Go over the nested-loop and function-call questions I missed on the quiz."
+  },
+  {
+    "id": "a12",
+    "studentId": "s4",
+    "slotId": "sl30",
+    "status": "pending",
+    "subject": "CCINFOM",
+    "topic": "Database schema feedback",
+    "description": "Discuss primary keys, foreign keys, and normalization for our consultation database."
+  },
+  {
+    "id": "a13",
+    "studentId": "s5",
+    "slotId": "sl15",
+    "status": "confirmed",
+    "subject": "CSARCH1",
+    "topic": "Instruction cycle walkthrough",
+    "description": "Walk through how registers and memory are used during instruction execution."
+  },
+  {
+    "id": "a14",
+    "studentId": "s5",
+    "slotId": "sl29",
+    "status": "completed",
+    "subject": "CCPROG3",
+    "topic": "Object-oriented design review",
+    "description": "Clarify when to use interfaces, abstract classes, and composition in Java."
+  },
+  {
+    "id": "a15",
+    "studentId": "s2",
+    "slotId": "sl35",
+    "status": "pending",
+    "subject": "CCDSALG",
+    "topic": "Sorting algorithm comparison",
+    "description": "Request to review the time complexity of merge sort and quicksort before the quiz."
+  },
+  {
+    "id": "a16",
+    "studentId": "s3",
+    "slotId": "sl36",
+    "status": "pending",
+    "subject": "CCPROG2",
+    "topic": "Struct and pointer review",
+    "description": "Review passing structures to functions and allocating memory for linked records."
+  },
+  {
+    "id": "a17",
+    "studentId": "s4",
+    "slotId": "sl37",
+    "status": "pending",
+    "subject": "CSALGCM",
+    "topic": "Greedy algorithm correctness",
+    "description": "Review an exchange argument and compare greedy and dynamic programming solutions."
+  },
+  {
+    "id": "a18",
+    "studentId": "s5",
+    "slotId": "sl38",
+    "status": "pending",
+    "subject": "CCPROG2",
+    "topic": "File processing in C",
+    "description": "Review reading records from a file and updating a dynamically allocated array."
+  },
+  {
+    "id": "a19",
+    "studentId": "s1",
+    "slotId": "sl39",
+    "status": "confirmed",
+    "subject": "CSNETWK",
+    "topic": "Network design proposal",
+    "description": "Review subnet allocation and routing for our campus network design."
+  },
+  {
+    "id": "a20",
+    "studentId": "s2",
+    "slotId": "sl40",
+    "status": "pending",
+    "subject": "CCAPDEV",
+    "topic": "Route and form validation",
+    "description": "Review Express routes and error handling for our web application project."
+  },
+  {
+    "id": "a21",
+    "studentId": "s5",
+    "slotId": "sl07",
+    "status": "confirmed",
+    "subject": "CCDSALG",
+    "topic": "Graph traversal follow-up",
+    "description": "Review our breadth-first traversal trace. This past consultation is ready to mark completed."
+  }
+]

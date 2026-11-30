@@ -1,14 +1,16 @@
 // import module `mongoose`
 var mongoose = require('mongoose');
 
-// import shared enums, regexes, and time range validator from ./constants.js
+// import shared course meeting enums and validators
 var constants = require('./constants.js');
+var validationRules = require('../validators/validationRules.js');
+var courseSectionValidators = require('../validators/courseSectionValidators.js');
 
 // Store room and delivery mode per meeting because one section can use different locations by day.
 var CourseMeetingSchema = new mongoose.Schema({
     day: { type: String, required: true, enum: constants.DAYS },
-    start: { type: String, required: true, match: constants.TIME_REGEX },
-    end: { type: String, required: true, match: constants.TIME_REGEX },
+    start: { type: String, required: true, match: validationRules.TIME_REGEX },
+    end: { type: String, required: true, match: validationRules.TIME_REGEX },
     mode: { type: String, enum: ['in-person', 'online'], default: 'in-person' },
     campus: { type: String, enum: constants.OPTIONAL_CAMPUSES, default: 'Manila' },
     room: { type: String, default: '', trim: true }
@@ -50,23 +52,17 @@ var CourseSectionSchema = new mongoose.Schema({
     days: {
         type: [String],
         required: true,
-        enum: constants.DAYS,
-        validate: {
-            validator: function (arr) {
-                return Array.isArray(arr) && arr.length > 0 && new Set(arr).size === arr.length;
-            },
-            message: 'A course section must list at least one unique meeting day.'
-        }
+        enum: constants.DAYS
     },
     start: {
         type: String,
         required: true,
-        match: constants.TIME_REGEX
+        match: validationRules.TIME_REGEX
     },
     end: {
         type: String,
         required: true,
-        match: constants.TIME_REGEX
+        match: validationRules.TIME_REGEX
     },
     campus: {
         type: String,
@@ -80,24 +76,11 @@ var CourseSectionSchema = new mongoose.Schema({
     },
     meetings: {
         type: [CourseMeetingSchema],
-        default: undefined,
-        validate: {
-            validator: function (meetings) {
-                return !Array.isArray(meetings) || meetings.every(function (meeting) {
-                    return constants.isValidTimeRange(meeting.start, meeting.end);
-                });
-            },
-            message: 'Each course meeting must end after it starts.'
-        }
+        default: undefined
     }
 });
 
-// enforce valid start < end meeting window on document validation
-CourseSectionSchema.pre('validate', function () {
-    if (this.start && this.end && !constants.isValidTimeRange(this.start, this.end)) {
-        this.invalidate('end', 'Course section end time must be after start time.');
-    }
-});
+courseSectionValidators.attach(CourseSectionSchema);
 
 // prevent duplicate course + section offerings within the same term
 CourseSectionSchema.index({ term: 1, courseCode: 1, section: 1 }, { unique: true });

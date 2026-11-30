@@ -1,0 +1,774 @@
+[
+  {
+    "facultyId": "f1",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "11:00",
+            "end": "11:30",
+            "location": "GK302A",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Tuesday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "09:30",
+            "end": "10:00",
+            "location": "MRE204",
+            "campus": "Laguna"
+          },
+          {
+            "start": "10:00",
+            "end": "10:30",
+            "location": "MH202",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "14:30",
+            "end": "15:00",
+            "location": "GK302A",
+            "campus": "Manila"
+          },
+          {
+            "start": "15:30",
+            "end": "16:30",
+            "location": "GK302A",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "GK302A",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f2",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "14:00",
+            "end": "15:00",
+            "location": "Online consultation",
+            "campus": ""
+          }
+        ]
+      },
+      {
+        "day": "Tuesday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "13:00",
+            "end": "13:30",
+            "location": "MRW102",
+            "campus": "Laguna"
+          }
+        ]
+      },
+      {
+        "day": "Wednesday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "15:00",
+            "end": "15:30",
+            "location": "MH204",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "13:00",
+            "end": "14:00",
+            "location": "Online consultation",
+            "campus": ""
+          }
+        ]
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "GK302B",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f3",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "09:30",
+            "end": "10:00",
+            "location": "MRR201",
+            "campus": "Laguna"
+          },
+          {
+            "start": "10:00",
+            "end": "10:30",
+            "location": "GK304",
+            "campus": "Manila"
+          },
+          {
+            "start": "11:00",
+            "end": "11:30",
+            "location": "GK304",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Thursday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "10:30",
+            "end": "11:00",
+            "location": "MRR201",
+            "campus": "Laguna"
+          }
+        ]
+      },
+      {
+        "day": "Friday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "11:00",
+            "end": "11:30",
+            "location": "GK304",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "GK304",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f4",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "13:00",
+            "end": "13:30",
+            "location": "MH302",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "11:00",
+            "end": "11:30",
+            "location": "LC1-206",
+            "campus": "Laguna"
+          },
+          {
+            "start": "13:00",
+            "end": "13:30",
+            "location": "MH302",
+            "campus": "Manila"
+          },
+          {
+            "start": "13:30",
+            "end": "14:00",
+            "location": "LC1-206",
+            "campus": "Laguna"
+          }
+        ]
+      },
+      {
+        "day": "Friday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "MH302",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f5",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "10:00",
+            "end": "10:30",
+            "location": "GK306",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Wednesday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "09:30",
+            "end": "10:00",
+            "location": "GK306",
+            "campus": "Manila"
+          },
+          {
+            "start": "14:00",
+            "end": "14:30",
+            "location": "GK306",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Thursday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "13:30",
+            "end": "14:30",
+            "location": "MRR204",
+            "campus": "Laguna"
+          }
+        ]
+      },
+      {
+        "day": "Friday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "10:00",
+            "end": "10:30",
+            "location": "MRR204",
+            "campus": "Laguna"
+          }
+        ]
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "GK306",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f6",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "11:00",
+            "end": "11:30",
+            "location": "LC2-104",
+            "campus": "Laguna"
+          },
+          {
+            "start": "11:30",
+            "end": "12:00",
+            "location": "MH201",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "10:30",
+            "end": "11:00",
+            "location": "MH201",
+            "campus": "Manila"
+          }
+        ]
+      },
+      {
+        "day": "Friday",
+        "enabled": true,
+        "intervals": [
+          {
+            "start": "11:00",
+            "end": "11:30",
+            "location": "Online consultation",
+            "campus": ""
+          },
+          {
+            "start": "14:00",
+            "end": "14:30",
+            "location": "LC2-104",
+            "campus": "Laguna"
+          }
+        ]
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "MH201",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f7",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "MH305",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f8",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "GK305",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f9",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "MH304",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f10",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "MH306",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f11",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "GK308",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f12",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "MH308",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  },
+  {
+    "facultyId": "f13",
+    "weekly": [
+      {
+        "day": "Sunday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Monday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Tuesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Wednesday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Thursday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Friday",
+        "enabled": false,
+        "intervals": []
+      },
+      {
+        "day": "Saturday",
+        "enabled": false,
+        "intervals": []
+      }
+    ],
+    "exceptions": [],
+    "location": "UH205",
+    "campus": "Manila",
+    "weeks": 4,
+    "publication": null
+  }
+]

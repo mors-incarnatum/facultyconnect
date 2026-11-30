@@ -1,0 +1,254 @@
+[
+  {
+    "id": "s1",
+    "name": "Alex Dela Cruz",
+    "email": "alex_delacruz@dlsu.edu.ph",
+    "pw": "alex.delacruz#2026",
+    "pronouns": "he/him",
+    "avatar": "/avatars/alex-delacruz.svg",
+    "program": "BS Computer Science major in Software Technology",
+    "yearLevel": "3rd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec24",
+      "sec25",
+      "sec26",
+      "sec28",
+      "sec59"
+    ]
+  },
+  {
+    "id": "s2",
+    "name": "Maya Reyes",
+    "email": "maya_reyes@dlsu.edu.ph",
+    "pw": "maya.reyes#2026",
+    "pronouns": "she/her",
+    "avatar": "/avatars/maya-reyes.svg",
+    "program": "BS Information Technology",
+    "yearLevel": "2nd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec01",
+      "sec57",
+      "sec64",
+      "sec58",
+      "sec55"
+    ]
+  },
+  {
+    "id": "s3",
+    "name": "Daniel Tan",
+    "email": "daniel_tan@dlsu.edu.ph",
+    "pw": "daniel.tan#2026",
+    "pronouns": "he/him",
+    "avatar": "/avatars/daniel-tan.svg",
+    "program": "BS Computer Science major in Computer Systems Engineering",
+    "yearLevel": "4th Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec48",
+      "sec49",
+      "sec34",
+      "sec47",
+      "sec50"
+    ]
+  },
+  {
+    "id": "s4",
+    "name": "Isabella Navarro",
+    "email": "isabella_navarro@dlsu.edu.ph",
+    "pw": "isabella.navarro#2026",
+    "pronouns": "she/her",
+    "avatar": "/avatars/isabella-navarro.svg",
+    "program": "BS Information Systems",
+    "yearLevel": "3rd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec40",
+      "sec68",
+      "sec69",
+      "sec70",
+      "sec34"
+    ]
+  },
+  {
+    "id": "s5",
+    "name": "Jacob Lim",
+    "email": "jacob_lim@dlsu.edu.ph",
+    "pw": "jacob.lim#2026",
+    "pronouns": "he/him",
+    "avatar": "/avatars/jacob-lim.svg",
+    "program": "BS Computer Science major in Network and Information Security",
+    "yearLevel": "2nd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec18",
+      "sec08",
+      "sec44",
+      "sec67",
+      "sec58"
+    ]
+  },
+  {
+    "id": "s6",
+    "name": "Nina Flores",
+    "email": "nina_flores@dlsu.edu.ph",
+    "pw": "nina.flores#2026",
+    "pronouns": "she/her",
+    "avatar": "/avatars/nina-flores.svg",
+    "program": "BS Computer Science major in Software Technology",
+    "yearLevel": "1st Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec03",
+      "sec08",
+      "sec05",
+      "sec55",
+      "sec01"
+    ]
+  },
+  {
+    "id": "s7",
+    "name": "Ethan Garcia",
+    "email": "ethan_garcia@dlsu.edu.ph",
+    "pw": "ethan.garcia#2026",
+    "pronouns": "he/him",
+    "avatar": "/avatars/ethan-garcia.svg",
+    "program": "BS Computer Science major in Software Technology",
+    "yearLevel": "2nd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec18",
+      "sec19",
+      "sec20",
+      "sec21",
+      "sec55"
+    ]
+  },
+  {
+    "id": "s8",
+    "name": "Chloe Bautista",
+    "email": "chloe_bautista@dlsu.edu.ph",
+    "pw": "chloe.bautista#2026",
+    "pronouns": "she/her",
+    "avatar": "/avatars/chloe-bautista.svg",
+    "program": "BS Computer Science major in Software Technology",
+    "yearLevel": "3rd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec24",
+      "sec25",
+      "sec26",
+      "sec28",
+      "sec59"
+    ]
+  },
+  {
+    "id": "s9",
+    "name": "Lucas Villanueva",
+    "email": "lucas_villanueva@dlsu.edu.ph",
+    "pw": "lucas.villanueva#2026",
+    "pronouns": "he/him",
+    "avatar": "/avatars/lucas-villanueva.svg",
+    "program": "BS Computer Science major in Software Technology",
+    "yearLevel": "4th Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec34",
+      "sec35",
+      "sec36",
+      "sec67",
+      "sec50"
+    ]
+  },
+  {
+    "id": "s10",
+    "name": "Priya Santos",
+    "email": "priya.santos@dlsu.edu.ph",
+    "pw": "priya.santos#2026",
+    "pronouns": "she/her",
+    "avatar": "/avatars/priya-santos.svg",
+    "program": "BS Computer Science major in Software Technology",
+    "yearLevel": "3rd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec24",
+      "sec25",
+      "sec26",
+      "sec28",
+      "sec59"
+    ]
+  },
+  {
+    "id": "s11",
+    "name": "Gabriel Yu",
+    "email": "gabriel.yu@dlsu.edu.ph",
+    "pw": "gabriel.yu#2026",
+    "pronouns": "he/him",
+    "avatar": "/avatars/gabriel-yu.svg",
+    "program": "BS Information Technology",
+    "yearLevel": "2nd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec38",
+      "sec01",
+      "sec64",
+      "sec58",
+      "sec55"
+    ]
+  },
+  {
+    "id": "s12",
+    "name": "Adrian Velasco",
+    "email": "adrian.velasco@dlsu.edu.ph",
+    "pw": "adrian.velasco#2026",
+    "pronouns": "he/him",
+    "avatar": "/avatars/adrian-velasco.svg",
+    "program": "BS Computer Science major in Computer Systems Engineering",
+    "yearLevel": "3rd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec50",
+      "sec51",
+      "sec71",
+      "sec47",
+      "sec34"
+    ]
+  },
+  {
+    "id": "s13",
+    "name": "Mara Mendoza",
+    "email": "mara.mendoza@dlsu.edu.ph",
+    "pw": "mara.mendoza#2026",
+    "pronouns": "she/her",
+    "avatar": "/avatars/mara-mendoza.svg",
+    "program": "BS Information Systems",
+    "yearLevel": "3rd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec40",
+      "sec68",
+      "sec69",
+      "sec70",
+      "sec34"
+    ]
+  },
+  {
+    "id": "s14",
+    "name": "Rafael Bautista",
+    "email": "rafael.bautista@dlsu.edu.ph",
+    "pw": "rafael.bautista#2026",
+    "pronouns": "he/him",
+    "avatar": "/avatars/rafael-bautista.svg",
+    "program": "BS Computer Science major in Network and Information Security",
+    "yearLevel": "3rd Year",
+    "enrolledTerm": "Term 1, AY 2026–2027",
+    "enrolledSectionIds": [
+      "sec10",
+      "sec45",
+      "sec46",
+      "sec47",
+      "sec58"
+    ]
+  }
+]

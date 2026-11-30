@@ -1,0 +1,1974 @@
+[
+  {
+    "id": "sec01",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCDSALG",
+    "courseName": "Data Structures and Algorithms",
+    "section": "S11",
+    "facultyId": "f1",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Thursday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec02",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSALGCM",
+    "courseName": "Algorithms and Complexity",
+    "section": "X11",
+    "facultyId": "f1",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Laguna",
+    "room": "GT101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      },
+      {
+        "day": "Friday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      }
+    ]
+  },
+  {
+    "id": "sec03",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCPROG1",
+    "courseName": "Logic Formulation and Introductory Programming",
+    "section": "S11",
+    "facultyId": "f2",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Thursday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec04",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCPROG2",
+    "courseName": "Programming with Structured Data Types",
+    "section": "X12",
+    "facultyId": "f2",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "14:30",
+    "end": "16:00",
+    "campus": "Laguna",
+    "room": "GT101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      },
+      {
+        "day": "Friday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      }
+    ]
+  },
+  {
+    "id": "sec05",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSARCH1",
+    "courseName": "Introduction to Computer Organization and Architecture 1",
+    "section": "S11",
+    "facultyId": "f3",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Thursday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec06",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSNETWK",
+    "courseName": "Computer Networks",
+    "section": "X13",
+    "facultyId": "f3",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Laguna",
+    "room": "GT101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      },
+      {
+        "day": "Friday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      }
+    ]
+  },
+  {
+    "id": "sec07",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCAPDEV",
+    "courseName": "Web Application Development",
+    "section": "X14",
+    "facultyId": "f4",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Laguna",
+    "room": "GT101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      },
+      {
+        "day": "Friday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      }
+    ]
+  },
+  {
+    "id": "sec08",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCINFOM",
+    "courseName": "Information Management",
+    "section": "S12",
+    "facultyId": "f4",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "14:30",
+    "end": "16:00",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Thursday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec09",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCPROG3",
+    "courseName": "Object Oriented Programming",
+    "section": "S11",
+    "facultyId": "f5",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "14:30",
+    "end": "16:00",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Thursday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec10",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSSWENG",
+    "courseName": "Software Engineering",
+    "section": "S11",
+    "facultyId": "f5",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Saturday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec11",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCINFOM",
+    "courseName": "Information Management",
+    "section": "X15",
+    "facultyId": "f6",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "16:15",
+    "end": "17:45",
+    "campus": "Laguna",
+    "room": "GT101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      },
+      {
+        "day": "Friday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Laguna",
+        "room": "GT101"
+      }
+    ]
+  },
+  {
+    "id": "sec12",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCAPDEV",
+    "courseName": "Web Application Development",
+    "section": "S12",
+    "facultyId": "f6",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "14:30",
+    "end": "16:00",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Saturday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec13",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCPROG1",
+    "courseName": "Logic Formulation and Introductory Programming",
+    "section": "S12",
+    "facultyId": "f2",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Thursday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec18",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSADPRG",
+    "courseName": "Advanced Programming and Theory of Programming Languages",
+    "section": "S11",
+    "facultyId": "f2",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Friday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec19",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCINFOM",
+    "courseName": "Information Management",
+    "section": "S13",
+    "facultyId": "f4",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Thursday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec20",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSALGCM",
+    "courseName": "Algorithms and Complexity",
+    "section": "S11",
+    "facultyId": "f1",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Thursday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec21",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSINTSY",
+    "courseName": "Introduction to Intelligent Systems",
+    "section": "S11",
+    "facultyId": "f3",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Friday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec24",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "STSWENG",
+    "courseName": "Advanced Software Engineering",
+    "section": "S11",
+    "facultyId": "f4",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Thursday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec25",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "STADVDB",
+    "courseName": "Advanced Database Systems",
+    "section": "S11",
+    "facultyId": "f5",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Thursday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec26",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSARCH2",
+    "courseName": "Introduction to Computer Organization and Architecture 2",
+    "section": "S11",
+    "facultyId": "f3",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Friday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec28",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "STELEC1",
+    "courseName": "ST Elective 1",
+    "section": "S11",
+    "facultyId": "f1",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "18:00",
+    "end": "19:30",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "18:00",
+        "end": "19:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Friday",
+        "start": "18:00",
+        "end": "19:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec34",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCINOV8",
+    "courseName": "Innovation and Technology Management",
+    "section": "S11",
+    "facultyId": "f4",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Saturday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec35",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "STDISCM",
+    "courseName": "Distributed Computing",
+    "section": "S11",
+    "facultyId": "f3",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "16:15",
+    "end": "17:45",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Friday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec36",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "STELEC4",
+    "courseName": "ST Elective 4",
+    "section": "S11",
+    "facultyId": "f5",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Friday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec38",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ITNET02",
+    "courseName": "Basic Routing and Switching",
+    "section": "S11",
+    "facultyId": "f10",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Friday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec39",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ITSECUR",
+    "courseName": "Introduction to Information Security",
+    "section": "S11",
+    "facultyId": "f10",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Friday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec40",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ITISMOB",
+    "courseName": "Mobile Applications Development",
+    "section": "S11",
+    "facultyId": "f9",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Thursday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec41",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ISANDE2",
+    "courseName": "Systems Design and Development",
+    "section": "S11",
+    "facultyId": "f9",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "19:45",
+    "end": "21:15",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "19:45",
+        "end": "21:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Friday",
+        "start": "19:45",
+        "end": "21:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec42",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ISSYSAD",
+    "courseName": "Systems Administration",
+    "section": "S11",
+    "facultyId": "f9",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Saturday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec43",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ISELEC1",
+    "courseName": "IS Elective 1",
+    "section": "S11",
+    "facultyId": "f9",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "14:30",
+    "end": "16:00",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Friday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec44",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSMODEL",
+    "courseName": "Statistical Modeling and Simulation",
+    "section": "S11",
+    "facultyId": "f7",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Thursday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec45",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "NSETRON",
+    "courseName": "Practical Electricity and Electronics",
+    "section": "S11",
+    "facultyId": "f3",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Thursday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec46",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "NSCOM03",
+    "courseName": "Data Communication",
+    "section": "S11",
+    "facultyId": "f7",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Friday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec47",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSOPESY",
+    "courseName": "Introduction to Operating Systems",
+    "section": "S11",
+    "facultyId": "f2",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Friday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec48",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSSECDV",
+    "courseName": "Secure Web Development",
+    "section": "S11",
+    "facultyId": "f5",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Friday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec49",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CEELEC2",
+    "courseName": "CSE Elective 2",
+    "section": "S11",
+    "facultyId": "f8",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Thursday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec50",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CEMCLRN",
+    "courseName": "CSE: Machine Learning",
+    "section": "S11",
+    "facultyId": "f1",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "16:15",
+    "end": "17:45",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Thursday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec51",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CEPARCO",
+    "courseName": "Multiprocessing and Parallel Computing",
+    "section": "S11",
+    "facultyId": "f8",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "16:15",
+    "end": "17:45",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Friday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec52",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CEMICRO",
+    "courseName": "Microprocessor Interfacing",
+    "section": "S11",
+    "facultyId": "f8",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Saturday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec53",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCINFOM",
+    "courseName": "Information Management",
+    "section": "S14",
+    "facultyId": "f10",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "18:00",
+    "end": "19:30",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "18:00",
+        "end": "19:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Thursday",
+        "start": "18:00",
+        "end": "19:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec54",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCDSALG",
+    "courseName": "Data Structures and Algorithms",
+    "section": "S12",
+    "facultyId": "f10",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "G201",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G201"
+      },
+      {
+        "day": "Thursday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G201"
+      }
+    ]
+  },
+  {
+    "id": "sec55",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSNETWK",
+    "courseName": "Computer Networks",
+    "section": "S12",
+    "facultyId": "f7",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "14:30",
+    "end": "16:00",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Friday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec56",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSADPRG",
+    "courseName": "Advanced Programming and Theory of Programming Languages",
+    "section": "S12",
+    "facultyId": "f7",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Saturday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec57",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ITNET02",
+    "courseName": "Basic Routing and Switching",
+    "section": "S12",
+    "facultyId": "f4",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "G201",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G201"
+      },
+      {
+        "day": "Thursday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G201"
+      }
+    ]
+  },
+  {
+    "id": "sec58",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ITSECUR",
+    "courseName": "Introduction to Information Security",
+    "section": "S12",
+    "facultyId": "f6",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "12:45",
+    "end": "14:15",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Friday",
+        "start": "12:45",
+        "end": "14:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec59",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSSWENG",
+    "courseName": "Software Engineering",
+    "section": "S12",
+    "facultyId": "f11",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "16:15",
+    "end": "17:45",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Saturday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec60",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "STADVDB",
+    "courseName": "Advanced Database Systems",
+    "section": "S12",
+    "facultyId": "f11",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "16:15",
+    "end": "17:45",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Thursday",
+        "start": "16:15",
+        "end": "17:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec61",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSADPRG",
+    "courseName": "Advanced Programming and Theory of Programming Languages",
+    "section": "S13",
+    "facultyId": "f11",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "G201",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G201"
+      },
+      {
+        "day": "Friday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G201"
+      }
+    ]
+  },
+  {
+    "id": "sec62",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ITNET02",
+    "courseName": "Basic Routing and Switching",
+    "section": "S13",
+    "facultyId": "f12",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "19:45",
+    "end": "21:15",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "19:45",
+        "end": "21:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Thursday",
+        "start": "19:45",
+        "end": "21:15",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec63",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "ITSECUR",
+    "courseName": "Introduction to Information Security",
+    "section": "S13",
+    "facultyId": "f12",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Friday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec64",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CCINFOM",
+    "courseName": "Information Management",
+    "section": "S15",
+    "facultyId": "f12",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "11:00",
+    "end": "12:30",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Saturday",
+        "start": "11:00",
+        "end": "12:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec65",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSARCH2",
+    "courseName": "Introduction to Computer Organization and Architecture 2",
+    "section": "S12",
+    "facultyId": "f13",
+    "days": [
+      "Monday",
+      "Thursday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "A201",
+    "meetings": [
+      {
+        "day": "Monday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A201"
+      },
+      {
+        "day": "Thursday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A201"
+      }
+    ]
+  },
+  {
+    "id": "sec66",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CEMICRO",
+    "courseName": "Microprocessor Interfacing",
+    "section": "S12",
+    "facultyId": "f13",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "18:00",
+    "end": "19:30",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "18:00",
+        "end": "19:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Friday",
+        "start": "18:00",
+        "end": "19:30",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  },
+  {
+    "id": "sec67",
+    "term": "Term 1, AY 2026–2027",
+    "courseCode": "CSNETWK",
+    "courseName": "Computer Networks",
+    "section": "S13",
+    "facultyId": "f13",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Saturday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec68",
+    "term": "Term 1, AY 2026?2027",
+    "courseCode": "ISANDE2",
+    "courseName": "Systems Design and Development",
+    "section": "S12",
+    "facultyId": "f6",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "09:15",
+    "end": "10:45",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Friday",
+        "start": "09:15",
+        "end": "10:45",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec69",
+    "term": "Term 1, AY 2026?2027",
+    "courseCode": "ISSYSAD",
+    "courseName": "Systems Administration",
+    "section": "S12",
+    "facultyId": "f12",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "G101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      },
+      {
+        "day": "Saturday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "G101"
+      }
+    ]
+  },
+  {
+    "id": "sec70",
+    "term": "Term 1, AY 2026?2027",
+    "courseCode": "ISELEC1",
+    "courseName": "IS Elective 1",
+    "section": "S12",
+    "facultyId": "f10",
+    "days": [
+      "Tuesday",
+      "Friday"
+    ],
+    "start": "14:30",
+    "end": "16:00",
+    "campus": "Manila",
+    "room": "Y101",
+    "meetings": [
+      {
+        "day": "Tuesday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      },
+      {
+        "day": "Friday",
+        "start": "14:30",
+        "end": "16:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "Y101"
+      }
+    ]
+  },
+  {
+    "id": "sec71",
+    "term": "Term 1, AY 2026?2027",
+    "courseCode": "CEMICRO",
+    "courseName": "Microprocessor Interfacing",
+    "section": "S13",
+    "facultyId": "f13",
+    "days": [
+      "Wednesday",
+      "Saturday"
+    ],
+    "start": "07:30",
+    "end": "09:00",
+    "campus": "Manila",
+    "room": "A101",
+    "meetings": [
+      {
+        "day": "Wednesday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      },
+      {
+        "day": "Saturday",
+        "start": "07:30",
+        "end": "09:00",
+        "mode": "in-person",
+        "campus": "Manila",
+        "room": "A101"
+      }
+    ]
+  }
+]

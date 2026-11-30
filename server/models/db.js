@@ -1,5 +1,8 @@
 // import module mongoose
 const mongoose = require('mongoose');
+const path = require('path');
+const dotenv = require('dotenv');
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 // FacultyConnect MongoDB database connection URL
 const url = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/facultyconnect';

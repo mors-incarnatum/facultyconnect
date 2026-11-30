@@ -1,8 +1,9 @@
 // import module `mongoose`
 var mongoose = require('mongoose');
 
-// import shared appointment statuses from ./constants.js
+// import shared appointment statuses and appointment validators
 var constants = require('./constants.js');
+var appointmentValidators = require('../validators/appointmentValidators.js');
 
 // defines the schema for collection `appointments`
 var AppointmentSchema = new mongoose.Schema({
@@ -46,12 +47,7 @@ var AppointmentSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
-// prevent contradictory status combinations where autoDeclined is true without declined status
-AppointmentSchema.pre('validate', function () {
-    if (this.autoDeclined && this.status !== 'declined') {
-        this.invalidate('autoDeclined', 'Only declined appointments can be marked autoDeclined.');
-    }
-});
+appointmentValidators.attach(AppointmentSchema);
 
 // allow at most one active (pending or confirmed) booking per consultation slot
 AppointmentSchema.index(

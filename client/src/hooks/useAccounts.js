@@ -106,7 +106,11 @@ export function useAccounts({ setSelection, onSignIn, onSignOut, onFacultyRegist
         setSession(nextSession);
         saveSession(nextSession);
         if (typeof onSignIn === 'function') {
-            await onSignIn(data.user, data.role);
+            const hydration = await onSignIn(data.user, data.role);
+            if (!hydration || hydration.ok === false) {
+                return { ok: false, hydrationFailed: true, role: data.role,
+                    error: (hydration && hydration.error) || 'Signed in, but your workspace could not be loaded. Please retry.' };
+            }
         }
         return { ok: true, role: data.role };
     }, [onSignIn]);

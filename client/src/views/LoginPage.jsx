@@ -12,7 +12,7 @@ function isAllowedReturnPath(path, role) {
 }
 
 function LoginPage() {
-    const { signIn, user } = useApp();
+    const { signIn, user, loading, loadError, reload } = useApp();
     const navigate = useNavigate();
     const location = useLocation();
     const [form, setForm] = useState({
@@ -21,6 +21,7 @@ function LoginPage() {
     });
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [retryingHydration, setRetryingHydration] = useState(false);
 
     function destination(role) {
         const from = location.state ? location.state.from : undefined;
@@ -58,7 +59,22 @@ function LoginPage() {
         }
     }
 
-    if (user) {
+    async function retryWorkspace() {
+        if (retryingHydration || !user) return;
+        setRetryingHydration(true);
+        setError('');
+        try {
+            const result = await reload();
+            if (result && result.ok === false) {
+                setError(result.error || loadError || 'Your workspace could not be loaded. Please try again.');
+            }
+        } finally {
+            setRetryingHydration(false);
+        }
+    }
+
+    const workspaceReady = Boolean(user && !loading && !loadError);
+    if (workspaceReady && !error) {
         return <Navigate to={destination(user.role)} replace />;
     }
 
@@ -68,6 +84,14 @@ function LoginPage() {
                 <h1>Welcome back</h1>
                 <p className="muted">Sign in with your account email and password.</p>
                 {error && <div className="form-error" role="alert">{error}</div>}
+                {user && (error || loadError) && (
+                    <div className="form-error" role="alert">
+                        {loadError || error}
+                        <button className="btn" type="button" onClick={retryWorkspace} disabled={retryingHydration} style={{ marginLeft: 8 }}>
+                            {retryingHydration ? 'Retrying…' : 'Retry workspace load'}
+                        </button>
+                    </div>
+                )}
                 <Field name="email" label="Email address" type="email" value={form.email} onChange={handleChange} autoComplete="username" spellCheck={false} />
                 <Field name="password" label="Password" type="password" value={form.password} onChange={handleChange} autoComplete="current-password" />
                 <button className="btn primary block" type="submit" disabled={submitting}>

@@ -3,6 +3,7 @@ const db = require('../models/db.js');
 
 // import User, Faculty, Student, and Schedule Mongoose models from `../models/`
 const User = require('../models/UserModel.js');
+const { randomUUID } = require('node:crypto');
 
 const Faculty = require('../models/FacultyModel.js');
 
@@ -48,8 +49,8 @@ function isDuplicateKey(err, field) {
     inserts a new Faculty document and initializes its default weekly Schedule record
     rolls back the Faculty document if schedule creation fails
 */
-async function createFacultyAccount(allUsers, accountData) {
-    var facultyId = presentation.nextUserId(allUsers, 'f');
+async function createFacultyAccount(accountData) {
+    var facultyId = 'f-' + randomUUID();
     var facultyResponse = await db.insertOne(Faculty, {
         id: facultyId,
         role: 'faculty',
@@ -103,8 +104,8 @@ async function createFacultyAccount(allUsers, accountData) {
 /*
     inserts a new Student document with default program
 */
-async function createStudentAccount(allUsers, accountData) {
-    var studentId = presentation.nextUserId(allUsers, 's');
+async function createStudentAccount(accountData) {
+    var studentId = 's-' + randomUUID();
     var studentResponse = await db.insertOne(Student, {
         id: studentId,
         role: 'student',
@@ -144,9 +145,8 @@ function parseAccountData(rawBody) {
 */
 async function createAccountWithRetry(createAccount, accountData) {
     for (var attempt = 0; attempt < MAX_ID_RETRIES; attempt++) {
-        var allUsers = await db.findMany(User, {}, 'id');
         try {
-            return await createAccount(allUsers, accountData);
+            return await createAccount(accountData);
         } catch (err) {
             if (isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) {
                 continue;
@@ -170,19 +170,8 @@ const signupController = {
     postRegister: async function (req, res) {
         try {
             var accountData = parseAccountData(req.body);
-            if (!accountData.name || !accountData.email) {
-                return res.send({
-                    ok: false,
-                    error: 'Enter your name and email address.'
-                });
-            }
-            if (!accountData.password.trim()) {
-                return res.send({
-                    ok: false,
-                    error: 'Enter a password for your account.'
-                });
-            }
-
+            // Field completeness and password rules remain client-side in Phase 2.
+            // Keep only supported-role, unique-email, and schema/database integrity guards.
             var createAccount = ACCOUNT_CREATORS.get(accountData.role);
             if (!createAccount) {
                 return res.send({

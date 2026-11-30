@@ -20,6 +20,7 @@ const seed = require('./models/seed.js');
 
 // import module declineExpiredAppointments from ./models/appointmentExpiry.js
 const { declineExpiredAppointments } = require('./models/appointmentExpiry.js');
+const facultyController = require('./controllers/facultyController.js');
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
@@ -69,6 +70,8 @@ async function main() {
         // seeds sample records when collections are empty
         await seed.seedIfEmpty();
         await declineExpiredAppointments();
+        // Replay any publication intent left pending by a process interruption.
+        await facultyController.reconcilePendingPublications();
 
         // Consultation start times have minute precision. Finish each sweep before scheduling another.
         const scheduleExpiry = function () {
@@ -95,8 +98,7 @@ async function main() {
             process.exit(1);
         });
     } catch (err) {
-        console.log('Connection to MongoDB failed: ');
-        console.error(err);
+        console.error('Application startup failed:', err);
         process.exit(1);
     }
 }

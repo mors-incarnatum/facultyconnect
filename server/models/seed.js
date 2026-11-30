@@ -4,6 +4,9 @@ const db = require('./db.js');
 // import module Faculty from ./FacultyModel.js
 const Faculty = require('./FacultyModel.js');
 
+// import base model User from ./UserModel.js for cross-role ID and email checks
+const User = require('./UserModel.js');
+
 // import module Student from ./StudentModel.js
 const Student = require('./StudentModel.js');
 
@@ -194,25 +197,51 @@ const seed = {
         whose slot is within 24 hours of start
     */
     seedIfEmpty: async function () {
-        var existingFaculty = await db.findMany(Faculty, {}, '+pw');
-        if (existingFaculty.length === 0) {
-            var facultyDocs = initialData.initialFaculty.map(function (f) {
-                return Object.assign({}, f, {
-                    role: 'faculty',
-                    email: f.email.trim().toLowerCase(),
-                    pw: f.pw
-                });
-            });
+        var existingUsers = await db.findMany(User, {}, 'id email', { lean: true });
+        var knownUserIds = new Set(existingUsers.map(function (user) { return user.id; }));
+        var knownUserEmails = new Set(existingUsers.map(function (user) {
+            return typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
+        }));
 
-            await db.insertMany(Faculty, facultyDocs);
-        } else {
+        // Reserve sample identities across both discriminators in the shared users collection.
+        function unclaimedSeedUsers(records, role) {
+            var available = [];
+            (records || []).forEach(function (record) {
+                var email = typeof record.email === 'string' ? record.email.trim().toLowerCase() : '';
+                if (!record.id || !email || knownUserIds.has(record.id) || knownUserEmails.has(email)) {
+                    return;
+                }
+                available.push(Object.assign({}, record, {
+                    role: role,
+                    email: email,
+                    pw: record.pw
+                }));
+                existingUsers.push({ id: record.id, email: email, role: role });
+                knownUserIds.add(record.id);
+                knownUserEmails.add(email);
+            });
+            return available;
+        }
+
+        // Avoid colliding a legacy sample-email migration with any other role's account.
+        function emailAvailableForUser(email, userId) {
+            var normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+            return !existingUsers.some(function (user) {
+                return user.id !== userId
+                    && typeof user.email === 'string'
+                    && user.email.trim().toLowerCase() === normalizedEmail;
+            });
+        }
+
+        var existingFaculty = await db.findMany(Faculty, {}, '+pw');
+        if (existingFaculty.length > 0) {
             // backfill updated email format and per-user password for seeded faculty in pre-existing databases
             for (var fi = 0; fi < initialData.initialFaculty.length; fi++) {
                 var seedFaculty = initialData.initialFaculty[fi];
                 var existingFac = existingFaculty.find(function (doc) { return doc.id === seedFaculty.id; });
                 var targetFacEmail = seedFaculty.email.trim().toLowerCase();
                 var facPatch = {};
-                if (existingFac && typeof existingFac.email === 'string' && existingFac.email.startsWith('sample.') && existingFac.email !== targetFacEmail) {
+                if (existingFac && typeof existingFac.email === 'string' && existingFac.email.startsWith('sample.') && existingFac.email !== targetFacEmail && emailAvailableForUser(targetFacEmail, seedFaculty.id)) {
                     facPatch.email = targetFacEmail;
                 }
                 if (existingFac && seedFaculty.pw && (!existingFac.pw || existingFac.pw === 'password123')) {
@@ -222,6 +251,14 @@ const seed = {
                     await db.updateOne(Faculty, { id: seedFaculty.id }, {
                         $set: facPatch
                     });
+                    if (facPatch.email) {
+                        var facultyUser = existingUsers.find(function (user) { return user.id === seedFaculty.id; });
+                        if (facultyUser) {
+                            knownUserEmails.delete(facultyUser.email.trim().toLowerCase());
+                            facultyUser.email = facPatch.email;
+                            knownUserEmails.add(facPatch.email.trim().toLowerCase());
+                        }
+                    }
                 }
             }
             // remove deprecated duplicated/theming fields from pre-existing faculty documents
@@ -230,44 +267,115 @@ const seed = {
             }, { strict: false });
         }
 
-        var existingStudents = await db.findMany(Student, {}, '+pw');
-        if (existingStudents.length === 0) {
-            var studentDocs = initialData.initialStudents.map(function (s) {
-                return Object.assign({}, s, {
-                    role: 'student',
-                    email: s.email.trim().toLowerCase(),
-                    pw: s.pw
-                });
-            });
+        // Add newly introduced sample faculty without replacing accounts that already use their IDs or emails.
+        var missingFaculty = unclaimedSeedUsers(initialData.initialFaculty, 'faculty');
+        if (missingFaculty.length > 0) {
+            await db.insertMany(Faculty, missingFaculty);
+            existingFaculty = existingFaculty.concat(missingFaculty);
+        }
 
-            await db.insertMany(Student, studentDocs);
-        } else {
+        // Upgrade the previous demo enrollment defaults once, without overwriting custom selections.
+        // The marker is written in the same atomic update as the optional roster change.
+        var ENROLLMENT_MIGRATION_VERSION = 'phase2-enrollment-v1';
+        var legacySeedEnrollments = {
+            s1: ['sec24', 'sec25', 'sec26', 'sec28'],
+            s2: ['sec53', 'sec54', 'sec38', 'sec39'],
+            s3: ['sec48', 'sec49'],
+            s4: ['sec40', 'sec41', 'sec42', 'sec43'],
+            s5: ['sec18', 'sec08', 'sec44', 'sec55'],
+            s6: ['sec13'],
+            s7: ['sec18', 'sec19', 'sec20', 'sec21'],
+            s8: ['sec24', 'sec25', 'sec26', 'sec28'],
+            s9: ['sec34', 'sec35', 'sec36'],
+            s10: ['sec24', 'sec25', 'sec26', 'sec28'],
+            s11: ['sec53', 'sec54', 'sec38', 'sec39'],
+            s12: ['sec50', 'sec51', 'sec52', 'sec47'],
+            s13: ['sec40', 'sec41', 'sec42', 'sec43'],
+            s14: ['sec10', 'sec45', 'sec46', 'sec47']
+        };
+
+        // Use lean/raw documents so an absent roster field is not confused with
+        // Mongoose's defaulted [] value during migration classification.
+        var existingStudents = await db.findMany(Student, {}, '+pw +seedEnrollmentMigrationVersion', { lean: true });
+        if (existingStudents.length > 0) {
             // backfill term enrollments, updated email format, and per-user password for seeded students in pre-existing databases
             for (var si = 0; si < initialData.initialStudents.length; si++) {
                 var seedStudent = initialData.initialStudents[si];
                 var existing = existingStudents.find(function (doc) { return doc.id === seedStudent.id; });
                 var targetStuEmail = seedStudent.email.trim().toLowerCase();
                 var stuPatch = {};
-                if (existing && (!Array.isArray(existing.enrolledSectionIds) || existing.enrolledSectionIds.length === 0)) {
-                    stuPatch.enrolledTerm = seedStudent.enrolledTerm || initialData.SEMESTER;
-                    stuPatch.enrolledSectionIds = seedStudent.enrolledSectionIds || [];
+                var migrationPatch = null;
+                // Migrate only matching demo identities with missing or unchanged legacy enrollments.
+                // An intentionally empty array is a deliberate roster choice, not a legacy fixture.
+                var targetTerm = seedStudent.enrolledTerm || initialData.SEMESTER;
+                if (existing && typeof existing.email === 'string'
+                    && existing.email.trim().toLowerCase() === targetStuEmail
+                    && (!existing.enrolledTerm || existing.enrolledTerm === targetTerm)) {
+                    var currentIds = Array.isArray(existing.enrolledSectionIds) ? existing.enrolledSectionIds : [];
+                    var rosterFieldAbsent = !Object.prototype.hasOwnProperty.call(existing, 'enrolledSectionIds');
+                    var legacyIds = legacySeedEnrollments[seedStudent.id] || [];
+                    var matchesLegacy = currentIds.length === legacyIds.length
+                        && new Set(currentIds).size === currentIds.length
+                        && currentIds.every(function (id) { return legacyIds.indexOf(id) !== -1; });
+                    if (rosterFieldAbsent || (matchesLegacy && legacyIds.length > 0)) {
+                        migrationPatch = {
+                            enrolledTerm: targetTerm,
+                            enrolledSectionIds: seedStudent.enrolledSectionIds || [],
+                            seedEnrollmentMigrationVersion: ENROLLMENT_MIGRATION_VERSION
+                        };
+                    }
+                    // Do not race the migration CAS by separately changing its term preimage.
+                    if (!existing.enrolledTerm && !migrationPatch) {
+                        stuPatch.enrolledTerm = targetTerm;
+                    }
                 }
-                if (existing && typeof existing.email === 'string' && existing.email.startsWith('sample.') && existing.email !== targetStuEmail) {
+                if (existing && typeof existing.email === 'string' && existing.email.startsWith('sample.') && existing.email !== targetStuEmail && emailAvailableForUser(targetStuEmail, seedStudent.id)) {
                     stuPatch.email = targetStuEmail;
                 }
                 if (existing && seedStudent.pw && (!existing.pw || existing.pw === 'password123')) {
                     stuPatch.pw = seedStudent.pw;
                 }
                 if (existing && Object.keys(stuPatch).length > 0) {
-                    await db.updateOne(Student, { id: seedStudent.id }, {
-                        $set: stuPatch
-                    });
+                    await db.updateOne(Student, { id: seedStudent.id }, { $set: stuPatch });
+                    if (stuPatch.email) {
+                        var studentUser = existingUsers.find(function (user) { return user.id === seedStudent.id; });
+                        if (studentUser) {
+                            knownUserEmails.delete(studentUser.email.trim().toLowerCase());
+                            studentUser.email = stuPatch.email;
+                            knownUserEmails.add(stuPatch.email.trim().toLowerCase());
+                        }
+                    }
+                }
+                if (existing && migrationPatch) {
+                    // Atomic compare-and-set: only the exact known legacy preimage
+                    // can be migrated, and concurrent/restarted seeds become no-ops.
+                    var observedEmail = existing.email.trim().toLowerCase();
+                    var observedRoster = rosterFieldAbsent
+                        ? { $exists: false }
+                        : existing.enrolledSectionIds;
+                    var observedTerm = existing.enrolledTerm
+                        ? targetTerm
+                        : { $exists: false };
+                    await db.updateOne(Student, {
+                        id: seedStudent.id,
+                        email: observedEmail,
+                        enrolledTerm: observedTerm,
+                        enrolledSectionIds: observedRoster,
+                        seedEnrollmentMigrationVersion: { $exists: false }
+                    }, { $set: migrationPatch });
                 }
             }
             // remove unused legacy fields from pre-existing student documents
             await db.updateMany(Student, {}, {
                 $unset: { interests: '', motto: '' }
             }, { strict: false });
+        }
+
+        // Add newly introduced fictional demo students to existing databases without replacing user-managed records.
+        var missingStudents = unclaimedSeedUsers(initialData.initialStudents, 'student');
+        if (missingStudents.length > 0) {
+            await db.insertMany(Student, missingStudents);
+            existingStudents = existingStudents.concat(missingStudents);
         }
 
         var LAGUNA_ROOM_MIGRATION = {
@@ -277,10 +385,142 @@ const seed = {
             'MRR204': 'RL204'
         };
 
+        // Rename the old courseTitle field in existing database records to match the Course Name field.
+        await db.updateMany(CourseSection, {
+            courseTitle: { $exists: true },
+            courseName: { $exists: false }
+        }, {
+            $rename: { courseTitle: 'courseName' }
+        }, { strict: false });
+
         var existingSections = await db.findMany(CourseSection, {});
+        // Replace only the verified old IS course fixtures when their exact seeded section identity still matches.
+        var isCourseSectionMigrations = [
+            { id: 'sec40', fromCode: 'IS00302', fromTitle: 'Process and Enterprise Automation', toCode: 'ITISMOB', toTitle: 'Mobile Applications Development' },
+            { id: 'sec41', fromCode: 'IS00303', fromTitle: 'Data Engineering for IS', toCode: 'ISANDE2', toTitle: 'Systems Design and Development' },
+            { id: 'sec42', fromCode: 'IS00311', fromTitle: 'AI Systems in Organizations', toCode: 'ISSYSAD', toTitle: 'Systems Administration' },
+            { id: 'sec43', fromCode: 'IS00312', fromTitle: 'Cloud & Edge Infrastructure for IS', toCode: 'ISELEC1', toTitle: 'IS Elective 1' }
+        ];
+        for (var isMigrationIndex = 0; isMigrationIndex < isCourseSectionMigrations.length; isMigrationIndex++) {
+            var isMigration = isCourseSectionMigrations[isMigrationIndex];
+            var targetSeedSection = initialData.initialCourseSections.find(function (section) {
+                return section.id === isMigration.id
+                    && section.term === initialData.SEMESTER
+                    && section.section === 'S11'
+                    && section.facultyId === 'f9'
+                    && section.courseCode === isMigration.toCode
+                    && section.courseName === isMigration.toTitle;
+            });
+            var oldSeedSection = existingSections.find(function (section) {
+                return section.id === isMigration.id
+                    && section.term === initialData.SEMESTER
+                    && section.section === 'S11'
+                    && section.facultyId === 'f9'
+                    && section.courseCode === isMigration.fromCode
+                    && section.courseName === isMigration.fromTitle;
+            });
+            if (!targetSeedSection || !oldSeedSection) {
+                continue;
+            }
+
+            // Leave a separately managed offering with the target code and section unchanged.
+            var targetOfferingExists = existingSections.some(function (section) {
+                return section.id !== isMigration.id
+                    && section.term === initialData.SEMESTER
+                    && section.courseCode === isMigration.toCode
+                    && section.section === 'S11';
+            });
+            if (targetOfferingExists) {
+                console.warn('Skipped IS course fixture migration for ' + isMigration.id + ' because the target offering already exists.');
+                continue;
+            }
+
+            await db.updateOne(CourseSection, {
+                id: isMigration.id,
+                term: initialData.SEMESTER,
+                section: 'S11',
+                facultyId: 'f9',
+                courseCode: isMigration.fromCode,
+                courseName: isMigration.fromTitle
+            }, {
+                $set: {
+                    courseCode: isMigration.toCode,
+                    courseName: isMigration.toTitle
+                }
+            });
+            oldSeedSection.courseCode = isMigration.toCode;
+            oldSeedSection.courseName = isMigration.toTitle;
+        }
+
+        // Remove only the obsolete fixed demo offerings that no longer belong to the CS-ST sample flowchart.
+        var obsoleteSeedSectionIds = [
+            'sec14', 'sec15', 'sec16', 'sec17',
+            'sec22', 'sec23', 'sec27',
+            'sec29', 'sec30', 'sec31', 'sec32', 'sec33', 'sec37'
+        ];
+        var studentReferencedSectionIds = new Set();
+        existingStudents.forEach(function (student) {
+            (student.enrolledSectionIds || []).forEach(function (sectionId) {
+                studentReferencedSectionIds.add(sectionId);
+            });
+        });
+        var obsoleteExistingSections = existingSections.filter(function (section) {
+            return obsoleteSeedSectionIds.indexOf(section.id) !== -1
+                && section.term === initialData.SEMESTER
+                && !studentReferencedSectionIds.has(section.id)
+                && !/^(CC|CS|IT|IS|ST|NS|CE)/.test(section.courseCode);
+        });
+        var obsoleteExistingSectionIds = obsoleteExistingSections.map(function (section) { return section.id; });
+        if (obsoleteExistingSectionIds.length > 0) {
+            await db.deleteMany(CourseSection, {
+                id: { $in: obsoleteExistingSectionIds },
+                term: initialData.SEMESTER
+            });
+            existingSections = existingSections.filter(function (section) {
+                return obsoleteExistingSectionIds.indexOf(section.id) === -1;
+            });
+        }
         if (existingSections.length === 0 && Array.isArray(initialData.initialCourseSections)) {
             await db.insertMany(CourseSection, initialData.initialCourseSections);
         } else {
+            // Add new fixed demo offerings without rewriting existing section assignments.
+            var knownSectionIds = new Set(existingSections.map(function (section) { return section.id; }));
+            var missingSections = initialData.initialCourseSections.filter(function (section) {
+                return !knownSectionIds.has(section.id);
+            });
+            if (missingSections.length > 0) {
+                await db.insertMany(CourseSection, missingSections);
+            }
+            // Update only verified seeded offerings that now define meeting-level locations.
+            var sectionsWithMeetings = initialData.initialCourseSections.filter(function (section) {
+                return Array.isArray(section.meetings) && section.meetings.length > 0;
+            });
+            for (var meetingSectionIndex = 0; meetingSectionIndex < sectionsWithMeetings.length; meetingSectionIndex++) {
+                var seededMeetingSection = sectionsWithMeetings[meetingSectionIndex];
+                var matchingExistingSection = existingSections.find(function (section) {
+                    return section.id === seededMeetingSection.id
+                        && section.term === seededMeetingSection.term
+                        && section.courseCode === seededMeetingSection.courseCode
+                        && section.section === seededMeetingSection.section;
+                });
+                if (matchingExistingSection) {
+                    await db.updateOne(CourseSection, {
+                        id: seededMeetingSection.id,
+                        term: seededMeetingSection.term,
+                        courseCode: seededMeetingSection.courseCode,
+                        section: seededMeetingSection.section
+                    }, {
+                        $set: {
+                            days: seededMeetingSection.days,
+                            start: seededMeetingSection.start,
+                            end: seededMeetingSection.end,
+                            campus: seededMeetingSection.campus,
+                            room: seededMeetingSection.room,
+                            meetings: seededMeetingSection.meetings
+                        }
+                    });
+                }
+            }
             for (var oldRoom in LAGUNA_ROOM_MIGRATION) {
                 if (Object.prototype.hasOwnProperty.call(LAGUNA_ROOM_MIGRATION, oldRoom)) {
                     await db.updateMany(CourseSection, { room: oldRoom }, { $set: { room: LAGUNA_ROOM_MIGRATION[oldRoom] } });
@@ -342,8 +582,25 @@ const seed = {
         };
 
         var existingSchedules = await db.findMany(Schedule, {}, null, { lean: true });
+        var eligibleSeedFacultyIds = new Set();
+        initialData.initialFaculty.forEach(function (faculty) {
+            var expectedEmail = typeof faculty.email === 'string' ? faculty.email.trim().toLowerCase() : '';
+            var matchingFaculty = existingFaculty.find(function (existing) {
+                return existing.id === faculty.id
+                    && typeof existing.email === 'string'
+                    && (
+                        existing.email.trim().toLowerCase() === expectedEmail
+                        || existing.email.trim().toLowerCase().startsWith('sample.')
+                    );
+            });
+            if (matchingFaculty) {
+                eligibleSeedFacultyIds.add(faculty.id);
+            }
+        });
         if (existingSchedules.length === 0) {
-            var scheduleDocs = initialData.initialFaculty.map(function (f) {
+            var scheduleDocs = initialData.initialFaculty.filter(function (faculty) {
+                return eligibleSeedFacultyIds.has(faculty.id);
+            }).map(function (f) {
                 var manilaRoom = f.office || 'GK302A';
                 var lagunaRoom = LAGUNA_ROOMS[f.id] || 'GT204';
                 return {
@@ -356,7 +613,11 @@ const seed = {
                 };
             });
 
-            await db.insertMany(Schedule, scheduleDocs);
+            if (scheduleDocs.length > 0) {
+                await db.insertMany(Schedule, scheduleDocs);
+            }
+            // Keep the snapshot current so the missing-schedule backfill below does not duplicate inserts.
+            existingSchedules = scheduleDocs;
         } else {
             for (var sc = 0; sc < existingSchedules.length; sc++) {
                 var sched = existingSchedules[sc];
@@ -381,6 +642,26 @@ const seed = {
                     });
                 }
             }
+        }
+
+        // Add default schedules only for seeded faculty without a schedule; existing faculty schedules remain untouched.
+        var knownScheduleFacultyIds = new Set(existingSchedules.map(function (schedule) { return schedule.facultyId; }));
+        var missingSchedules = initialData.initialFaculty.filter(function (faculty) {
+            return eligibleSeedFacultyIds.has(faculty.id) && !knownScheduleFacultyIds.has(faculty.id);
+        }).map(function (faculty) {
+            var manilaRoom = faculty.office || 'GK302A';
+            var lagunaRoom = LAGUNA_ROOMS[faculty.id] || 'GT204';
+            return {
+                facultyId: faculty.id,
+                weekly: buildSeededWeeklyHours(faculty.id, manilaRoom, lagunaRoom),
+                exceptions: [],
+                location: manilaRoom,
+                campus: faculty.campus || 'Manila',
+                weeks: 4
+            };
+        });
+        if (missingSchedules.length > 0) {
+            await db.insertMany(Schedule, missingSchedules);
         }
 
         // persist auto-declined status for any seeded pending appointments past deadline

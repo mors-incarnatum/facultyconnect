@@ -63,11 +63,17 @@ function findClassScheduleConflict(slot, enrolledSections) {
     }
     for (var i = 0; i < enrolledSections.length; i++) {
         var sec = enrolledSections[i];
-        if (!Array.isArray(sec.days) || sec.days.indexOf(dayName) === -1) {
-            continue;
-        }
-        if (sec.start < slot.end && slot.start < sec.end) {
-            return sec;
+        var meetings = Array.isArray(sec.meetings) && sec.meetings.length
+            ? sec.meetings
+            : (Array.isArray(sec.days) ? sec.days.map(function (day) {
+                return { day: day, start: sec.start, end: sec.end };
+            }) : []);
+        for (var meetingIndex = 0; meetingIndex < meetings.length; meetingIndex++) {
+            var meeting = meetings[meetingIndex];
+            if (meeting.day === dayName && meeting.start < slot.end && slot.start < meeting.end) {
+                var plainSection = typeof sec.toObject === 'function' ? sec.toObject() : sec;
+                return Object.assign({}, plainSection, { conflictMeeting: meeting });
+            }
         }
     }
     return null;
@@ -93,9 +99,9 @@ function attachFacultyTeachingFields(facultyList, courseSections) {
             bucket.courseSeen[sec.courseCode] = true;
             bucket.courses.push(sec.courseCode);
         }
-        if (sec.courseTitle && !bucket.subjectSeen[sec.courseTitle]) {
-            bucket.subjectSeen[sec.courseTitle] = true;
-            bucket.subjects.push(sec.courseTitle);
+        if (sec.courseName && !bucket.subjectSeen[sec.courseName]) {
+            bucket.subjectSeen[sec.courseName] = true;
+            bucket.subjects.push(sec.courseName);
         }
     }
 

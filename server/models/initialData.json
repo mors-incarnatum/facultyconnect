@@ -144,6 +144,164 @@
       "office": "MH201",
       "bio": "Database guru and data modeling specialist with three decades of experience consulting on national enterprise database projects. Prof. Domingo is renowned for his humor, infectious love for 3NF normalization, and uncanny ability to spot an N+1 query problem from ten feet away. He loves helping students optimize complex SQL queries and architect robust data pipelines.",
       "campus": "Manila"
+    },
+    {
+      "id": "f7",
+      "name": "Dr. Bianca Ramirez",
+      "email": "bianca.ramirez@dlsu.edu.ph",
+      "pw": "bianca.ramirez#2026",
+      "rank": "Assistant Professor",
+      "department": "Information Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/bianca-ramirez.svg",
+      "motto": "Good security begins with understanding the system and the people who use it.",
+      "specialties": [
+        "Network Security",
+        "Threat Modeling",
+        "Data Communications",
+        "Statistical Modeling"
+      ],
+      "education": "Ph.D. in Information Technology, De La Salle University; M.S. Computer Science, Ateneo de Manila University",
+      "consultationStyle": "Practical threat-model walkthroughs, packet analysis, and careful review of security assumptions.",
+      "consultationTip": "Bring your network diagram, threat model, or a concise account of the security behavior you are investigating.",
+      "office": "MH305",
+      "bio": "Dr. Ramirez teaches network security and data communications, with a focus on clear threat models and evidence-based system analysis.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f8",
+      "name": "Dr. Enzo Manaloto",
+      "email": "enzo.manaloto@dlsu.edu.ph",
+      "pw": "enzo.manaloto#2026",
+      "rank": "Associate Professor",
+      "department": "Computer Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/enzo-manaloto.svg",
+      "motto": "Reliable computing comes from understanding what the hardware is doing.",
+      "specialties": [
+        "Computer Systems Engineering",
+        "Parallel Computing",
+        "Microprocessors",
+        "Embedded Systems"
+      ],
+      "education": "Ph.D. in Computer Engineering, De La Salle University; M.S. Computer Engineering, University of the Philippines Diliman",
+      "consultationStyle": "System diagrams, processor-level examples, and guided analysis of parallel workloads.",
+      "consultationTip": "Bring your architecture diagram, code sample, or measurements so we can connect behavior to the underlying system.",
+      "office": "GK305",
+      "bio": "Dr. Manaloto works across computer architecture, parallel systems, and microprocessor interfacing for computer systems engineering.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f9",
+      "name": "Prof. Aileen Navarro",
+      "email": "aileen.navarro@dlsu.edu.ph",
+      "pw": "aileen.navarro#2026",
+      "rank": "Assistant Professor",
+      "department": "Information Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/aileen-navarro.svg",
+      "motto": "Information systems succeed when people, processes, and data fit together.",
+      "specialties": [
+        "Enterprise Automation",
+        "Data Engineering",
+        "AI for Organizations",
+        "Cloud Infrastructure"
+      ],
+      "education": "Ph.D. in Information Systems, De La Salle University; M.S. Information Management, University of the Philippines Diliman",
+      "consultationStyle": "Process mapping, data-flow review, and practical evaluation of organizational technology choices.",
+      "consultationTip": "Bring a process diagram, data model, or a short description of the organizational problem you are solving.",
+      "office": "MH304",
+      "bio": "Prof. Navarro studies how enterprise processes, data platforms, AI systems, and cloud infrastructure support organizations.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f10",
+      "name": "Dr. Lucas Dizon",
+      "email": "lucas.dizon@dlsu.edu.ph",
+      "pw": "lucas.dizon#2026",
+      "rank": "Associate Professor",
+      "department": "Information Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/lucas-dizon.svg",
+      "motto": "Strong infrastructure makes dependable services possible.",
+      "specialties": [
+        "Routing and Switching",
+        "Information Security",
+        "Data Structures",
+        "Information Management"
+      ],
+      "education": "Ph.D. in Information Technology, De La Salle University; M.S. Computer Science, University of Santo Tomas",
+      "consultationStyle": "Network topology review, configuration walkthroughs, and structured problem solving.",
+      "consultationTip": "Bring your topology, configuration notes, or a small reproducible example of the issue.",
+      "office": "MH306",
+      "bio": "Dr. Dizon teaches network infrastructure, information security, and core computing courses for information technology students.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f11",
+      "name": "Dr. Mariel Alcantara",
+      "email": "mariel.alcantara@dlsu.edu.ph",
+      "pw": "mariel.alcantara#2026",
+      "rank": "Assistant Professor",
+      "department": "Software Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/mariel-alcantara.svg",
+      "motto": "Well-designed software makes complex ideas easier to maintain.",
+      "specialties": [
+        "Software Engineering",
+        "Advanced Database Systems",
+        "Programming Languages"
+      ],
+      "education": "Ph.D. in Computer Science, De La Salle University; M.S. Software Engineering, University of the Philippines Diliman",
+      "consultationStyle": "Design reviews, code walkthroughs, and practical discussion of trade-offs.",
+      "consultationTip": "Bring a small code sample or design diagram and the specific decision you want to examine.",
+      "office": "GK308",
+      "bio": "Dr. Alcantara teaches software engineering, database systems, and programming, with an emphasis on clear design and maintainable code.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f12",
+      "name": "Prof. Joaquin Serrano",
+      "email": "joaquin.serrano@dlsu.edu.ph",
+      "pw": "joaquin.serrano#2026",
+      "rank": "Assistant Professor",
+      "department": "Information Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/joaquin-serrano.svg",
+      "motto": "Reliable networks start with clear models and careful configuration.",
+      "specialties": [
+        "Routing and Switching",
+        "Information Security",
+        "Information Management"
+      ],
+      "education": "Ph.D. in Information Technology, De La Salle University; M.S. Computer Science, Ateneo de Manila University",
+      "consultationStyle": "Network topology reviews, configuration walkthroughs, and focused security analysis.",
+      "consultationTip": "Bring your network diagram, configuration notes, or a concise reproduction of the issue.",
+      "office": "MH308",
+      "bio": "Prof. Serrano works on network infrastructure, information security, and information management for modern IT services.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f13",
+      "name": "Dr. Teresa Villanueva",
+      "email": "teresa.villanueva@dlsu.edu.ph",
+      "pw": "teresa.villanueva#2026",
+      "rank": "Associate Professor",
+      "department": "Computer Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/teresa-villanueva.svg",
+      "motto": "Understanding the machine makes the software more predictable.",
+      "specialties": [
+        "Computer Architecture",
+        "Microprocessor Interfacing",
+        "Computer Networks"
+      ],
+      "education": "Ph.D. in Computer Engineering, De La Salle University; M.S. Computer Engineering, University of the Philippines Diliman",
+      "consultationStyle": "Architecture diagrams, hardware-level examples, and guided systems analysis.",
+      "consultationTip": "Bring your block diagram, code sample, or measurements so we can trace the system behavior.",
+      "office": "UH205",
+      "bio": "Dr. Villanueva teaches computer architecture, microprocessor systems, and networking from a hands-on systems perspective.",
+      "campus": "Manila"
     }
   ],
   "initialStudents": [
@@ -158,10 +316,11 @@
       "yearLevel": "3rd Year",
       "enrolledTerm": "Term 1, AY 2026–2027",
       "enrolledSectionIds": [
-        "sec01",
-        "sec03",
-        "sec06",
-        "sec07"
+        "sec24",
+        "sec25",
+        "sec26",
+        "sec28",
+        "sec59"
       ]
     },
     {
@@ -176,8 +335,10 @@
       "enrolledTerm": "Term 1, AY 2026–2027",
       "enrolledSectionIds": [
         "sec01",
-        "sec07",
-        "sec09"
+        "sec57",
+        "sec64",
+        "sec58",
+        "sec55"
       ]
     },
     {
@@ -191,9 +352,11 @@
       "yearLevel": "4th Year",
       "enrolledTerm": "Term 1, AY 2026–2027",
       "enrolledSectionIds": [
-        "sec02",
-        "sec04",
-        "sec05"
+        "sec48",
+        "sec49",
+        "sec34",
+        "sec47",
+        "sec50"
       ]
     },
     {
@@ -207,9 +370,11 @@
       "yearLevel": "3rd Year",
       "enrolledTerm": "Term 1, AY 2026–2027",
       "enrolledSectionIds": [
-        "sec02",
-        "sec08",
-        "sec11"
+        "sec40",
+        "sec68",
+        "sec69",
+        "sec70",
+        "sec34"
       ]
     },
     {
@@ -223,10 +388,173 @@
       "yearLevel": "2nd Year",
       "enrolledTerm": "Term 1, AY 2026–2027",
       "enrolledSectionIds": [
-        "sec01",
-        "sec04",
+        "sec18",
+        "sec08",
+        "sec44",
+        "sec67",
+        "sec58"
+      ]
+    },
+    {
+      "id": "s6",
+      "name": "Nina Flores",
+      "email": "nina_flores@dlsu.edu.ph",
+      "pw": "nina.flores#2026",
+      "pronouns": "she/her",
+      "avatar": "/avatars/nina-flores.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "1st Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec03",
+        "sec08",
         "sec05",
-        "sec09"
+        "sec55",
+        "sec01"
+      ]
+    },
+    {
+      "id": "s7",
+      "name": "Ethan Garcia",
+      "email": "ethan_garcia@dlsu.edu.ph",
+      "pw": "ethan.garcia#2026",
+      "pronouns": "he/him",
+      "avatar": "/avatars/ethan-garcia.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "2nd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec18",
+        "sec19",
+        "sec20",
+        "sec21",
+        "sec55"
+      ]
+    },
+    {
+      "id": "s8",
+      "name": "Chloe Bautista",
+      "email": "chloe_bautista@dlsu.edu.ph",
+      "pw": "chloe.bautista#2026",
+      "pronouns": "she/her",
+      "avatar": "/avatars/chloe-bautista.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec24",
+        "sec25",
+        "sec26",
+        "sec28",
+        "sec59"
+      ]
+    },
+    {
+      "id": "s9",
+      "name": "Lucas Villanueva",
+      "email": "lucas_villanueva@dlsu.edu.ph",
+      "pw": "lucas.villanueva#2026",
+      "pronouns": "he/him",
+      "avatar": "/avatars/lucas-villanueva.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "4th Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec34",
+        "sec35",
+        "sec36",
+        "sec67",
+        "sec50"
+      ]
+    },
+    {
+      "id": "s10",
+      "name": "Priya Santos",
+      "email": "priya.santos@dlsu.edu.ph",
+      "pw": "priya.santos#2026",
+      "pronouns": "she/her",
+      "avatar": "/avatars/priya-santos.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec24",
+        "sec25",
+        "sec26",
+        "sec28",
+        "sec59"
+      ]
+    },
+    {
+      "id": "s11",
+      "name": "Gabriel Yu",
+      "email": "gabriel.yu@dlsu.edu.ph",
+      "pw": "gabriel.yu#2026",
+      "pronouns": "he/him",
+      "avatar": "/avatars/gabriel-yu.svg",
+      "program": "BS Information Technology",
+      "yearLevel": "2nd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec38",
+        "sec01",
+        "sec64",
+        "sec58",
+        "sec55"
+      ]
+    },
+    {
+      "id": "s12",
+      "name": "Adrian Velasco",
+      "email": "adrian.velasco@dlsu.edu.ph",
+      "pw": "adrian.velasco#2026",
+      "pronouns": "he/him",
+      "avatar": "/avatars/adrian-velasco.svg",
+      "program": "BS Computer Science major in Computer Systems Engineering",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec50",
+        "sec51",
+        "sec71",
+        "sec47",
+        "sec34"
+      ]
+    },
+    {
+      "id": "s13",
+      "name": "Mara Mendoza",
+      "email": "mara.mendoza@dlsu.edu.ph",
+      "pw": "mara.mendoza#2026",
+      "pronouns": "she/her",
+      "avatar": "/avatars/mara-mendoza.svg",
+      "program": "BS Information Systems",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec40",
+        "sec68",
+        "sec69",
+        "sec70",
+        "sec34"
+      ]
+    },
+    {
+      "id": "s14",
+      "name": "Rafael Bautista",
+      "email": "rafael.bautista@dlsu.edu.ph",
+      "pw": "rafael.bautista#2026",
+      "pronouns": "he/him",
+      "avatar": "/avatars/rafael-bautista.svg",
+      "program": "BS Computer Science major in Network and Information Security",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec10",
+        "sec45",
+        "sec46",
+        "sec47",
+        "sec58"
       ]
     }
   ],
@@ -235,7 +563,7 @@
       "id": "sec01",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CCDSALG",
-      "courseTitle": "Data Structures and Algorithms",
+      "courseName": "Data Structures and Algorithms",
       "section": "S11",
       "facultyId": "f1",
       "days": [
@@ -251,7 +579,7 @@
       "id": "sec02",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CSALGCM",
-      "courseTitle": "Algorithms and Complexity",
+      "courseName": "Algorithms and Complexity",
       "section": "S12",
       "facultyId": "f1",
       "days": [
@@ -267,7 +595,7 @@
       "id": "sec03",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CCPROG1",
-      "courseTitle": "Logic Formulation and Introductory Programming",
+      "courseName": "Logic Formulation and Introductory Programming",
       "section": "S11",
       "facultyId": "f2",
       "days": [
@@ -283,7 +611,7 @@
       "id": "sec04",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CCPROG2",
-      "courseTitle": "Programming with Structured Data Types",
+      "courseName": "Programming with Structured Data Types",
       "section": "S12",
       "facultyId": "f2",
       "days": [
@@ -299,7 +627,7 @@
       "id": "sec05",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CSARCH1",
-      "courseTitle": "Introduction to Computer Organization and Architecture 1",
+      "courseName": "Introduction to Computer Organization and Architecture 1",
       "section": "S11",
       "facultyId": "f3",
       "days": [
@@ -315,7 +643,7 @@
       "id": "sec06",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CSNETWK",
-      "courseTitle": "Computer Networks",
+      "courseName": "Computer Networks",
       "section": "S11",
       "facultyId": "f3",
       "days": [
@@ -331,7 +659,7 @@
       "id": "sec07",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CCAPDEV",
-      "courseTitle": "Web Application Development",
+      "courseName": "Web Application Development",
       "section": "S11",
       "facultyId": "f4",
       "days": [
@@ -347,7 +675,7 @@
       "id": "sec08",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CCINFOM",
-      "courseTitle": "Information Management",
+      "courseName": "Information Management",
       "section": "S12",
       "facultyId": "f4",
       "days": [
@@ -363,7 +691,7 @@
       "id": "sec09",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CCPROG3",
-      "courseTitle": "Object Oriented Programming",
+      "courseName": "Object Oriented Programming",
       "section": "S11",
       "facultyId": "f5",
       "days": [
@@ -379,7 +707,7 @@
       "id": "sec10",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CSSWENG",
-      "courseTitle": "Software Engineering",
+      "courseName": "Software Engineering",
       "section": "S11",
       "facultyId": "f5",
       "days": [
@@ -394,7 +722,7 @@
       "id": "sec11",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CCINFOM",
-      "courseTitle": "Information Management",
+      "courseName": "Information Management",
       "section": "S11",
       "facultyId": "f6",
       "days": [
@@ -410,7 +738,7 @@
       "id": "sec12",
       "term": "Term 1, AY 2026–2027",
       "courseCode": "CCAPDEV",
-      "courseTitle": "Web Application Development",
+      "courseName": "Web Application Development",
       "section": "S12",
       "facultyId": "f6",
       "days": [
@@ -420,6 +748,815 @@
       "end": "15:00",
       "campus": "Manila",
       "room": "A201"
+    },
+    {
+      "id": "sec13",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCPROG1",
+      "courseName": "Logic Formulation and Introductory Programming",
+      "section": "S12",
+      "facultyId": "f2",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "09:15",
+      "end": "10:45",
+      "campus": "Manila",
+      "room": "GK302B"
+    },
+    {
+      "id": "sec18",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSADPRG",
+      "courseName": "Advanced Programming and Theory of Programming Languages",
+      "section": "S11",
+      "facultyId": "f2",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "GK302B",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        }
+      ]
+    },
+    {
+      "id": "sec19",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseName": "Information Management",
+      "section": "S13",
+      "facultyId": "f4",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "V302"
+    },
+    {
+      "id": "sec20",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSALGCM",
+      "courseName": "Algorithms and Complexity",
+      "section": "S11",
+      "facultyId": "f1",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "13:00",
+      "end": "14:30",
+      "campus": "Manila",
+      "room": "GK201"
+    },
+    {
+      "id": "sec21",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSINTSY",
+      "courseName": "Introduction to Intelligent Systems",
+      "section": "S11",
+      "facultyId": "f3",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "13:00",
+      "end": "14:30",
+      "campus": "Manila",
+      "room": "UH201",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "13:00",
+          "end": "14:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        },
+        {
+          "day": "Friday",
+          "start": "13:00",
+          "end": "14:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        }
+      ]
+    },
+    {
+      "id": "sec24",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STSWENG",
+      "courseName": "Advanced Software Engineering",
+      "section": "S11",
+      "facultyId": "f4",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "09:15",
+      "end": "10:45",
+      "campus": "Manila",
+      "room": "V302"
+    },
+    {
+      "id": "sec25",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STADVDB",
+      "courseName": "Advanced Database Systems",
+      "section": "S11",
+      "facultyId": "f5",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "GK306"
+    },
+    {
+      "id": "sec26",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSARCH2",
+      "courseName": "Introduction to Computer Organization and Architecture 2",
+      "section": "S11",
+      "facultyId": "f3",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "UH201",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        }
+      ]
+    },
+    {
+      "id": "sec28",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STELEC1",
+      "courseName": "ST Elective 1",
+      "section": "S11",
+      "facultyId": "f1",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "13:00",
+      "end": "14:30",
+      "campus": "Manila",
+      "room": "GK201"
+    },
+    {
+      "id": "sec34",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINOV8",
+      "courseName": "Innovation and Technology Management",
+      "section": "S11",
+      "facultyId": "f4",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "13:00",
+      "end": "15:00",
+      "campus": "Manila",
+      "room": "V302",
+      "meetings": [
+        {
+          "day": "Wednesday",
+          "start": "13:00",
+          "end": "15:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        }
+      ]
+    },
+    {
+      "id": "sec35",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STDISCM",
+      "courseName": "Distributed Computing",
+      "section": "S11",
+      "facultyId": "f3",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "15:00",
+      "end": "16:30",
+      "campus": "Manila",
+      "room": "UH201",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "15:00",
+          "end": "16:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        },
+        {
+          "day": "Friday",
+          "start": "15:00",
+          "end": "16:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        }
+      ]
+    },
+    {
+      "id": "sec36",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STELEC4",
+      "courseName": "ST Elective 4",
+      "section": "S11",
+      "facultyId": "f5",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "09:15",
+      "end": "10:45",
+      "campus": "Manila",
+      "room": "GK306"
+    },
+    {
+      "id": "sec38",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITNET02",
+      "courseName": "Basic Routing and Switching",
+      "section": "S11",
+      "facultyId": "f10",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "08:00",
+      "end": "09:00",
+      "campus": "Manila",
+      "room": "MH306"
+    },
+    {
+      "id": "sec39",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITSECUR",
+      "courseName": "Introduction to Information Security",
+      "section": "S11",
+      "facultyId": "f10",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "MH306"
+    },
+    {
+      "id": "sec40",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITISMOB",
+      "courseName": "Mobile Applications Development",
+      "section": "S11",
+      "facultyId": "f9",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "MH304"
+    },
+    {
+      "id": "sec41",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISANDE2",
+      "courseName": "Systems Design and Development",
+      "section": "S11",
+      "facultyId": "f9",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "MH304"
+    },
+    {
+      "id": "sec42",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISSYSAD",
+      "courseName": "Systems Administration",
+      "section": "S11",
+      "facultyId": "f9",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "10:00",
+      "end": "12:00",
+      "campus": "Manila",
+      "room": "MH304"
+    },
+    {
+      "id": "sec43",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISELEC1",
+      "courseName": "IS Elective 1",
+      "section": "S11",
+      "facultyId": "f9",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "15:00",
+      "end": "16:30",
+      "campus": "Manila",
+      "room": "MH304"
+    },
+    {
+      "id": "sec44",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSMODEL",
+      "courseName": "Statistical Modeling and Simulation",
+      "section": "S11",
+      "facultyId": "f7",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "MH305"
+    },
+    {
+      "id": "sec45",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "NSETRON",
+      "courseName": "Practical Electricity and Electronics",
+      "section": "S11",
+      "facultyId": "f3",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "UH201"
+    },
+    {
+      "id": "sec46",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "NSCOM03",
+      "courseName": "Data Communication",
+      "section": "S11",
+      "facultyId": "f7",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "MH305"
+    },
+    {
+      "id": "sec47",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSOPESY",
+      "courseName": "Introduction to Operating Systems",
+      "section": "S11",
+      "facultyId": "f2",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "GK302B"
+    },
+    {
+      "id": "sec48",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSSECDV",
+      "courseName": "Secure Web Development",
+      "section": "S11",
+      "facultyId": "f5",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "GK306"
+    },
+    {
+      "id": "sec49",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEELEC2",
+      "courseName": "CSE Elective 2",
+      "section": "S11",
+      "facultyId": "f8",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "GK305"
+    },
+    {
+      "id": "sec50",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEMCLRN",
+      "courseName": "CSE: Machine Learning",
+      "section": "S11",
+      "facultyId": "f1",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "15:00",
+      "end": "16:30",
+      "campus": "Manila",
+      "room": "GK302A"
+    },
+    {
+      "id": "sec51",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEPARCO",
+      "courseName": "Multiprocessing and Parallel Computing",
+      "section": "S11",
+      "facultyId": "f8",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "GK305"
+    },
+    {
+      "id": "sec52",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEMICRO",
+      "courseName": "Microprocessor Interfacing",
+      "section": "S11",
+      "facultyId": "f8",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "10:00",
+      "end": "12:00",
+      "campus": "Manila",
+      "room": "GK305"
+    },
+    {
+      "id": "sec53",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseName": "Information Management",
+      "section": "S14",
+      "facultyId": "f10",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "15:00",
+      "end": "16:30",
+      "campus": "Manila",
+      "room": "MH306"
+    },
+    {
+      "id": "sec54",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCDSALG",
+      "courseName": "Data Structures and Algorithms",
+      "section": "S12",
+      "facultyId": "f10",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "MH306"
+    },
+    {
+      "id": "sec55",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSNETWK",
+      "courseName": "Computer Networks",
+      "section": "S12",
+      "facultyId": "f7",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "15:00",
+      "end": "16:30",
+      "campus": "Manila",
+      "room": "MH305"
+    },
+    {
+      "id": "sec56",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSADPRG",
+      "courseName": "Advanced Programming and Theory of Programming Languages",
+      "section": "S12",
+      "facultyId": "f7",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "10:00",
+      "end": "12:00",
+      "campus": "Manila",
+      "room": "MH305"
+    },
+    {
+      "id": "sec57",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITNET02",
+      "courseName": "Basic Routing and Switching",
+      "section": "S12",
+      "facultyId": "f4",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:00",
+      "campus": "Manila",
+      "room": "MH302"
+    },
+    {
+      "id": "sec58",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITSECUR",
+      "courseName": "Introduction to Information Security",
+      "section": "S12",
+      "facultyId": "f6",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "12:30",
+      "end": "14:00",
+      "campus": "Manila",
+      "room": "MH201"
+    },
+    {
+      "id": "sec59",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSSWENG",
+      "courseName": "Software Engineering",
+      "section": "S12",
+      "facultyId": "f11",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "10:00",
+      "end": "12:00",
+      "campus": "Manila",
+      "room": "GK308"
+    },
+    {
+      "id": "sec60",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STADVDB",
+      "courseName": "Advanced Database Systems",
+      "section": "S12",
+      "facultyId": "f11",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "GK308"
+    },
+    {
+      "id": "sec61",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSADPRG",
+      "courseName": "Advanced Programming and Theory of Programming Languages",
+      "section": "S13",
+      "facultyId": "f11",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "GK308"
+    },
+    {
+      "id": "sec62",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITNET02",
+      "courseName": "Basic Routing and Switching",
+      "section": "S13",
+      "facultyId": "f12",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "MH308"
+    },
+    {
+      "id": "sec63",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITSECUR",
+      "courseName": "Introduction to Information Security",
+      "section": "S13",
+      "facultyId": "f12",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "MH308"
+    },
+    {
+      "id": "sec64",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseName": "Information Management",
+      "section": "S15",
+      "facultyId": "f12",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "10:00",
+      "end": "12:00",
+      "campus": "Manila",
+      "room": "MH308"
+    },
+    {
+      "id": "sec65",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSARCH2",
+      "courseName": "Introduction to Computer Organization and Architecture 2",
+      "section": "S12",
+      "facultyId": "f13",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "start": "08:00",
+      "end": "09:30",
+      "campus": "Manila",
+      "room": "UH205"
+    },
+    {
+      "id": "sec66",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEMICRO",
+      "courseName": "Microprocessor Interfacing",
+      "section": "S12",
+      "facultyId": "f13",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "11:00",
+      "end": "12:30",
+      "campus": "Manila",
+      "room": "UH205"
+    },
+    {
+      "id": "sec67",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSNETWK",
+      "courseName": "Computer Networks",
+      "section": "S13",
+      "facultyId": "f13",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "10:00",
+      "end": "12:00",
+      "campus": "Manila",
+      "room": "UH205"
+    },
+    {
+      "id": "sec68",
+      "term": "Term 1, AY 2026?2027",
+      "courseCode": "ISANDE2",
+      "courseName": "Systems Design and Development",
+      "section": "S12",
+      "facultyId": "f6",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "09:30",
+      "end": "11:00",
+      "campus": "Manila",
+      "room": "MH201"
+    },
+    {
+      "id": "sec69",
+      "term": "Term 1, AY 2026?2027",
+      "courseCode": "ISSYSAD",
+      "courseName": "Systems Administration",
+      "section": "S12",
+      "facultyId": "f12",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "08:00",
+      "end": "10:00",
+      "campus": "Manila",
+      "room": "MH308"
+    },
+    {
+      "id": "sec70",
+      "term": "Term 1, AY 2026?2027",
+      "courseCode": "ISELEC1",
+      "courseName": "IS Elective 1",
+      "section": "S12",
+      "facultyId": "f10",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "start": "15:00",
+      "end": "16:30",
+      "campus": "Manila",
+      "room": "MH306"
+    },
+    {
+      "id": "sec71",
+      "term": "Term 1, AY 2026?2027",
+      "courseCode": "CEMICRO",
+      "courseName": "Microprocessor Interfacing",
+      "section": "S13",
+      "facultyId": "f13",
+      "days": [
+        "Wednesday"
+      ],
+      "start": "08:00",
+      "end": "10:00",
+      "campus": "Manila",
+      "room": "UH205"
     }
   ],
   "initialSlots": [

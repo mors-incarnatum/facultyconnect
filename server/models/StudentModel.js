@@ -24,6 +24,13 @@ var StudentSchema = new mongoose.Schema({
     enrolledSectionIds: {
         type: [String],
         default: []
+    },
+    // Durable per-student marker for the one-time seeded enrollment migration.
+    // It is intentionally absent on legacy documents until the compare-and-set runs.
+    seedEnrollmentMigrationVersion: {
+        type: String,
+        default: undefined,
+        select: false
     }
 });
 

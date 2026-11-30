@@ -26,7 +26,9 @@ export function useFacultyAvailability({
         if (!id) {
             return null;
         }
-        const res = await getJson(`/faculty/consultations/${encodeURIComponent(id)}`);
+        const facultyId = user && user.role === 'faculty' ? user.id : '';
+        const suffix = facultyId ? `?facultyId=${encodeURIComponent(facultyId)}` : '';
+        const res = await getJson(`/faculty/consultations/${encodeURIComponent(id)}${suffix}`);
         if (!res.ok || !res.data || !res.data.ok || !res.data.appointment) {
             return null;
         }
@@ -43,7 +45,7 @@ export function useFacultyAvailability({
             return list.concat([nextAppointment]);
         });
         return nextAppointment;
-    }, [setAppointments]);
+    }, [setAppointments, user]);
 
     const refreshFacultyAvailability = useCallback(async function (targetFacultyId) {
         const fid = targetFacultyId || (user ? user.id : '');

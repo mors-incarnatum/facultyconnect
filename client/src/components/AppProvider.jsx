@@ -1,8 +1,11 @@
 import { AppContext } from '../hooks/useApp.js';
 import { useAppState } from '../hooks/useAppState.js';
+import { useLocation } from 'react-router-dom';
 
 function AppProvider({ children }) {
     const value = useAppState();
+    const location = useLocation();
+    const keepLoginVisible = location.pathname === '/login' && value.signInHydrationFailed;
 
     let content = children;
     if (value.loading) {
@@ -11,7 +14,7 @@ function AppProvider({ children }) {
                 <p className="muted">Loading FacultyConnect…</p>
             </main>
         );
-    } else if (value.loadError) {
+    } else if (value.loadError && !keepLoginVisible) {
         content = (
             <main className="main" role="alert">
                 <div className="card empty">

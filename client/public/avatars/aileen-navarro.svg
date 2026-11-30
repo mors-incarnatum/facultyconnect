@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-f9" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6e3459" />
+      <stop offset="100%" stop-color="#421c35" />
+    </linearGradient>
+    <linearGradient id="skin-f9" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f7d6ba" />
+      <stop offset="100%" stop-color="#e4b792" />
+    </linearGradient>
+    <linearGradient id="blazer-f9" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5c2849" />
+      <stop offset="100%" stop-color="#38152b" />
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="160" height="160" rx="32" fill="url(#bg-f9)" />
+  <!-- Sleek Bob Back Hair -->
+  <path d="M44 68 C44 36 60 28 80 28 C100 28 116 36 116 68 C116 88 110 100 102 104 L58 104 C50 100 44 88 44 68 Z" fill="#231c21" />
+  <!-- Neck & Inner Top -->
+  <path d="M70 94 L90 94 L94 116 L66 116 Z" fill="#e4b792" />
+  <path d="M64 108 L96 108 L104 136 L56 136 Z" fill="#faf3f6" />
+  <!-- Cardigan / Blazer -->
+  <path d="M28 160 C30 126 48 114 68 112 L76 136 L84 136 L92 112 C112 114 130 126 132 160 Z" fill="url(#blazer-f9)" />
+  <path d="M68 112 L80 142 L92 112 L84 112 L80 126 L76 112 Z" fill="#461d37" />
+  <!-- Face -->
+  <path d="M54 68 C54 44 65 38 80 38 C95 38 106 44 106 68 C106 90 95 106 80 106 C65 106 54 90 54 68 Z" fill="url(#skin-f9)" />
+  <!-- Hair front: angled side sweep -->
+  <path d="M51 64 C51 40 66 33 80 33 C94 33 109 40 109 64 C102 48 88 44 68 48 C58 50 54 56 51 64 Z" fill="#2d242a" />
+  <!-- Eyes -->
+  <circle cx="68" cy="69" r="3.2" fill="#261d21" />
+  <circle cx="92" cy="69" r="3.2" fill="#261d21" />
+  <circle cx="69" cy="68" r="1" fill="#ffffff" />
+  <circle cx="93" cy="68" r="1" fill="#ffffff" />
+  <!-- Eyebrows -->
+  <path d="M59 58 Q68 55 75 58" fill="none" stroke="#2d242a" stroke-width="2" stroke-linecap="round" />
+  <path d="M85 58 Q92 55 101 58" fill="none" stroke="#2d242a" stroke-width="2" stroke-linecap="round" />
+  <!-- Nose -->
+  <path d="M80 71 L78 79 L83 79" fill="none" stroke="#c89772" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Smile -->
+  <path d="M72 88 Q80 95 88 88" fill="none" stroke="#b04d60" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Pearl Earrings -->
+  <circle cx="53" cy="74" r="2.6" fill="#f7eef2" />
+  <circle cx="107" cy="74" r="2.6" fill="#f7eef2" />
+</svg>

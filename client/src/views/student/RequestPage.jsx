@@ -223,7 +223,7 @@ function RequestPage() {
                     {notTermFaculty && !closed && !taken && !submitError && (
                         <div className="form-error" role="alert">
                             You can only request consultations with faculty teaching your enrolled courses for this term.{' '}
-                            <Link to="/student/courses">Manage your enrolled courses</Link>.
+                            <Link to="/student/courses">Review your term schedule</Link>.
                         </div>
                     )}
                     {classConflict && !notTermFaculty && !closed && !taken && !submitError && (

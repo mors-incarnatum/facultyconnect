@@ -25,7 +25,7 @@ export default function FacultySearchPage({ view }) {
     const { availableSlotsFor, getSlot, selection, setSelection, user, studentEnrolledSections, findClassConflict } = useApp();
     const navigate = useNavigate();
     const location = useLocation();
-    const { q, dept, results, loading = false, error = '', params, setParams } = useFacultyResults();
+    const { q, dept, results, loading = false, stale = false, error = '', retrySearch, params, setParams } = useFacultyResults();
     const preview = useRef(null);
     const [filters, setFilters] = useState({ q: q, dept: dept });
     const [sameTime, setSameTime] = useState([]);
@@ -143,20 +143,28 @@ export default function FacultySearchPage({ view }) {
                             <h3>Loading faculty…</h3>
                             <p className="muted">Fetching matching faculty profiles and schedules.</p>
                         </div>
+                    ) : stale ? (
+                        <div className="empty" aria-live="polite"><h3>Updating faculty directory…</h3><p className="muted">Your previous results are being replaced. Choose a faculty member after the new search finishes.</p></div>
+                    ) : error ? (
+                        <div className="card empty">
+                            <h3>Faculty directory is unavailable</h3>
+                            <p className="muted">Review the message above, then retry or change your filters.</p>
+                            <button type="button" className="btn" onClick={retrySearch}>Try again</button>
+                        </div>
                     ) : results.length === 0 ? (
                         <div className="card empty">
                             <h3>
                                 {studentEnrolledSections.length === 0
-                                    ? 'No enrolled courses selected for this term'
+                                    ? 'No term enrollment on file'
                                     : 'No faculty match your search'}
                             </h3>
                             <p className="muted">
                                 {studentEnrolledSections.length === 0
-                                    ? 'Specify the courses and sections you are enrolled in this term to see the faculty members you can consult.'
-                                    : 'Only faculty handling your enrolled courses for this term are listed. Try a different keyword or update your enrolled courses.'}
+                                    ? 'Your fixed course sections will appear here when the university enrollment record is available.'
+                                    : 'Only faculty handling your enrolled courses for this term are listed. Try a different keyword or review your term schedule.'}
                             </p>
                             <div className="btn-row" style={{ justifyContent: 'center' }}>
-                                <Link className="btn primary" to="/student/courses">Manage enrolled courses</Link>
+                                <Link className="btn primary" to="/student/courses">View term schedule</Link>
                                 {studentEnrolledSections.length > 0 && (
                                     <button type="button" className="btn" onClick={handleClearSearch}>Clear search</button>
                                 )}
@@ -183,16 +191,18 @@ export default function FacultySearchPage({ view }) {
                     )}
                 </div>
 
-                <FacultyPreviewAside
-                    view={view}
-                    selFaculty={selFaculty}
-                    selSlot={selSlot}
-                    options={options}
-                    onward={onward}
-                    previewRef={preview}
-                    findClassConflict={findClassConflict}
-                    onPickSlot={pickSlot}
-                />
+                {!stale && !loading && !error && (
+                    <FacultyPreviewAside
+                        view={view}
+                        selFaculty={selFaculty}
+                        selSlot={selSlot}
+                        options={options}
+                        onward={onward}
+                        previewRef={preview}
+                        findClassConflict={findClassConflict}
+                        onPickSlot={pickSlot}
+                    />
+                )}
             </div>
         </>
     );

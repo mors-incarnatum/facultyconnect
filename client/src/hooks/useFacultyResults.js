@@ -17,6 +17,19 @@ export function useFacultyResults() {
     const [results, setResults] = useState(faculty);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [settledRequestKey, setSettledRequestKey] = useState('');
+    const [retryCount, setRetryCount] = useState(0);
+    const queryKey = JSON.stringify([q.trim(), dept, studentId, enrollmentKey]);
+    const [queryGeneration, setQueryGeneration] = useState(function () {
+        return { key: queryKey, value: 0 };
+    });
+    let generation = queryGeneration.value;
+    if (queryGeneration.key !== queryKey) {
+        generation += 1;
+        setQueryGeneration({ key: queryKey, value: generation });
+    }
+    const requestKey = JSON.stringify([queryKey, generation, retryCount]);
+    const stale = settledRequestKey !== requestKey;
     const prevRef = useRef({ initialized: false, dept: dept, enrollmentKey: enrollmentKey });
 
     useEffect(function () {
@@ -25,6 +38,7 @@ export function useFacultyResults() {
         const deptChanged = prevRef.current.dept !== dept;
         const enrollmentChanged = prevRef.current.enrollmentKey !== enrollmentKey;
         prevRef.current = { initialized: true, dept: dept, enrollmentKey: enrollmentKey };
+        setError('');
 
         const queryObj = {};
         if (q.trim()) {
@@ -41,9 +55,8 @@ export function useFacultyResults() {
 
         async function searchFaculty() {
             setLoading(true);
-            setError('');
             const res = await getJson(`/faculty${suffix}`, { signal: controller.signal });
-            if (res.aborted) {
+            if (res.aborted || controller.signal.aborted) {
                 return;
             }
             if (res.ok && Array.isArray(res.data)) {
@@ -52,6 +65,7 @@ export function useFacultyResults() {
                 setResults([]);
                 setError(res.error || 'Unable to load faculty directory.');
             }
+            setSettledRequestKey(requestKey);
             setLoading(false);
         }
 
@@ -67,14 +81,20 @@ export function useFacultyResults() {
             }
             controller.abort();
         };
-    }, [q, dept, studentId, enrollmentKey]);
+    }, [q, dept, studentId, enrollmentKey, requestKey]);
+
+    function retrySearch() {
+        setRetryCount(function (current) { return current + 1; });
+    }
 
     return {
         q: q,
         dept: dept,
         results: results,
         loading: loading,
+        stale: stale,
         error: error,
+        retrySearch: retrySearch,
         params: params,
         setParams: setParams,
     };

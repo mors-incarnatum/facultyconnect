@@ -23,7 +23,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
     }, [appointments]);
 
     const isAvailable = useCallback(function (slot) {
-        return isFutureSlot(slot, now) && isRequestOpen(slot, now) && !holderOf(slot.id);
+        return isFutureSlot(slot, now) && isRequestOpen(slot, now) && !slot.occupied && !holderOf(slot.id);
     }, [now, holderOf]);
 
     const availableSlotsFor = useCallback(function (facultyId) {
@@ -68,30 +68,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
             return true;
         }
         const effectiveStudentId = studentId || (user ? user.id : '');
-        const queryString = new URLSearchParams({ slotId: slotId, studentId: effectiveStudentId }).toString();
-        const checkRes = await getJson(`/getCheckSlot?${queryString}`);
-        if (!checkRes.ok || !checkRes.data) {
-            return {
-                ok: false,
-                reason: 'error',
-                error: checkRes.error || 'Unable to verify slot availability.',
-            };
-        }
-
-        if (!checkRes.data.available) {
-            const slot = checkRes.data.slot || getSlot(slotId);
-            if (!checkRes.data.slot || !isFutureSlot(slot, now) || !isRequestOpen(slot, now)) {
-                await refreshAvailability(slot);
-                return { ok: false, reason: 'closed' };
-            }
-            if (checkRes.data.holder) syncCheckedSlot(slot, checkRes.data.holder);
-            if (!await refreshAvailability(slot) && !checkRes.data.holder) {
-                return { ok: false, reason: 'error', error: 'Unable to refresh availability. Please try again.' };
-            }
-            return { ok: false, reason: 'conflict' };
-        }
-
-        const targetSlot = checkRes.data.slot || getSlot(slotId);
+        const targetSlot = getSlot(slotId);
         const hasLocalConflict = Boolean(effectiveStudentId) && appointments.some(function (a) {
             if (a.studentId !== effectiveStudentId || a.slotId === slotId || !ACTIVE.includes(a.status)) {
                 return false;
@@ -106,7 +83,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
                 && targetSlot.start < existingSlot.end
             );
         });
-        if (checkRes.data.studentConflict === true || hasLocalConflict) {
+        if (hasLocalConflict) {
             return {
                 ok: false,
                 reason: 'error',
@@ -126,7 +103,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
                 ? res.data.reason : 'error';
             if (reason === 'conflict' || reason === 'closed') {
                 const slot = getSlot(slotId);
-                if (res.data.holder) syncCheckedSlot(slot, res.data.holder);
+                if (res.data.holder && res.data.holder.studentId === effectiveStudentId) syncCheckedSlot(slot, res.data.holder);
                 const refreshed = await refreshAvailability(slot);
                 if (reason === 'conflict' && !refreshed && !res.data.holder) {
                     return { ok: false, reason: 'error', error: 'Unable to refresh availability. Please try again.' };

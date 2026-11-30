@@ -27,13 +27,35 @@ export function formatSectionDays(days) {
     return days.map(function (day) { return DAY_CODES[day] || day.slice(0, 3); }).join('');
 }
 
+export function getSectionMeetings(sec) {
+    if (!sec) {
+        return [];
+    }
+    if (Array.isArray(sec.meetings) && sec.meetings.length) {
+        return sec.meetings;
+    }
+    return (Array.isArray(sec.days) ? sec.days : []).map(function (day) {
+        return {
+            day: day,
+            start: sec.start,
+            end: sec.end,
+            mode: 'in-person',
+            campus: sec.campus,
+            room: sec.room,
+        };
+    });
+}
+
 export function formatSectionSchedule(sec) {
     if (!sec) {
         return '';
     }
-    const days = formatSectionDays(sec.days);
-    const range = sec.start && sec.end ? fmtRange(sec.start, sec.end) : '';
-    return [days, range].filter(Boolean).join(' · ');
+    return getSectionMeetings(sec).map(function (meeting) {
+        const day = DAY_CODES[meeting.day] || meeting.day;
+        const range = meeting.start && meeting.end ? fmtRange(meeting.start, meeting.end) : '';
+        const location = meeting.mode === 'online' ? 'Online' : [meeting.room, meeting.campus].filter(Boolean).join(' · ');
+        return [day, range, location].filter(Boolean).join(' · ');
+    }).join('; ');
 }
 
 export function getEnrolledSections(student, allSections, overrideTerm) {
@@ -71,11 +93,15 @@ export function findClassScheduleConflict(slot, enrolledSections) {
         return null;
     }
     for (const sec of enrolledSections) {
-        if (!Array.isArray(sec.days) || !sec.days.includes(dayName)) {
-            continue;
-        }
-        if (sec.start < slot.end && slot.start < sec.end) {
-            return sec;
+        const meetings = getSectionMeetings(sec);
+        for (const meeting of meetings) {
+            if (meeting.day === dayName && meeting.start < slot.end && slot.start < meeting.end) {
+                return Object.assign({}, sec, {
+                    start: meeting.start,
+                    end: meeting.end,
+                    conflictMeeting: meeting,
+                });
+            }
         }
     }
     return null;

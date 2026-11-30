@@ -75,9 +75,6 @@ app.get('/student/appointments', studentController.getStudentAppointments);
 /* execute function getStudentCourses() as defined in object studentController in ../controllers/studentController.js */
 app.get('/student/courses', studentController.getStudentCourses);
 
-/* execute function postSaveStudentCourses() as defined in object studentController in ../controllers/studentController.js */
-app.post('/student/courses', studentController.postSaveStudentCourses);
-
 /* execute function getCheckSlot() as defined in object studentController in ../controllers/studentController.js */
 app.get('/getCheckSlot', studentController.getCheckSlot);
 

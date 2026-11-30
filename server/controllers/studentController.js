@@ -12,7 +12,7 @@ const Slot = require('../models/SlotModel.js');
 
 const Appointment = require('../models/AppointmentModel.js');
 const constants = require('../models/constants.js');
-const { findAppointments } = require('../models/appointmentExpiry.js');
+const { findAppointments, declineExpiredAppointments } = require('../models/appointmentExpiry.js');
 
 const clock = require('../utils/clock.js');
 
@@ -48,11 +48,7 @@ async function findActiveSlotHolder(slotId, slot, now) {
 
     var holder = null;
     for (var i = 0; i < activeList.length; i++) {
-        if (presentation.shouldAutoDecline(activeList[i], slot, now)) {
-            await db.updateOne(Appointment, { id: activeList[i].id, status: 'pending' }, {
-                $set: { status: 'declined', autoDeclined: true }
-            });
-        } else if (holder == null) {
+        if (!presentation.shouldAutoDecline(activeList[i], slot, now) && holder == null) {
             holder = activeList[i];
         }
     }
@@ -87,12 +83,7 @@ async function findStudentOverlappingAppointment(studentId, targetSlot, now) {
     for (var j = 0; j < activeAppointments.length; j++) {
         var appt = activeAppointments[j];
         var s = slotById[appt.slotId] || null;
-        if (presentation.shouldAutoDecline(appt, s, now)) {
-            await db.updateOne(Appointment, { id: appt.id, status: 'pending' }, {
-                $set: { status: 'declined', autoDeclined: true }
-            });
-            continue;
-        }
+        if (presentation.shouldAutoDecline(appt, s, now)) continue;
         if (s != null && s.date === targetSlot.date && s.start < targetSlot.end && targetSlot.start < s.end) {
             if (conflict == null) {
                 conflict = appt;
@@ -254,12 +245,11 @@ const studentController = {
                 appointmentMap[myAppointments[j].id] = true;
                 mergedAppointments.push(myAppointments[j]);
             }
-            for (var k = 0; k < activeSlotAppointments.length; k++) {
-                if (!appointmentMap[activeSlotAppointments[k].id]) {
-                    appointmentMap[activeSlotAppointments[k].id] = true;
-                    mergedAppointments.push(activeSlotAppointments[k]);
-                }
-            }
+            var occupiedSlots = activeSlotAppointments.filter(function (appointment) {
+                return appointment.status === 'pending' || appointment.status === 'confirmed';
+            }).map(function (appointment) {
+                return { slotId: appointment.slotId, occupied: true };
+            });
 
             var facultyIdSet = {};
             for (var f1 = 0; f1 < allowedFacultyIds.length; f1++) {
@@ -287,6 +277,7 @@ const studentController = {
                 faculty: faculty,
                 slots: slots,
                 appointments: mergedAppointments,
+                occupiedSlots: occupiedSlots,
                 courseSections: courseSections
             });
         } catch (err) {
@@ -304,10 +295,9 @@ const studentController = {
     */
     getStudentAppointments: async function (req, res) {
         try {
-            var query = {};
-            if (req.query.studentId) {
-                query.studentId = req.query.studentId;
-            }
+            var studentId = typeof req.query.studentId === 'string' ? req.query.studentId.trim() : '';
+            if (!studentId) return res.status(400).send({ ok: false, error: 'Student ID is required.' });
+            var query = { studentId: studentId };
             var appointments = await findAppointments(query, req.query.status);
             return res.send(appointments);
         } catch (err) {
@@ -340,65 +330,6 @@ const studentController = {
             return res.status(500).send({
                 ok: false,
                 error: 'Unable to load enrolled courses.'
-            });
-        }
-    },
-
-    /*
-        executed when client submits `POST /api/student/courses`
-        saves the student's selected term and enrolled course section IDs to MongoDB
-    */
-    postSaveStudentCourses: async function (req, res) {
-        try {
-            var body = req.body || {};
-            var studentId = typeof body.studentId === 'string' ? body.studentId.trim() : '';
-            var term = typeof body.term === 'string' && body.term.trim() ? body.term.trim() : 'Term 1, AY 2026–2027';
-            var rawSectionIds = Array.isArray(body.sectionIds) ? body.sectionIds : [];
-
-            if (!studentId) {
-                return res.send({ ok: false, error: 'Sign in as a student to update enrolled courses.' });
-            }
-
-            var student = await db.findOne(Student, { id: studentId }, '-pw -__v');
-            if (student == null) {
-                return res.send({ ok: false, error: 'Student account not found.' });
-            }
-
-            // validate submitted section IDs against existing sections for the chosen term
-            var termSections = await db.findMany(CourseSection, { term: term }, '-__v');
-            var validIdSet = {};
-            for (var i = 0; i < termSections.length; i++) {
-                validIdSet[termSections[i].id] = true;
-            }
-            var uniqueSectionIds = [];
-            var seen = {};
-            for (var j = 0; j < rawSectionIds.length; j++) {
-                var secId = typeof rawSectionIds[j] === 'string' ? rawSectionIds[j].trim() : '';
-                if (secId && validIdSet[secId] && !seen[secId]) {
-                    seen[secId] = true;
-                    uniqueSectionIds.push(secId);
-                }
-            }
-
-            await db.updateOne(Student, { id: studentId }, {
-                $set: {
-                    enrolledTerm: term,
-                    enrolledSectionIds: uniqueSectionIds
-                }
-            });
-
-            var updatedStudent = await db.findOne(Student, { id: studentId }, '-pw -__v');
-            return res.send({
-                ok: true,
-                term: term,
-                enrolledSectionIds: uniqueSectionIds,
-                student: updatedStudent
-            });
-        } catch (err) {
-            console.error('Error saving student courses:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to save enrolled courses right now.'
             });
         }
     },
@@ -447,7 +378,7 @@ const studentController = {
             return res.send({
                 available: available,
                 slot: slot,
-                holder: holder,
+                holder: holder ? { slotId: holder.slotId, occupied: true } : null,
                 studentConflict: Boolean(conflictAppt),
                 isTermFaculty: isTermFaculty,
                 classConflict: classConflict
@@ -471,6 +402,9 @@ const studentController = {
     */
     postCreateAppointment: serializeSlotWrite(async function (req, res) {
         try {
+            // POST mutations reconcile expired indexed blockers before checking
+            // occupancy, while GET availability checks remain read-only.
+            await declineExpiredAppointments(new Date());
             var fields = parseAppointmentBody(req.body);
             if (!fields.studentId) {
                 return res.send({ ok: false, error: 'Sign in as a student to request a consultation.' });
@@ -523,7 +457,7 @@ const studentController = {
             // ensure no active appointment already holds the target slot
             var holder = await findActiveSlotHolder(fields.slotId, slot, now);
             if (holder != null) {
-                return res.send({ ok: false, reason: 'conflict', holder: holder });
+                return res.send({ ok: false, reason: 'conflict', holder: holder ? { slotId: holder.slotId, occupied: true } : null });
             }
 
             // prevent cross-faculty student double-booking during the same date and time window
@@ -578,23 +512,15 @@ const studentController = {
     */
     postUpdateTopic: function (req, res) {
         return updateManagedAppointment(req, res, {
-            unavailableError: 'Topics can only be changed before a pending or confirmed consultation starts.',
-            logMessage: 'Error updating consultation topic:',
-            serverError: 'Unable to update consultation topic.',
-            buildUpdate: function (body) {
-                var subject = typeof body.subject === 'string' ? body.subject.trim() : '';
-                var topic = typeof body.topic === 'string' ? body.topic.trim() : '';
-                if (!subject || !topic) {
-                    return { error: 'Subject and topic are required.' };
+                unavailableError: 'Topics can only be changed before a pending or confirmed consultation starts.',
+                logMessage: 'Error updating consultation topic:',
+                serverError: 'Unable to update consultation topic.',
+                buildUpdate: function (body) {
+                    var subject = typeof body.subject === 'string' ? body.subject.trim() : '';
+                    var topic = typeof body.topic === 'string' ? body.topic.trim() : '';
+                    if (!subject || !topic) return { error: 'Subject and topic are required.' };
+                    return { fields: { subject: subject, topic: topic, description: body.description != null ? String(body.description).trim() : '' } };
                 }
-                return {
-                    fields: {
-                        subject: subject,
-                        topic: topic,
-                        description: body.description != null ? String(body.description).trim() : ''
-                    }
-                };
-            }
         });
     },
 

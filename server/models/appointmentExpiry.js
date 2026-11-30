@@ -49,11 +49,8 @@ async function findAppointments(filter, status, knownSlots) {
     }
     const records = await db.findMany(Appointment, query, '-__v', { lean: true });
     const expired = await expiredSlotIds(records, new Date(), knownSlots);
-    if (expired.size) {
-        await db.updateMany(Appointment, { slotId: { $in: [...expired] }, status: 'pending' }, {
-            $set: { status: 'declined', autoDeclined: true }
-        });
-    }
+    // Do not persist during GET/read paths. The returned projection still
+    // reflects the derived expiry state for the current request.
     return records.map(function (appointment) {
         if (appointment.status === 'pending' && expired.has(appointment.slotId)) {
             return { ...appointment, status: 'declined', autoDeclined: true };

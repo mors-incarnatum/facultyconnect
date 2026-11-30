@@ -90,6 +90,12 @@ var ScheduleSchema = new mongoose.Schema({
         default: 4,
         min: 1,
         max: 16
+    },
+    // Durable intent for a publication interrupted between slot and schedule writes.
+    // This is cleared only after both sides have been reconciled successfully.
+    publication: {
+        type: mongoose.Schema.Types.Mixed,
+        default: null
     }
 });
 

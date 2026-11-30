@@ -91,13 +91,18 @@ const profileController = {
                 // load faculty member's slots and taught course sections in parallel
                 var related = await Promise.all([
                     db.findMany(Slot, { facultyId: req.params.id }, '-__v'),
-                    db.findMany(CourseSection, { facultyId: req.params.id }, 'facultyId courseCode courseTitle', { lean: true })
+                    db.findMany(CourseSection, { facultyId: req.params.id }, 'facultyId courseCode courseName', { lean: true })
                 ]);
                 var slots = related[0];
                 var sections = related[1];
                 var enrichedFaculty = enrollment.attachFacultyTeachingFields([result], sections)[0];
                 var slotIds = slots.map(function (slot) { return slot.id; });
                 var appointments = await findAppointments({ slotId: { $in: slotIds } }, null, slots);
+                var occupiedSlots = appointments.filter(function (appointment) {
+                    return appointment.status === 'pending' || appointment.status === 'confirmed';
+                }).map(function (appointment) {
+                    return { slotId: appointment.slotId, occupied: true };
+                });
                 var now = new Date();
                 // compute currently requestable slots that do not have an active holder
                 var availableSlots = slots.filter(function (slot) {
@@ -108,7 +113,7 @@ const profileController = {
                     faculty: enrichedFaculty,
                     slots: slots,
                     availableSlots: availableSlots,
-                    appointments: appointments
+                    occupiedSlots: occupiedSlots
                 });
             }
 

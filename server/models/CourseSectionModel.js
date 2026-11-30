@@ -4,6 +4,16 @@ var mongoose = require('mongoose');
 // import shared enums, regexes, and time range validator from ./constants.js
 var constants = require('./constants.js');
 
+// Store room and delivery mode per meeting because one section can use different locations by day.
+var CourseMeetingSchema = new mongoose.Schema({
+    day: { type: String, required: true, enum: constants.DAYS },
+    start: { type: String, required: true, match: constants.TIME_REGEX },
+    end: { type: String, required: true, match: constants.TIME_REGEX },
+    mode: { type: String, enum: ['in-person', 'online'], default: 'in-person' },
+    campus: { type: String, enum: constants.OPTIONAL_CAMPUSES, default: 'Manila' },
+    room: { type: String, default: '', trim: true }
+}, { _id: false });
+
 // defines the schema for collection `coursesections`
 var CourseSectionSchema = new mongoose.Schema({
     id: {
@@ -22,7 +32,7 @@ var CourseSectionSchema = new mongoose.Schema({
         uppercase: true,
         trim: true
     },
-    courseTitle: {
+    courseName: {
         type: String,
         required: true,
         trim: true
@@ -67,6 +77,18 @@ var CourseSectionSchema = new mongoose.Schema({
         type: String,
         default: '',
         trim: true
+    },
+    meetings: {
+        type: [CourseMeetingSchema],
+        default: undefined,
+        validate: {
+            validator: function (meetings) {
+                return !Array.isArray(meetings) || meetings.every(function (meeting) {
+                    return constants.isValidTimeRange(meeting.start, meeting.end);
+                });
+            },
+            message: 'Each course meeting must end after it starts.'
+        }
     }
 });
 

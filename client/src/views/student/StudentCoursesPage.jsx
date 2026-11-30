@@ -1,261 +1,100 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp.js';
 import PageHead from '../../components/PageHead.jsx';
-import Field from '../../components/Field.jsx';
 import Avatar from '../../components/Avatar.jsx';
-import { SEMESTER } from '../../utils/presentation.js';
 import { formatSectionSchedule } from '../../utils/enrollment.js';
 
 export default function StudentCoursesPage() {
-    const {
-        user,
-        courseSections,
-        getFaculty,
-        saveStudentCourses,
-        setFeedback,
-    } = useApp();
-
-    const availableTerms = useMemo(function () {
-        const terms = Array.from(new Set(courseSections.map(function (s) { return s.term; }).filter(Boolean)));
-        if (!terms.includes(SEMESTER)) {
-            terms.unshift(SEMESTER);
-        }
-        return terms;
-    }, [courseSections]);
-
-    const [term, setTerm] = useState(function () {
-        return (user && user.enrolledTerm) || SEMESTER;
-    });
-    const [selectedIds, setSelectedIds] = useState(function () {
-        return (user && Array.isArray(user.enrolledSectionIds)) ? user.enrolledSectionIds : [];
-    });
-    const [search, setSearch] = useState('');
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
-
-    useEffect(function () {
-        if (user) {
-            setTerm(user.enrolledTerm || SEMESTER);
-            setSelectedIds(Array.isArray(user.enrolledSectionIds) ? user.enrolledSectionIds : []);
-        }
-    }, [user]);
-
-    const termSections = useMemo(function () {
-        return courseSections
-            .filter(function (sec) { return sec.term === term; })
-            .sort(function (a, b) {
-                return (a.courseCode + a.section).localeCompare(b.courseCode + b.section);
-            });
-    }, [courseSections, term]);
-
-    const filteredSections = useMemo(function () {
-        const q = search.trim().toLowerCase();
-        if (!q) {
-            return termSections;
-        }
-        return termSections.filter(function (sec) {
-            const fac = getFaculty(sec.facultyId);
-            const haystack = [sec.courseCode, sec.courseTitle, sec.section, fac ? fac.name : '', sec.campus, sec.room]
-                .join(' ')
-                .toLowerCase();
-            return haystack.includes(q);
+    const { user, studentEnrolledSections, getFaculty } = useApp();
+    const sections = useMemo(function () {
+        return (studentEnrolledSections || []).slice().sort(function (a, b) {
+            return (a.courseCode + a.section).localeCompare(b.courseCode + b.section);
         });
-    }, [termSections, search, getFaculty]);
+    }, [studentEnrolledSections]);
 
-    const selectedSet = useMemo(function () {
-        return new Set(selectedIds);
-    }, [selectedIds]);
-
-    const selectedSections = useMemo(function () {
-        return termSections.filter(function (sec) { return selectedSet.has(sec.id); });
-    }, [termSections, selectedSet]);
-
-    const mappedFaculty = useMemo(function () {
+    const facultyRows = useMemo(function () {
         const seen = new Set();
-        const list = [];
-        for (const sec of selectedSections) {
-            if (!seen.has(sec.facultyId)) {
-                seen.add(sec.facultyId);
-                const fac = getFaculty(sec.facultyId);
-                if (fac) {
-                    list.push({
-                        faculty: fac,
-                        sections: selectedSections.filter(function (s) { return s.facultyId === fac.id; }),
-                    });
-                }
+        return sections.reduce(function (rows, section) {
+            if (seen.has(section.facultyId)) {
+                return rows;
             }
-        }
-        return list;
-    }, [selectedSections, getFaculty]);
-
-    const isDirty = useMemo(function () {
-        const savedTerm = (user && user.enrolledTerm) || SEMESTER;
-        const savedIds = (user && Array.isArray(user.enrolledSectionIds)) ? user.enrolledSectionIds : [];
-        if (term !== savedTerm) {
-            return true;
-        }
-        if (savedIds.length !== selectedIds.length) {
-            return true;
-        }
-        const savedSet = new Set(savedIds);
-        return selectedIds.some(function (id) { return !savedSet.has(id); });
-    }, [user, term, selectedIds]);
-
-    function handleToggleSection(sectionId) {
-        setSelectedIds(function (prev) {
-            return prev.includes(sectionId)
-                ? prev.filter(function (id) { return id !== sectionId; })
-                : prev.concat([sectionId]);
-        });
-        setError('');
-    }
-
-    async function handleSave(event) {
-        event.preventDefault();
-        if (saving) {
-            return;
-        }
-        setSaving(true);
-        setError('');
-        try {
-            const res = await saveStudentCourses(term, selectedIds);
-            if (!res.ok) {
-                setError(res.error || 'Unable to save enrolled courses.');
-                return;
+            seen.add(section.facultyId);
+            const faculty = getFaculty(section.facultyId);
+            if (faculty) {
+                rows.push({
+                    faculty: faculty,
+                    sections: sections.filter(function (item) { return item.facultyId === faculty.id; }),
+                });
             }
-            setFeedback(`Saved ${selectedSections.length} enrolled ${selectedSections.length === 1 ? 'course' : 'courses'} for ${term}.`);
-        } finally {
-            setSaving(false);
-        }
-    }
+            return rows;
+        }, []);
+    }, [sections, getFaculty]);
 
     return (
         <>
             <PageHead
                 title="My enrolled courses"
-                subtitle="Select the courses and sections you are enrolled in this term to map your faculty and check class schedule conflicts."
+                subtitle="Your course sections and class schedules are set by the university enrollment record for this term."
             />
-
-            <form onSubmit={handleSave}>
-                <div className="two-col" style={{ alignItems: 'start' }}>
-                    <section className="card">
-                        <h2>Course &amp; section catalog</h2>
-                        <p className="muted small" style={{ marginBottom: 16 }}>
-                            Only faculty members handling your enrolled courses for the selected term will appear in Find faculty and your consultation calendar.
-                        </p>
-                        <div className="field-row" style={{ marginBottom: 12 }}>
-                            <Field
-                                name="term"
-                                label="Academic term"
-                                as="select"
-                                value={term}
-                                onChange={function (event) {
-                                    setTerm(event.target.value);
-                                    setError('');
-                                }}
-                            >
-                                {availableTerms.map(function (t) {
-                                    return <option key={t} value={t}>{t}</option>;
-                                })}
-                            </Field>
-                            <Field
-                                name="courseSearch"
-                                label="Filter courses or faculty"
-                                value={search}
-                                onChange={function (event) { setSearch(event.target.value); }}
-                                placeholder="e.g. CCDSALG, S11, Santos"
-                            />
-                        </div>
-
-                        {error && <div className="form-error" role="alert" style={{ marginBottom: 16 }}>{error}</div>}
-
-                        {!filteredSections.length ? (
-                            <div className="empty">
-                                <h3>No matching course sections</h3>
-                                <p className="muted">Try another search keyword or academic term.</p>
-                            </div>
-                        ) : (
-                            <div className="course-section-list" role="group" aria-label="Available course sections">
-                                {filteredSections.map(function (sec) {
-                                    const checked = selectedSet.has(sec.id);
-                                    const fac = getFaculty(sec.facultyId);
-                                    return (
-                                        <label
-                                            key={sec.id}
-                                            className={`course-section-item ${checked ? 'selected' : ''}`.trim()}
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={checked}
-                                                onChange={function () { handleToggleSection(sec.id); }}
-                                            />
-                                            <div className="course-section-body">
-                                                <div className="course-section-head">
-                                                    <strong>{sec.courseCode} · {sec.section}</strong>
-                                                    <span className="profile-tag">{formatSectionSchedule(sec)}</span>
-                                                </div>
-                                                <div className="muted small">{sec.courseTitle}</div>
-                                                <div className="muted small">
-                                                    {fac ? fac.name : 'Faculty'}
-                                                    {sec.room || sec.campus ? ` · ${[sec.room, sec.campus].filter(Boolean).join(' · ')}` : ''}
-                                                </div>
-                                            </div>
-                                        </label>
-                                    );
-                                })}
-                            </div>
-                        )}
-
-                        <div className="btn-row" style={{ marginTop: 20 }}>
-                            <button type="submit" className="btn primary" disabled={saving || !isDirty}>
-                                {saving ? 'Saving...' : 'Save enrolled courses'}
-                            </button>
-                            <Link className="btn" to="/student/faculty">View my term faculty →</Link>
-                        </div>
-                    </section>
-
-                    <aside className="card">
-                        <h2>Mapped term faculty ({mappedFaculty.length})</h2>
-                        <p className="muted small" style={{ marginBottom: 16 }}>
-                            {term} · {selectedSections.length} {selectedSections.length === 1 ? 'section' : 'sections'} selected
-                        </p>
-
-                        {!mappedFaculty.length ? (
-                            <div className="empty">
-                                <h3>No courses selected</h3>
-                                <p className="muted">Select at least one course section to unlock your term faculty and conflict detection.</p>
-                            </div>
-                        ) : (
-                            <div className="mapped-faculty-list">
-                                {mappedFaculty.map(function ({ faculty, sections }) {
-                                    return (
-                                        <div className="mapped-faculty-card" key={faculty.id}>
-                                            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                                                <Avatar person={faculty} size="sm" />
-                                                <div style={{ minWidth: 0 }}>
-                                                    <strong>{faculty.name}</strong>
-                                                    <div className="muted small">{faculty.department}</div>
-                                                </div>
-                                            </div>
-                                            <ul className="mapped-section-pills">
-                                                {sections.map(function (sec) {
-                                                    return (
-                                                        <li key={sec.id}>
-                                                            <strong>{sec.courseCode} ({sec.section})</strong>
-                                                            <span> · {formatSectionSchedule(sec)}</span>
-                                                        </li>
-                                                    );
-                                                })}
-                                            </ul>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </aside>
+            <section className="card">
+                <div className="section-heading-row">
+                    <div>
+                        <h2>{user?.enrolledTerm || 'Current term'}</h2>
+                        <p className="muted small">{user?.program || 'Student'}{user?.yearLevel ? ` · ${user.yearLevel}` : ''}</p>
+                    </div>
+                    <span className="profile-tag">{sections.length} enrolled {sections.length === 1 ? 'course' : 'courses'}</span>
                 </div>
-            </form>
+                {sections.length ? (
+                    <div className="table-scroll">
+                        <table className="table enrolled-schedule-table">
+                            <thead><tr><th>Course</th><th>Section</th><th>Meeting days, times, and locations</th><th>Faculty</th></tr></thead>
+                            <tbody>
+                                {sections.map(function (section) {
+                                    const faculty = getFaculty(section.facultyId);
+                                    return (
+                                        <tr key={section.id}>
+                                            <td><strong>{section.courseCode}</strong><div className="muted small">{section.courseName}</div></td>
+                                            <td>{section.section}</td>
+                                            <td>{formatSectionSchedule(section)}</td>
+                                            <td>{faculty?.name || 'Faculty assignment pending'}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                ) : (
+                    <div className="empty">
+                        <h3>No term schedule is available yet</h3>
+                        <p className="muted">Your university enrollment record is not available yet. Enrollment is managed by the university; contact the school’s roster administrator to have the current term roster provisioned.</p>
+                    </div>
+                )}
+            </section>
+
+            <section className="card" style={{ marginTop: 20 }}>
+                <h2>Faculty for your enrolled courses</h2>
+                {!facultyRows.length ? <p className="muted">Faculty mappings will appear when the term enrollment record is available. Contact the school’s roster administrator if the institutional roster needs updating; this page cannot edit enrollment.</p> : (
+                    <div className="mapped-faculty-list">
+                        {facultyRows.map(function (row) {
+                            return (
+                                <div className="mapped-faculty-card" key={row.faculty.id}>
+                                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                                        <Avatar person={row.faculty} size="sm" />
+                                        <div><strong>{row.faculty.name}</strong><div className="muted small">{row.faculty.department}</div></div>
+                                    </div>
+                                    <ul className="mapped-section-pills">
+                                        {row.sections.map(function (section) { return <li key={section.id}><strong>{section.courseCode} ({section.section})</strong></li>; })}
+                                    </ul>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+                <div className="btn-row" style={{ marginTop: 16 }}>
+                    <Link className="btn primary" to="/student/faculty">Find my faculty →</Link>
+                </div>
+            </section>
         </>
     );
 }

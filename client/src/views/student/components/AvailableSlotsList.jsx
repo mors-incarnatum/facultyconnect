@@ -9,7 +9,7 @@ export default function AvailableSlotsList({ slots, requestState, findClassConfl
             {!canConsult && (
                 <div className="notice" role="status" style={{ marginBottom: 12 }}>
                     You can only consult faculty handling your enrolled courses for this term.{' '}
-                    <Link to="/student/courses">Update your enrolled courses</Link> if you are enrolled in one of their classes.
+                    <Link to="/student/courses">Review your term schedule</Link> if you are enrolled in one of their classes.
                 </div>
             )}
             {slots.length === 0 && <p className="muted">No open consultation times right now.</p>}

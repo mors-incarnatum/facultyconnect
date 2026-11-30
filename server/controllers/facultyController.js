@@ -24,6 +24,36 @@ const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 // maximum retry attempts when a generated slot ID collides concurrently
 const MAX_ID_RETRIES = 3;
 
+// rejects overlapping schedule publications before the shared write queue can
+// serialize them into two separate successful publications
+const schedulePublicationInFlight = new Set();
+
+/*
+    prevents a second structurally valid publication for the same faculty from
+    waiting in the write queue and publishing after the first clears its marker
+*/
+function rejectOverlappingSchedulePublication(handler) {
+    return function (req, res, next) {
+        var body = req.body || {};
+        var facultyId = typeof body.facultyId === 'string' ? body.facultyId.trim() : '';
+        var schedule = body.schedule;
+
+        // Preserve the controller's existing validation response for malformed bodies.
+        if (!facultyId || !schedule || typeof schedule !== 'object' || !Array.isArray(schedule.weekly)) {
+            return handler(req, res, next);
+        }
+
+        if (schedulePublicationInFlight.has(facultyId)) {
+            return res.status(409).send({ ok: false, error: 'A schedule publication is already in progress.' });
+        }
+
+        schedulePublicationInFlight.add(facultyId);
+        return Promise.resolve(handler(req, res, next)).finally(function () {
+            schedulePublicationInFlight.delete(facultyId);
+        });
+    };
+}
+
 /*
     checks whether a MongoDB error is a single-field duplicate-key error (code 11000)
 */
@@ -343,12 +373,76 @@ function toFacultySlotRecords(slots, facultyId) {
 /*
     upserts the `Schedule` document for `facultyId`
 */
-async function persistScheduleDocument(facultyId, scheduleDoc) {
-    var existingSchedule = await db.findOne(Schedule, { facultyId: facultyId });
-    if (existingSchedule != null) {
-        await db.updateOne(Schedule, { facultyId: facultyId }, { $set: scheduleDoc });
+async function persistScheduleDocument(facultyId, scheduleDoc, version) {
+    var cleanSchedule = Object.assign({}, scheduleDoc);
+    delete cleanSchedule.publication;
+    var write = await db.updateOne(Schedule, { facultyId: facultyId, 'publication.version': version }, {
+        $set: cleanSchedule,
+        $unset: { publication: 1 }
+    });
+    if (write.matchedCount !== 1) {
+        throw new Error('Schedule publication marker changed before commit.');
+    }
+}
+
+/*
+    Writes a recoverable publication intent before any generated slot is changed.
+    The desired slot set is deliberately stored with the marker so restart recovery
+    never has to guess ownership from dates or source alone.
+*/
+async function claimPublication(facultyId, scheduleDoc, desiredSlots, version, initialSlots) {
+    var marker = {
+        status: 'pending',
+        version: version,
+        schedule: scheduleDoc,
+        desiredSlots: desiredSlots,
+        initialSlots: (initialSlots || []).map(function (s) { return s.toObject ? s.toObject() : s; }),
+        createdAt: new Date()
+    };
+    var existing = await db.findOne(Schedule, { facultyId: facultyId });
+    if (existing) {
+        var claim = await db.updateOne(Schedule, {
+            facultyId: facultyId,
+            $or: [{ publication: null }, { publication: { $exists: false } }, { 'publication.status': { $ne: 'pending' } }]
+        }, { $set: { publication: marker } });
+        if (!claim.matchedCount) {
+            throw new Error('A schedule publication is already in progress.');
+        }
     } else {
-        await db.insertOne(Schedule, scheduleDoc);
+        await db.insertOne(Schedule, { facultyId: facultyId, weekly: [], publication: marker });
+        return { marker: marker, inserted: true };
+    }
+    return { marker: marker, inserted: false };
+}
+
+/* Replays pending publication intents during startup; safe to call repeatedly. */
+async function reconcilePendingPublications(facultyId) {
+    var pendingQuery = { 'publication.status': 'pending' };
+    if (facultyId) pendingQuery.facultyId = facultyId;
+    var pending = await db.findMany(Schedule, pendingQuery);
+    for (var i = 0; i < pending.length; i++) {
+        var entry = pending[i];
+        var marker = entry.publication;
+        try {
+            var slots = await db.findMany(Slot, { facultyId: entry.facultyId });
+            // Replay may only reconcile weekly slots represented by the intent.
+            // Preserve one-off slots created after the interruption.
+            var desiredIds = {};
+            (marker.desiredSlots || []).forEach(function (s) { desiredIds[s.id] = true; });
+            var preimages = {};
+            (marker.initialSlots || []).forEach(function (s) { preimages[s.id] = s; });
+            slots = slots.filter(function (s) {
+                var p = preimages[s.id];
+                return desiredIds[s.id] || (p && ['facultyId', 'date', 'start', 'end', 'mode', 'location', 'campus', 'source'].every(function (k) { return (p[k] || '') === (s[k] || ''); }));
+            });
+            var ids = slots.map(function (s) { return s.id; });
+            var appointments = ids.length ? await db.findMany(Appointment, { slotId: { $in: ids } }) : [];
+            var undo = [];
+            await syncFacultySlots(entry.facultyId, slots, marker.desiredSlots || [], appointments, undo);
+            await persistScheduleDocument(entry.facultyId, Object.assign({}, marker.schedule, { publication: null }), marker.version);
+        } catch (err) {
+            throw new Error('Pending schedule publication recovery failed for ' + entry.facultyId + ': ' + err.message);
+        }
     }
 }
 
@@ -458,7 +552,16 @@ const facultyController = {
     */
     getConsultationDetails: async function (req, res) {
         try {
-            var [result] = await findAppointments({ id: req.params.id });
+            var facultyId = typeof req.query.facultyId === 'string' ? req.query.facultyId.trim() : '';
+            if (!facultyId) {
+                return res.status(400).send({ ok: false, error: 'Faculty ID is required.' });
+            }
+            var appointment = await db.findOne(Appointment, { id: req.params.id });
+            var ownedSlot = appointment ? await db.findOne(Slot, { id: appointment.slotId, facultyId: facultyId }) : null;
+            var effective = appointment && ownedSlot
+                ? await findAppointments({ id: req.params.id, slotId: ownedSlot.id }, null, [ownedSlot])
+                : [];
+            var result = effective.length ? effective[0] : null;
             if (result != null) {
                 return res.send({ ok: true, appointment: result });
             }
@@ -670,7 +773,7 @@ const facultyController = {
         executed when client submits `POST /api/faculty/schedule`
         validates faculty identity, publishes weekly consultation slots, and persists the `Schedule` document
     */
-    postSaveSchedule: serializeSlotWrite(async function (req, res) {
+    postSaveSchedule: rejectOverlappingSchedulePublication(serializeSlotWrite(async function (req, res) {
         try {
             var body = req.body || {};
             var facultyId = typeof body.facultyId === 'string' ? body.facultyId.trim() : '';
@@ -685,6 +788,10 @@ const facultyController = {
             if (faculty == null) {
                 return res.send({ ok: false, error: 'Sign in as faculty.' });
             }
+
+            // Resolve this faculty's durable interrupted publication before taking
+            // a new snapshot, while retaining the route's existing write lock.
+            await reconcilePendingPublications(facultyId);
 
             var rawLocation = typeof schedule.location === 'string' ? schedule.location : '';
             var rawExceptions = Array.isArray(schedule.exceptions) ? schedule.exceptions : [];
@@ -736,37 +843,39 @@ const facultyController = {
 
             // Validate the document before making any slot writes.
             await new Schedule(scheduleDoc).validate();
-            var previousSchedule = await db.findOne(Schedule, { facultyId: facultyId });
             var undo = [];
-            var scheduleWriteAttempted = false;
+            var commitAttempted = false;
+            var publicationVersion = null;
+            var claimed = false;
+            var claim = null;
             var updatedSlots;
             try {
                 var desiredFacultySlots = toFacultySlotRecords(result.slots, facultyId);
+                publicationVersion = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+                claim = await claimPublication(facultyId, scheduleDoc, desiredFacultySlots, publicationVersion, existingFacultySlots);
+                claimed = true;
                 await syncFacultySlots(facultyId, existingFacultySlots, desiredFacultySlots, facultyAppointments, undo);
-                scheduleWriteAttempted = true;
-                await persistScheduleDocument(facultyId, scheduleDoc);
                 updatedSlots = await db.findMany(Slot, { facultyId: facultyId }, '-__v');
+                commitAttempted = true;
+                await persistScheduleDocument(facultyId, Object.assign({}, scheduleDoc, { publication: null }), publicationVersion);
             } catch (writeError) {
                 var rollbackErrors = [];
-                if (scheduleWriteAttempted) {
-                    try {
-                        if (previousSchedule) {
-                            var previousFields = previousSchedule.toObject();
-                            delete previousFields._id;
-                            delete previousFields.__v;
-                            await db.updateOne(Schedule, { facultyId: facultyId }, { $set: previousFields });
-                        } else {
-                            await db.deleteOne(Schedule, { facultyId: facultyId });
-                        }
-                    } catch (rollbackError) {
-                        rollbackErrors.push(rollbackError);
-                        console.error('Schedule document rollback failed:', rollbackError);
-                    }
+                if (commitAttempted) {
+                    return res.status(500).send({ ok: false, error: 'Schedule publication outcome is pending recovery. Reload and retry.' });
                 }
                 rollbackErrors = rollbackErrors.concat(await rollbackScheduleSlots(undo));
                 if (rollbackErrors.length) {
                     console.error('Schedule publication failed and rollback was incomplete:', writeError);
                     return res.status(500).send({ ok: false, error: 'Unable to publish weekly schedule; recovery was incomplete. Reload and check availability.' });
+                }
+                // The durable marker is no longer needed only after every rollback
+                // write has succeeded; otherwise startup reconciliation must retry it.
+                if (publicationVersion && claimed) {
+                    if (claim.inserted) {
+                        await db.deleteOne(Schedule, { facultyId: facultyId, 'publication.version': publicationVersion });
+                    } else {
+                        await db.updateOne(Schedule, { facultyId: facultyId, 'publication.version': publicationVersion }, { $unset: { publication: 1 } });
+                    }
                 }
                 throw writeError;
             }
@@ -788,7 +897,7 @@ const facultyController = {
                 error: 'Unable to publish weekly schedule.'
             });
         }
-    })
+    }))
 
 };
 
@@ -797,3 +906,5 @@ const facultyController = {
     when another script exports from this file
 */
 module.exports = facultyController;
+
+module.exports.reconcilePendingPublications = reconcilePendingPublications;

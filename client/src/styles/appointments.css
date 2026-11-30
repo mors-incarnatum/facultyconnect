@@ -271,6 +271,29 @@
 }
 
 /* Student enrolled courses & section catalog */
+.enrolled-schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.enrolled-schedule-table th,
+.enrolled-schedule-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.enrolled-schedule-table th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.section-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
 .course-section-list {
   display: flex;
   flex-direction: column;

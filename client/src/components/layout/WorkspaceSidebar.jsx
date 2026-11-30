@@ -11,7 +11,7 @@ const NAV = {
     ],
     student: [
         { to: '/student', label: 'Overview', end: true },
-        { to: '/student/courses', label: 'My courses' },
+        { to: '/student/courses', label: 'My schedule' },
         { to: '/student/faculty', label: 'Find faculty', also: ['/student/request', '/student/booking-conflict'] },
         { to: '/student/appointments', label: 'My appointments' },
     ],

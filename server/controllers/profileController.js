@@ -13,10 +13,24 @@ const constants = require('../models/constants.js');
 const { findAppointments } = require('../models/appointmentExpiry.js');
 const presentation = require('../utils/presentation.js');
 const enrollment = require('../utils/enrollment.js');
+const httpErrors = require('../utils/httpErrors.js');
+const validation = require('../utils/requestValidation.js');
 
 // summary vs. detail projections for faculty listings and full profile views
-const FACULTY_SUMMARY_PROJECTION = constants.USER_SUMMARY_PROJECTION;
+const FACULTY_SUMMARY_PROJECTION = constants.PUBLIC_FACULTY_PROJECTION;
 const FACULTY_DETAIL_PROJECTION = constants.FACULTY_DETAIL_PROJECTION;
+
+function publicSlot(slot) {
+    return {
+        id: slot.id,
+        date: slot.date,
+        start: slot.start,
+        end: slot.end,
+        mode: slot.mode,
+        location: slot.location,
+        campus: slot.campus || ''
+    };
+}
 
 /*
     defines an object which contains functions executed as callback
@@ -26,15 +40,16 @@ const profileController = {
 
     /*
         executed when client requests `GET /api/faculty`
-        searches faculty members by optional `req.query.q`, `req.query.dept`, and `req.query.studentId`
-        when `studentId` is supplied, restricts results to faculty handling the student's enrolled term sections
+        searches by optional text and department filters, with enrollment personalization from the current student session
     */
-    getFacultySearch: async function (req, res) {
+    getFacultySearch: validation.withValidation([
+        validation.validateQuery(['q', 'dept'], [], { q: 100, dept: 120 })
+    ], async function (req, res) {
         try {
             // extract optional search keyword, department filter, and studentId from req.query
             var q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
             var dept = typeof req.query.dept === 'string' ? req.query.dept.trim() : '';
-            var studentId = typeof req.query.studentId === 'string' ? req.query.studentId.trim() : '';
+            var studentId = req.actor && req.actor.role === 'student' ? req.actor.id : '';
             var query = dept ? { department: dept } : {};
 
             var allSections = await db.findMany(CourseSection, {}, '-__v', { lean: true });
@@ -71,16 +86,18 @@ const profileController = {
 
             return res.send(results);
         } catch (err) {
-            console.error('Error searching faculty records:', err);
-            return res.status(500).send([]);
+            return httpErrors.respondError(res, err, 'Unable to search faculty records.');
         }
-    },
+    }),
 
     /*
         executed when client requests `GET /api/faculty/:id`
         retrieves a single faculty member's full profile, slots, open availability, and appointments
     */
-    getFacultyProfile: async function (req, res) {
+    getFacultyProfile: validation.withValidation([
+        validation.validateIdParam,
+        validation.validateQuery([], [], {})
+    ], async function (req, res) {
         try {
             // query faculty member by URL parameter id with full detail projection
             var query = { id: req.params.id };
@@ -111,8 +128,8 @@ const profileController = {
                 return res.send({
                     ok: true,
                     faculty: enrichedFaculty,
-                    slots: slots,
-                    availableSlots: availableSlots,
+                    slots: slots.map(publicSlot),
+                    availableSlots: availableSlots.map(publicSlot),
                     occupiedSlots: occupiedSlots
                 });
             }
@@ -123,13 +140,9 @@ const profileController = {
                 error: 'Faculty member not found.'
             });
         } catch (err) {
-            console.error('Error retrieving faculty profile:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to load faculty profile.'
-            });
+            return httpErrors.respondError(res, err, 'Unable to load faculty profile.');
         }
-    }
+    })
 
 };
 

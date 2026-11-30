@@ -24,7 +24,7 @@ export default function HomePage() {
         return function () {
             controller.abort();
         };
-    }, []);
+    }, [user]);
 
     return (
         <div>
@@ -107,7 +107,10 @@ export default function HomePage() {
                 </div>
             </header>
 
-            <footer className="footer">FacultyConnect · CBAPDEV Group 2</footer>
+            <footer className="footer">
+                <span>FacultyConnect · CBAPDEV Group 2</span>
+                <Link to="/about">About &amp; dependencies</Link>
+            </footer>
         </div>
     );
 }

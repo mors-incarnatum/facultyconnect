@@ -5,6 +5,7 @@ import PageHead from '../../components/PageHead.jsx';
 import { getJson } from '../../utils/api.js';
 import FacultyProfileDetails from './components/FacultyProfileDetails.jsx';
 import AvailableSlotsList from './components/AvailableSlotsList.jsx';
+import { isSafeRecordId } from '../../utils/validation.js';
 
 function resolveBackTarget(state, currentPath) {
     if (state && typeof state.searchReturnTo === 'string' && state.searchReturnTo !== currentPath) {
@@ -23,6 +24,7 @@ export default function FacultyProfilePage() {
     const [profileData, setProfileData] = useState(null);
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [profileError, setProfileError] = useState('');
+    const [retryCount, setRetryCount] = useState(0);
 
     useEffect(function () {
         const controller = new AbortController();
@@ -30,6 +32,11 @@ export default function FacultyProfilePage() {
         async function loadFacultyProfile() {
             setLoadingProfile(true);
             setProfileError('');
+            if (!isSafeRecordId(id)) {
+                setProfileError('This faculty profile link is invalid.');
+                setLoadingProfile(false);
+                return;
+            }
             const res = await getJson(`/faculty/${encodeURIComponent(id)}`, {
                 signal: controller.signal,
             });
@@ -46,7 +53,7 @@ export default function FacultyProfilePage() {
         return function () {
             controller.abort();
         };
-    }, [id, syncFacultyAvailability]);
+    }, [id, retryCount, syncFacultyAvailability]);
 
     const currentProfile = profileData && profileData.faculty && profileData.faculty.id === id ? profileData : null;
     const f = currentProfile && currentProfile.faculty;
@@ -55,6 +62,7 @@ export default function FacultyProfilePage() {
             <>
                 <PageHead title="Faculty profile" />
                 <div className="card empty" role="alert">{profileError}</div>
+                <button className="btn primary" type="button" onClick={function () { setRetryCount(function (count) { return count + 1; }); }}>Retry</button>
                 <Link className="btn" to="/student/faculty">Back to faculty</Link>
             </>
         );

@@ -30,6 +30,7 @@ export default function FacultySearchControls({
     resultCount,
     loading,
     error,
+    onRetry,
     showToolbar,
     onChange,
     onSubmit,
@@ -49,6 +50,7 @@ export default function FacultySearchControls({
                         value={filters.q}
                         onChange={onChange}
                         placeholder="Search by name, department, or subject"
+                        maxLength={100}
                     />
                     <Field name="dept" label="Department" as="select" value={filters.dept} onChange={onChange}>
                         <option value="">All departments</option>
@@ -60,7 +62,12 @@ export default function FacultySearchControls({
                 </form>
             </details>
 
-            {error && <div className="form-error" role="alert">{error}</div>}
+            {error && (
+                <div className="form-error" role="alert">
+                    {error}
+                    {onRetry && <button className="btn" type="button" onClick={onRetry} style={{ marginLeft: 8 }}>Retry search</button>}
+                </div>
+            )}
 
             {showToolbar && (
                 <div className="toolbar">

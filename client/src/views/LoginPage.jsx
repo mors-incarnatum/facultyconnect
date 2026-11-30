@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../hooks/useApp.js';
 import Field from '../components/Field.jsx';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
+import FormErrorSummary from '../components/FormErrorSummary.jsx';
+import { validateEmail, utf8ByteLength, normalizeFieldErrors } from '../utils/validation.js';
 
 function isAllowedReturnPath(path, role) {
     if (typeof path !== 'string' || !path.startsWith(`/${role}`)) {
@@ -20,6 +22,7 @@ function LoginPage() {
         password: '',
     });
     const [error, setError] = useState('');
+    const [errors, setErrors] = useState({});
     const [submitting, setSubmitting] = useState(false);
     const [retryingHydration, setRetryingHydration] = useState(false);
 
@@ -33,6 +36,11 @@ function LoginPage() {
         setForm(function (prev) {
             return Object.assign({}, prev, { [name]: value });
         });
+        setErrors(function (prev) {
+            const next = Object.assign({}, prev);
+            delete next[name];
+            return next;
+        });
         setError('');
     }
 
@@ -41,15 +49,25 @@ function LoginPage() {
         if (submitting) {
             return;
         }
-        const email = form.email.trim();
-        if (!email || !form.password) {
-            setError('Enter your email address and password.');
+        const email = form.email.trim().toLowerCase();
+        const nextErrors = {};
+        if (!email) nextErrors.email = 'Enter your email address.';
+        else if (!validateEmail(email)) nextErrors.email = 'Enter a valid email address.';
+        if (!form.password) nextErrors.password = 'Enter your password.';
+        else if (utf8ByteLength(form.password) > 72) nextErrors.password = 'Password must be no more than 72 UTF-8 bytes.';
+        if (Object.keys(nextErrors).length) {
+            setErrors(nextErrors);
+            setError('');
             return;
         }
         setSubmitting(true);
         try {
             const res = await signIn(email, form.password);
             if (!res.ok) {
+                if (res.fieldErrors && Object.keys(res.fieldErrors).length) {
+                    setErrors(normalizeFieldErrors(res.fieldErrors));
+                    return;
+                }
                 setError(res.error);
                 return;
             }
@@ -83,6 +101,7 @@ function LoginPage() {
             <form className="auth-card" onSubmit={handleSubmit} noValidate>
                 <h1>Welcome back</h1>
                 <p className="muted">Sign in with your account email and password.</p>
+                <FormErrorSummary errors={errors} />
                 {error && <div className="form-error" role="alert">{error}</div>}
                 {user && (error || loadError) && (
                     <div className="form-error" role="alert">
@@ -92,8 +111,8 @@ function LoginPage() {
                         </button>
                     </div>
                 )}
-                <Field name="email" label="Email address" type="email" value={form.email} onChange={handleChange} autoComplete="username" spellCheck={false} />
-                <Field name="password" label="Password" type="password" value={form.password} onChange={handleChange} autoComplete="current-password" />
+                <Field name="email" label="Email address" type="email" value={form.email} onChange={handleChange} autoComplete="username" spellCheck={false} error={errors.email} maxLength={254} required />
+                <Field name="password" label="Password" type="password" value={form.password} onChange={handleChange} autoComplete="current-password" error={errors.password} required />
                 <button className="btn primary block" type="submit" disabled={submitting}>
                     {submitting ? 'Signing in…' : 'Sign in'}
                 </button>

@@ -16,6 +16,13 @@ const database = {
     },
 
     /*
+        ensures a model's declared indexes exist before it is used
+    */
+    ensureIndexes: async function (model) {
+        return await model.createIndexes();
+    },
+
+    /*
         inserts a single `doc` to the database based on the model `model`
     */
     insertOne: async function (model, doc) {
@@ -47,6 +54,77 @@ const database = {
     */
     findMany: async function (model, query, projection, options) {
         return await model.find(query, projection, options);
+    },
+
+    /*
+        atomically consumes a shared fixed-window counter without exceeding its limit
+    */
+    consumeFixedWindow: async function (model, keyHash, windowMs, maxCount, now) {
+        const startedAt = now || new Date();
+        const cutoff = new Date(startedAt.getTime() - windowMs);
+        const expiresAt = new Date(startedAt.getTime() + windowMs * 2);
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const activeDoc = await model.findOneAndUpdate(
+                {
+                    keyHash: keyHash,
+                    windowStartedAt: { $gt: cutoff },
+                    count: { $lt: maxCount }
+                },
+                { $inc: { count: 1 } },
+                { new: true, runValidators: true }
+            );
+            if (activeDoc) {
+                return {
+                    count: activeDoc.count,
+                    windowStartedAt: activeDoc.windowStartedAt,
+                    consumed: true
+                };
+            }
+
+            const cappedDoc = await model.findOne(
+                { keyHash: keyHash, windowStartedAt: { $gt: cutoff } },
+                'count windowStartedAt'
+            );
+            if (cappedDoc) {
+                return {
+                    count: cappedDoc.count,
+                    windowStartedAt: cappedDoc.windowStartedAt,
+                    consumed: false
+                };
+            }
+
+            const resetDoc = await model.findOneAndUpdate(
+                { keyHash: keyHash, windowStartedAt: { $lte: cutoff } },
+                { $set: { windowStartedAt: startedAt, count: 1, expiresAt: expiresAt } },
+                { new: true, runValidators: true }
+            );
+            if (resetDoc) {
+                return {
+                    count: resetDoc.count,
+                    windowStartedAt: resetDoc.windowStartedAt,
+                    consumed: true
+                };
+            }
+
+            try {
+                const insertedDoc = await model.create({
+                    keyHash: keyHash,
+                    windowStartedAt: startedAt,
+                    count: 1,
+                    expiresAt: expiresAt
+                });
+                return {
+                    count: insertedDoc.count,
+                    windowStartedAt: insertedDoc.windowStartedAt,
+                    consumed: true
+                };
+            } catch (err) {
+                if (!err || err.code !== 11000 || attempt === 2) throw err;
+            }
+        }
+
+        throw new Error('Unable to consume the shared fixed-window counter.');
     },
 
     /*

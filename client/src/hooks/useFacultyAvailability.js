@@ -1,7 +1,30 @@
 import { useCallback, useMemo } from 'react';
 import { getJson, postJson } from '../utils/api.js';
-import { defaultWeeklyHours } from '../utils/presentation.js';
+import { defaultWeeklyHours, intervalsOf } from '../utils/presentation.js';
 import { useScheduleDrafts } from './useScheduleDrafts.js';
+
+function serializeSchedule(schedule) {
+    return {
+        weekly: schedule.weekly.map(function (row) {
+            return {
+                day: row.day,
+                enabled: row.enabled,
+                intervals: intervalsOf(row).map(function (interval) {
+                    return {
+                        start: interval.start,
+                        end: interval.end,
+                        location: interval.location || row.location || schedule.location || '',
+                        campus: interval.campus || row.campus || schedule.campus || '',
+                    };
+                }),
+            };
+        }),
+        exceptions: schedule.exceptions,
+        weeks: schedule.weeks,
+        location: schedule.location,
+        campus: schedule.campus,
+    };
+}
 
 function mergeFacultySlots(prev, nextSlots, facultyId, isFullSnapshot) {
     if (isFullSnapshot || !facultyId) {
@@ -26,9 +49,7 @@ export function useFacultyAvailability({
         if (!id) {
             return null;
         }
-        const facultyId = user && user.role === 'faculty' ? user.id : '';
-        const suffix = facultyId ? `?facultyId=${encodeURIComponent(facultyId)}` : '';
-        const res = await getJson(`/faculty/consultations/${encodeURIComponent(id)}${suffix}`);
+        const res = await getJson(`/faculty/consultations/${encodeURIComponent(id)}`);
         if (!res.ok || !res.data || !res.data.ok || !res.data.appointment) {
             return null;
         }
@@ -45,18 +66,17 @@ export function useFacultyAvailability({
             return list.concat([nextAppointment]);
         });
         return nextAppointment;
-    }, [setAppointments, user]);
+    }, [setAppointments]);
 
-    const refreshFacultyAvailability = useCallback(async function (targetFacultyId) {
-        const fid = targetFacultyId || (user ? user.id : '');
-        if (!fid) {
-            return { ok: false, error: 'Faculty ID is required.' };
-        }
-        const res = await getJson(`/faculty/availability?facultyId=${encodeURIComponent(fid)}`);
+    const refreshFacultyAvailability = useCallback(async function () {
+        const fid = user && user.role === 'faculty' ? user.id : '';
+        if (!fid) return { ok: false, error: 'Sign in as faculty to load availability.' };
+        const res = await getJson('/faculty/availability');
         if (!res.ok || !res.data || !res.data.ok) {
             return {
                 ok: false,
                 error: (res.data && res.data.error) || res.error || 'Unable to load faculty availability.',
+                status: res.status,
             };
         }
         if (res.data.schedule) {
@@ -84,12 +104,12 @@ export function useFacultyAvailability({
     const updateFacultyStatus = useCallback(async function (id, status) {
         const res = await postJson(`/faculty/consultations/${encodeURIComponent(id)}/status`, {
             status: status,
-            facultyId: user ? user.id : undefined,
         });
         if (!res.ok || !res.data || !res.data.ok) {
             return {
                 ok: false,
                 error: (res.data && res.data.error) || res.error || 'Unable to update consultation status.',
+                fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
             };
         }
 
@@ -108,19 +128,18 @@ export function useFacultyAvailability({
     const saveFacultySlot = useCallback(async function (fields, id) {
         const endpoint = id ? `/faculty/slots/${encodeURIComponent(id)}` : '/faculty/slots';
         const res = await postJson(endpoint, {
-            facultyId: user ? user.id : undefined,
             date: fields.date,
             start: fields.start,
             end: fields.end,
             mode: fields.mode,
             location: fields.location,
             campus: fields.mode === 'online' ? '' : (fields.campus || ''),
-            source: fields.source,
         });
         if (!res.ok || !res.data || !res.data.ok) {
             return {
                 ok: false,
                 error: (res.data && res.data.error) || res.error || 'Unable to save consultation slot.',
+                fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
             };
         }
 
@@ -137,9 +156,7 @@ export function useFacultyAvailability({
     }, [user, setSlots]);
 
     const removeFacultySlot = useCallback(async function (id) {
-        const res = await postJson(`/faculty/slots/${encodeURIComponent(id)}/remove`, {
-            facultyId: user ? user.id : undefined,
-        });
+        const res = await postJson(`/faculty/slots/${encodeURIComponent(id)}/remove`, {});
         if (!res.ok || !res.data || !res.data.ok) {
             return {
                 ok: false,
@@ -156,15 +173,13 @@ export function useFacultyAvailability({
     }, [user, setSlots]);
 
     const saveFacultySchedule = useCallback(async function (schedule) {
-        const facultyId = user ? user.id : undefined;
-        const res = await postJson('/faculty/schedule', {
-            facultyId: facultyId,
-            schedule: schedule,
-        });
+        const facultyId = user && user.role === 'faculty' ? user.id : '';
+        const res = await postJson('/faculty/schedule', { schedule: serializeSchedule(schedule) });
         if (!res.ok || !res.data || !res.data.ok) {
             return {
                 ok: false,
                 error: (res.data && res.data.error) || res.error || 'Unable to publish weekly schedule.',
+                fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
             };
         }
 

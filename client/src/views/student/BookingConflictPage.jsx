@@ -2,13 +2,15 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useApp } from '../../hooks/useApp.js';
 import PageHead from '../../components/PageHead.jsx';
 import { fmtLong, fmtRange } from '../../utils/format.js';
+import { isSafeRecordId } from '../../utils/validation.js';
 
 export default function BookingConflictPage() {
     const [params] = useSearchParams();
     const { state } = useLocation();
     const { getSlot, getFaculty, availableSlotsFor, setSelection } = useApp();
     const navigate = useNavigate();
-    const slot = getSlot(params.get('slot'));
+    const rawSlotId = params.get('slot') || '';
+    const slot = getSlot(isSafeRecordId(rawSlotId) ? rawSlotId : null);
     const f = slot ? getFaculty(slot.facultyId) : null;
     const others = slot && f
         ? availableSlotsFor(f.id)

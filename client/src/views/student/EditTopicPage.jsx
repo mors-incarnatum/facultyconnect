@@ -7,6 +7,8 @@ import PageHead from '../../components/PageHead.jsx';
 import { fmtLong, fmtRange } from '../../utils/format.js';
 import { useAppointment } from '../../hooks/useAppointments.js';
 import AppointmentNotFound from '../../components/AppointmentNotFound.jsx';
+import FormErrorSummary from '../../components/FormErrorSummary.jsx';
+import { validateText, normalizeFieldErrors } from '../../utils/validation.js';
 
 function buildTopicForm(appointment) {
     if (!appointment) {
@@ -21,12 +23,12 @@ function buildTopicForm(appointment) {
 
 function validateTopicForm(form) {
     const nextErrors = {};
-    if (!form.subject.trim()) {
-        nextErrors.subject = 'Enter the subject or course for this consultation.';
-    }
-    if (!form.topic.trim()) {
-        nextErrors.topic = 'Enter a consultation topic.';
-    }
+    const subjectError = validateText(form.subject, { required: true, max: 120 });
+    const topicError = validateText(form.topic, { required: true, max: 200 });
+    const descriptionError = validateText(form.description, { max: 1000 });
+    if (subjectError) nextErrors.subject = subjectError === 'This field is required.' ? 'Enter the subject or course for this consultation.' : subjectError;
+    if (topicError) nextErrors.topic = topicError === 'This field is required.' ? 'Enter a consultation topic.' : topicError;
+    if (descriptionError) nextErrors.description = descriptionError;
     return nextErrors;
 }
 
@@ -85,6 +87,11 @@ function EditTopicPage() {
                 description: form.description.trim(),
             });
             if (!result.ok) {
+                const serverErrors = normalizeFieldErrors(result.fieldErrors);
+                if (Object.keys(serverErrors).length) {
+                    setErrors(serverErrors);
+                    return;
+                }
                 setError(result.error);
                 return;
             }
@@ -115,6 +122,7 @@ function EditTopicPage() {
                         {a.faculty.name} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
                     </h2>
                     {error && <div className="form-error" role="alert">{error}</div>}
+                    <FormErrorSummary errors={errors} />
                     <Field
                         name="subject"
                         label="Subject / course"
@@ -122,6 +130,7 @@ function EditTopicPage() {
                         error={errors.subject}
                         value={form.subject}
                         onChange={handleChange}
+                        maxLength={120}
                     />
                     <Field
                         name="topic"
@@ -130,6 +139,7 @@ function EditTopicPage() {
                         error={errors.topic}
                         value={form.topic}
                         onChange={handleChange}
+                        maxLength={200}
                     />
                     <Field
                         name="description"
@@ -137,6 +147,7 @@ function EditTopicPage() {
                         as="textarea"
                         value={form.description}
                         onChange={handleChange}
+                        maxLength={1000}
                     />
                     <div className="btn-row" style={{ marginTop: 0 }}>
                         <button className="btn primary" type="submit" disabled={submitting}>

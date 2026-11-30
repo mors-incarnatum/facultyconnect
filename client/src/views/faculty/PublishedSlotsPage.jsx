@@ -6,6 +6,7 @@ import PageHead from '../../components/PageHead.jsx';
 import PublishedSlotDay from '../../components/PublishedSlotDay.jsx';
 import AvailabilityTabs from '../../components/AvailabilityTabs.jsx';
 import { addDays, cap, fmtShort, weekStartOf } from '../../utils/format.js';
+import { isCalendarDate } from '../../utils/validation.js';
 
 const SLOT_STATUS_OPTIONS = ['available', 'pending', 'confirmed'];
 
@@ -32,10 +33,17 @@ function groupSlotsByDate(list, activeWeek) {
 function PublishedSlotsPage() {
     const { now, user, slots, holderOf, appointments } = useApp();
     const [params, setParams] = useSearchParams();
-    const filterDate = params.get('date') || '';
+    const rawFilterDate = params.get('date') || '';
+    const filterDate = isCalendarDate(rawFilterDate) ? rawFilterDate : '';
     const rawStatus = params.get('status') || '';
     const filterStatus = SLOT_STATUS_OPTIONS.includes(rawStatus) ? rawStatus : '';
-    const selectedWeek = params.get('week') || '';
+    const rawWeek = params.get('week') || '';
+    const selectedWeek = isCalendarDate(rawWeek) && weekStartOf(rawWeek) === rawWeek ? rawWeek : '';
+    const queryError = (rawFilterDate && !isCalendarDate(rawFilterDate))
+        ? 'The date filter is invalid.'
+        : (rawStatus && !SLOT_STATUS_OPTIONS.includes(rawStatus))
+            ? 'The status filter is invalid.'
+            : (rawWeek && !selectedWeek ? 'The selected week is invalid.' : '');
 
     const referencedSlotIds = new Set(appointments.map(function (appointment) {
         return appointment.slotId;
@@ -99,6 +107,11 @@ function PublishedSlotsPage() {
                 title="My consultation availability"
                 subtitle="Create, review, edit, or remove the dates and times students can request."
             />
+            {queryError && (
+                <div className="form-error" role="alert">
+                    {queryError} <button className="btn" type="button" onClick={handleClearFilters}>Clear filters</button>
+                </div>
+            )}
             <AvailabilityTabs>
                 <Link className="btn primary" to="/faculty/availability/new">+ Add availability</Link>
             </AvailabilityTabs>

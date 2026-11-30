@@ -53,13 +53,14 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
             return {
                 ok: false,
                 error: (res.data && res.data.error) || res.error || 'Unable to update appointment.',
+                fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
             };
         }
         updateAppointmentState(id, res.data.appointment || fallbackFields);
         return { ok: true };
     }, [updateAppointmentState]);
 
-    const createAppointment = useCallback(async function ({ studentId, slotId, subject, topic, description }) {
+    const createAppointment = useCallback(async function ({ slotId, subject, topic, description }) {
         async function refreshAvailability(slot) {
             if (!slot) return false;
             const profile = await getJson(`/faculty/${encodeURIComponent(slot.facultyId)}`);
@@ -67,7 +68,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
             syncFacultyAvailability(slot.facultyId, profile.data);
             return true;
         }
-        const effectiveStudentId = studentId || (user ? user.id : '');
+        const effectiveStudentId = user && user.role === 'student' ? user.id : '';
         const targetSlot = getSlot(slotId);
         const hasLocalConflict = Boolean(effectiveStudentId) && appointments.some(function (a) {
             if (a.studentId !== effectiveStudentId || a.slotId === slotId || !ACTIVE.includes(a.status)) {
@@ -92,7 +93,6 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
         }
 
         const res = await postJson('/appointments', {
-            studentId: effectiveStudentId || undefined,
             slotId: slotId,
             subject: subject,
             topic: topic,
@@ -103,7 +103,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
                 ? res.data.reason : 'error';
             if (reason === 'conflict' || reason === 'closed') {
                 const slot = getSlot(slotId);
-                if (res.data.holder && res.data.holder.studentId === effectiveStudentId) syncCheckedSlot(slot, res.data.holder);
+                if (res.data.holder) syncCheckedSlot(slot, { occupied: true });
                 const refreshed = await refreshAvailability(slot);
                 if (reason === 'conflict' && !refreshed && !res.data.holder) {
                     return { ok: false, reason: 'error', error: 'Unable to refresh availability. Please try again.' };
@@ -113,6 +113,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
                 ok: false,
                 reason: reason,
                 error: (res.data && res.data.error) || res.error || 'Unable to submit consultation request.',
+                fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
             };
         }
 
@@ -123,25 +124,20 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
     }, [appointments, getSlot, now, setAppointments, user, syncFacultyAvailability, syncCheckedSlot]);
 
     const updateTopic = useCallback(function (id, fields) {
-        const payload = Object.assign({}, fields, { studentId: user ? user.id : undefined });
-        return postAppointmentUpdate(id, `/appointments/${encodeURIComponent(id)}/topic`, payload, fields);
-    }, [postAppointmentUpdate, user]);
+        return postAppointmentUpdate(id, `/appointments/${encodeURIComponent(id)}/topic`, fields, fields);
+    }, [postAppointmentUpdate]);
 
     const deleteTopic = useCallback(function (id) {
-        const payload = { studentId: user ? user.id : undefined };
         return postAppointmentUpdate(
             id,
             `/appointments/${encodeURIComponent(id)}/delete-topic`,
-            payload,
+            {},
             { topic: null, description: null }
         );
-    }, [postAppointmentUpdate, user]);
+    }, [postAppointmentUpdate]);
 
     const setStatus = useCallback(function (id, status) {
-        const payload = {
-            status: status,
-            studentId: user ? user.id : undefined,
-        };
+        const payload = {};
         return postAppointmentUpdate(
             id,
             `/appointments/${encodeURIComponent(id)}/cancel`,

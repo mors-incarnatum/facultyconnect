@@ -2,11 +2,13 @@ import { Link } from 'react-router-dom';
 import Field from '../../../components/Field.jsx';
 import Modal from '../../../components/Modal.jsx';
 import { CAMPUS_OPTIONS } from '../../../utils/presentation.js';
+import FormErrorSummary from '../../../components/FormErrorSummary.jsx';
 
 export default function AddSlotModal({
     today,
     slotForm,
     slotError,
+    slotErrors = {},
     submitting,
     onChange,
     onSubmit,
@@ -20,6 +22,7 @@ export default function AddSlotModal({
         >
             <form onSubmit={onSubmit} noValidate>
                 {slotError && <div className="form-error" role="alert">{slotError}</div>}
+                <FormErrorSummary errors={slotErrors} />
                 <Field
                     name="date"
                     label="Date"
@@ -28,6 +31,7 @@ export default function AddSlotModal({
                     value={slotForm.date}
                     onChange={onChange}
                     required
+                    error={slotErrors.date}
                 />
                 <div className="field-row">
                     <Field
@@ -37,6 +41,7 @@ export default function AddSlotModal({
                         value={slotForm.start}
                         onChange={onChange}
                         required
+                        error={slotErrors.start}
                     />
                     <Field
                         name="end"
@@ -45,9 +50,10 @@ export default function AddSlotModal({
                         value={slotForm.end}
                         onChange={onChange}
                         required
+                        error={slotErrors.end}
                     />
                 </div>
-                <Field name="mode" label="Consultation mode" as="select" value={slotForm.mode} onChange={onChange}>
+                <Field name="mode" label="Consultation mode" as="select" value={slotForm.mode} onChange={onChange} error={slotErrors.mode}>
                     <option value="in-person">In person</option>
                     <option value="online">Online</option>
                 </Field>
@@ -58,6 +64,8 @@ export default function AddSlotModal({
                         value={slotForm.location}
                         onChange={onChange}
                         required
+                        error={slotErrors.location}
+                        maxLength={120}
                     />
                     {slotForm.mode !== 'online' && (
                         <Field
@@ -66,6 +74,7 @@ export default function AddSlotModal({
                             as="select"
                             value={slotForm.campus || 'Manila'}
                             onChange={onChange}
+                            error={slotErrors.campus}
                         >
                             {CAMPUS_OPTIONS.map(function (campus) {
                                 return <option key={campus} value={campus}>{campus}</option>;

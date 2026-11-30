@@ -250,13 +250,6 @@ function isValidInterval(interval) {
     return duration > 0 && duration % 30 === 0;
 }
 
-function hasIntervalOverlap(intervals, index) {
-    const target = intervals[index];
-    return intervals.some(function (other, j) {
-        return j !== index && target.start < other.end && other.start < target.end;
-    });
-}
-
 function resolveIntervalLocation(interval, row, fallbackLocation) {
     if (interval && typeof interval.location === 'string') {
         return interval.location.trim();
@@ -268,25 +261,26 @@ function resolveIntervalLocation(interval, row, fallbackLocation) {
 }
 
 function validateDayRow(row, fallbackLocation) {
-    if (!row || !row.enabled) {
-        return '';
-    }
+    if (!row) return '';
     const intervals = intervalsOf(row);
-    if (!intervals.length) {
+    if (intervals.length > 12) {
+        return `${row.day}: use no more than 12 intervals.`;
+    }
+    if (row.enabled && !intervals.length) {
         return `${row.day}: add at least one interval.`;
     }
+    let previousIntervalEnd = '';
     for (let i = 0; i < intervals.length; i++) {
         if (!isValidInterval(intervals[i])) {
             return `${row.day}: choose a time range in 30-minute intervals.`;
         }
-        if (!resolveIntervalLocation(intervals[i], row, fallbackLocation)) {
+        if (row.enabled && !resolveIntervalLocation(intervals[i], row, fallbackLocation)) {
             return `${row.day}: enter a room or location for each timeslot.`;
         }
-    }
-    for (let i = 0; i < intervals.length; i++) {
-        if (hasIntervalOverlap(intervals, i)) {
-            return `${row.day}: intervals must not overlap.`;
+        if (previousIntervalEnd && intervals[i].start < previousIntervalEnd) {
+            return `${row.day}: arrange intervals chronologically without overlap.`;
         }
+        previousIntervalEnd = intervals[i].end;
     }
     return '';
 }

@@ -14,6 +14,7 @@ function ConsultationsPage() {
     const [params, setParams] = useSearchParams();
     const rawStatus = params.get('status') || '';
     const status = STATUSES.includes(rawStatus) ? rawStatus : '';
+    const invalidStatus = Boolean(rawStatus && !STATUSES.includes(rawStatus));
     const list = records.filter(function (a) {
         return !status || a.status === status;
     });
@@ -32,6 +33,11 @@ function ConsultationsPage() {
                 title="Consultations"
                 subtitle="Review requests, manage upcoming consultations, and view previous appointment records."
             />
+            {invalidStatus && (
+                <div className="form-error" role="alert">
+                    This status filter is invalid. <button className="btn" type="button" onClick={function () { setParams({}); }}>Clear filter</button>
+                </div>
+            )}
             <div className="filters">
                 <Field
                     name="status"

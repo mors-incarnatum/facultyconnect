@@ -7,6 +7,7 @@ import FacultySearchControls from './components/FacultySearchControls.jsx';
 import FacultyDirectoryList from './components/FacultyDirectoryList.jsx';
 import FacultyCalendarPane from './components/FacultyCalendarPane.jsx';
 import FacultyPreviewAside from './components/FacultyPreviewAside.jsx';
+import { isSafeRecordId } from '../../utils/validation.js';
 
 function collectUpcomingSlots(results, availableSlotsFor) {
     return results
@@ -64,12 +65,14 @@ export default function FacultySearchPage({ view }) {
         navigate(`${target}${location.search}`, { state: location.state });
     }
 
-    const selectedFacultyParam = params.get('faculty') || selection.facultyId;
+    const rawFacultyParam = params.get('faculty') || '';
+    const selectedFacultyParam = !rawFacultyParam || isSafeRecordId(rawFacultyParam) ? (rawFacultyParam || selection.facultyId) : null;
     const selFaculty = results.find(function (f) {
         return f.id === selectedFacultyParam;
     }) || results[0] || null;
     const options = selFaculty ? availableSlotsFor(selFaculty.id) : [];
-    const chosen = getSlot(params.get('slot') || selection.slotId);
+    const rawSlotParam = params.get('slot') || '';
+    const chosen = getSlot(!rawSlotParam || isSafeRecordId(rawSlotParam) ? (rawSlotParam || selection.slotId) : null);
     const selSlot = options.find(function (s) {
         return chosen && s.id === chosen.id;
     }) || options[0] || null;
@@ -130,7 +133,8 @@ export default function FacultySearchPage({ view }) {
                 resultCount={results.length}
                 loading={loading}
                 error={error}
-                showToolbar={showToolbar}
+                onRetry={retrySearch}
+                showToolbar={showToolbar || loading || stale}
                 onChange={handleChange}
                 onSubmit={handleSubmit}
                 onSelectView={handleSelectView}

@@ -20,9 +20,19 @@ var UserSchema = new mongoose.Schema({
         lowercase: true,
         trim: true
     },
-    pw: {
+    passwordHash: {
         type: String,
         required: true,
+        select: false
+    },
+    // Kept hidden only so the scoped migration can read and remove legacy credentials.
+    pw: {
+        type: String,
+        select: false
+    },
+    isSeedAccount: {
+        type: Boolean,
+        default: false,
         select: false
     },
     pronouns: {

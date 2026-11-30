@@ -31,7 +31,7 @@ export default function ExceptionManager({
     const horizonText = publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`;
 
     return (
-        <section className="card">
+        <section className="card" id="exceptions" tabIndex={-1}>
             <h2>Date-specific overrides</h2>
             <p className="muted faculty-spaced">Block exam weeks, holidays, or one day.</p>
             <Field

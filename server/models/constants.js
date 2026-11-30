@@ -27,9 +27,10 @@ var DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 var TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 // query projections for list/workspace summaries vs. full profile detail views
-var USER_SUMMARY_PROJECTION = '-pw -__v -bio -education -consultationStyle';
-var FACULTY_DETAIL_PROJECTION = '-pw -__v';
-var STUDENT_SUMMARY_PROJECTION = 'id role name email pronouns avatar program yearLevel';
+var USER_SUMMARY_PROJECTION = '-_id -passwordHash -pw -isSeedAccount -__v -bio -education -consultationStyle';
+var FACULTY_DETAIL_PROJECTION = 'id role name pronouns avatar rank department campus motto specialties office bio education consultationStyle consultationTip -_id';
+var STUDENT_SUMMARY_PROJECTION = 'id role name pronouns avatar program yearLevel -_id';
+var PUBLIC_FACULTY_PROJECTION = 'id role name pronouns avatar rank department campus motto specialties -_id';
 
 // zero-padded 24-hour HH:MM and YYYY-MM-DD strings compare accurately lexicographically
 function isValidTimeRange(start, end) {
@@ -52,6 +53,7 @@ module.exports = {
     USER_SUMMARY_PROJECTION: USER_SUMMARY_PROJECTION,
     FACULTY_DETAIL_PROJECTION: FACULTY_DETAIL_PROJECTION,
     STUDENT_SUMMARY_PROJECTION: STUDENT_SUMMARY_PROJECTION,
+    PUBLIC_FACULTY_PROJECTION: PUBLIC_FACULTY_PROJECTION,
     isValidTimeRange: isValidTimeRange,
     isValidDateRange: isValidDateRange
 };

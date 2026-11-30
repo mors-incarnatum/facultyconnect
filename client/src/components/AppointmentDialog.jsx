@@ -4,6 +4,8 @@ import { useApp } from '../hooks/useApp.js';
 import { canManageAppointment } from '../utils/presentation.js';
 import Field from './Field.jsx';
 import Modal from './Modal.jsx';
+import FormErrorSummary from './FormErrorSummary.jsx';
+import { normalizeFieldErrors, validateText } from '../utils/validation.js';
 
 function initialForm(appointment) {
     return {
@@ -24,11 +26,18 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
     const { now, updateTopic, setStatus, setFeedback } = useApp();
     const [form, setForm] = useState(function () { return initialForm(appointment); });
     const [error, setError] = useState('');
+    const [errors, setErrors] = useState({});
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(function () {
         setForm(initialForm(appointment));
         setError('');
+        setErrors({});
+        setErrors(function (prev) {
+            const next = Object.assign({}, prev);
+            delete next[name];
+            return next;
+        });
     }, [appointment?.id]);
 
     if (!appointment) {
@@ -56,11 +65,22 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
             setError('This appointment can no longer be changed.');
             return;
         }
-        if (editing && (!form.subject.trim() || !form.topic.trim())) {
-            setError('Subject and topic are required.');
+        if (editing) {
+            const nextErrors = {};
+            const subjectError = validateText(form.subject, { required: true, max: 120 });
+            const topicError = validateText(form.topic, { required: true, max: 200 });
+            const descriptionError = validateText(form.description, { max: 1000 });
+            if (subjectError) nextErrors.subject = subjectError === 'This field is required.' ? 'Enter a subject or course.' : subjectError;
+            if (topicError) nextErrors.topic = topicError === 'This field is required.' ? 'Enter a consultation topic.' : topicError;
+            if (descriptionError) nextErrors.description = descriptionError;
+            if (Object.keys(nextErrors).length) {
+                setErrors(nextErrors);
+                return;
+            }
             return;
         }
         setSubmitting(true);
+        setError('');
         try {
             const result = editing
                 ? await updateTopic(appointment.id, {
@@ -70,6 +90,12 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                 })
                 : await setStatus(appointment.id, 'cancelled');
             if (!result.ok) {
+                const serverErrors = normalizeFieldErrors(result.fieldErrors);
+                if (Object.keys(serverErrors).length) {
+                    setErrors(serverErrors);
+                    setError('');
+                    return;
+                }
                 setError(result.error);
                 return;
             }
@@ -92,6 +118,7 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
             onClose={submitting ? function () {} : onClose}
         >
             <form onSubmit={handleSubmit} noValidate>
+                <FormErrorSummary errors={errors} />
                 {error && <p className="form-error" role="alert">{error}</p>}
                 {!editable && (
                     <p className="notice warn">
@@ -108,6 +135,8 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                             autoFocus={editable}
                             disabled={!editable || submitting}
                             required
+                            error={errors.topic}
+                            maxLength={200}
                         />
                         <Field
                             name="subject"
@@ -116,6 +145,8 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                             onChange={handleChange}
                             disabled={!editable || submitting}
                             required
+                            error={errors.subject}
+                            maxLength={120}
                         />
                         <details className="additional-notes" open={Boolean(appointment.description)}>
                             <summary>Preparation notes (optional)</summary>
@@ -126,6 +157,8 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                                 value={form.description}
                                 onChange={handleChange}
                                 disabled={!editable || submitting}
+                                error={errors.description}
+                                maxLength={1000}
                             />
                         </details>
                     </>

@@ -9,6 +9,8 @@ import BookingStepper from '../../components/BookingStepper.jsx';
 import { formatSlotLocation, isRequestOpen, modeLabel, REQUEST_CLOSED_MESSAGE } from '../../utils/presentation.js';
 import { fmtLong, fmtRange } from '../../utils/format.js';
 import { getJson } from '../../utils/api.js';
+import FormErrorSummary from '../../components/FormErrorSummary.jsx';
+import { validateText, normalizeFieldErrors, isSafeRecordId } from '../../utils/validation.js';
 
 function createInitialDraft(state) {
     if (state && state.draft) {
@@ -23,12 +25,12 @@ function createInitialDraft(state) {
 
 function validateRequestForm(form) {
     const newErrors = {};
-    if (!form.subject.trim()) {
-        newErrors.subject = 'Enter the subject or course for this consultation.';
-    }
-    if (!form.topic.trim()) {
-        newErrors.topic = 'Enter a topic so your faculty member can prepare.';
-    }
+    const subjectError = validateText(form.subject, { required: true, max: 120 });
+    const topicError = validateText(form.topic, { required: true, max: 160 });
+    const descriptionError = validateText(form.description, { max: 1000 });
+    if (subjectError) newErrors.subject = subjectError === 'This field is required.' ? 'Enter the subject or course for this consultation.' : subjectError;
+    if (topicError) newErrors.topic = topicError === 'This field is required.' ? 'Enter a topic so your faculty member can prepare.' : topicError;
+    if (descriptionError) newErrors.description = descriptionError;
     return newErrors;
 }
 
@@ -40,7 +42,6 @@ function RequestPage() {
         now, user, getSlot, getFaculty, isAvailable, createAppointment,
         syncCheckedSlot, syncFacultyAvailability, findClassConflict, allowedFacultyIds,
     } = useApp();
-    const studentId = user?.role === 'student' ? user.id : null;
     const slotId = params.get('slot');
     const slot = getSlot(slotId);
     const f = slot ? getFaculty(slot.facultyId) : null;
@@ -61,10 +62,12 @@ function RequestPage() {
         setChecking(true);
         setCheckError('');
         async function checkSlot() {
-            const queryObj = { slotId: slotId || '' };
-            if (studentId) {
-                queryObj.studentId = studentId;
+            if (!isSafeRecordId(slotId)) {
+                setCheckError('Choose a valid consultation slot from faculty availability.');
+                setChecking(false);
+                return;
             }
+            const queryObj = { slotId: slotId };
             const query = new URLSearchParams(queryObj);
             const res = await getJson(`/getCheckSlot?${query}`, { signal: controller.signal });
             if (res.aborted) return;
@@ -94,7 +97,7 @@ function RequestPage() {
         }
         checkSlot();
         return function () { controller.abort(); };
-    }, [slotId, retryCheck, studentId, syncCheckedSlot, syncFacultyAvailability]);
+    }, [slotId, retryCheck, syncCheckedSlot, syncFacultyAvailability]);
 
     useEffect(function () {
         setForm(createInitialDraft(state));
@@ -117,6 +120,7 @@ function RequestPage() {
         return (
             <>
                 <PageHead title="Request a consultation" subtitle={checkError || 'Checking availability...'} />
+                {checking && <p className="muted" role="status" aria-busy="true">Checking current slot availability…</p>}
                 {checkError && (
                     <div className="btn-row">
                         <button className="btn primary" type="button" onClick={function () { setRetryCheck(function (n) { return n + 1; }); }}>
@@ -174,7 +178,6 @@ function RequestPage() {
         setSubmitError('');
         try {
             const res = await createAppointment({
-                studentId: user.id,
                 slotId: slot.id,
                 subject: form.subject.trim(),
                 topic: form.topic.trim(),
@@ -189,6 +192,11 @@ function RequestPage() {
                 return;
             }
             if (!res.ok) {
+                const serverErrors = normalizeFieldErrors(res.fieldErrors);
+                if (Object.keys(serverErrors).length) {
+                    setErrors(serverErrors);
+                    return;
+                }
                 setSubmitError(res.error || 'Unable to submit consultation request. Please try again.');
                 return;
             }
@@ -205,6 +213,7 @@ function RequestPage() {
             <div className="two-col request-workspace">
                 <form className="card request-form" onSubmit={handleSubmit} noValidate>
                     <h2>What would you like to discuss?</h2>
+                    <FormErrorSummary errors={errors} />
 
                     {(closed || submitError) && (
                         <div className="form-error" role="alert">
@@ -241,6 +250,7 @@ function RequestPage() {
                         onChange={handleChange}
                         list="courses"
                         placeholder="CCDSALG · Data Structures and Algorithms"
+                        maxLength={120}
                     />
                     <datalist id="courses">
                         {courses.map(function (c) {
@@ -255,6 +265,7 @@ function RequestPage() {
                         value={form.topic}
                         onChange={handleChange}
                         placeholder="Help understanding recursion"
+                        maxLength={200}
                     />
                     <Field
                         name="description"
@@ -263,6 +274,7 @@ function RequestPage() {
                         value={form.description}
                         onChange={handleChange}
                         placeholder="Share what you have tried and what you would like to cover."
+                        maxLength={1000}
                     />
                     <p className="muted small">
                         Submitting reserves this slot. Your meeting is confirmed after the faculty approves your request, which must happen at least 24 hours before the consultation, or the request is automatically declined.

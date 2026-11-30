@@ -1,86 +1,108 @@
-// import module path and dotenv to load environment configuration
 const path = require('path');
 const dotenv = require('dotenv');
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
-// import module express
 const express = require('express');
-
-// import module cors
-const cors = require('cors');
-
-// import module routes from ./routes/routes.js
+const session = require('express-session');
 const routes = require('./routes/routes.js');
-
-// import module db from ./models/db.js
 const db = require('./models/db.js');
-
-// import module seed from ./models/seed.js
 const seed = require('./models/seed.js');
-
-// import module declineExpiredAppointments from ./models/appointmentExpiry.js
+const RateLimit = require('./models/RateLimitModel.js');
+const sessionStoreConfig = require('./models/sessionStore.js');
 const { declineExpiredAppointments } = require('./models/appointmentExpiry.js');
 const facultyController = require('./controllers/facultyController.js');
+const httpErrors = require('./utils/httpErrors.js');
 
 const app = express();
-const port = Number(process.env.PORT) || 5000;
-const apiPrefix = process.env.API_PREFIX || '/api';
+const configuredPort = Number(process.env.PORT);
+const port = Number.isInteger(configuredPort) && configuredPort >= 1 && configuredPort <= 65535
+    ? configuredPort
+    : 5000;
 
-// configure allowed CORS origins from environment settings
-const rawCorsOrigin = (process.env.CORS_ORIGIN || '').trim();
-let corsOptions;
-if (!rawCorsOrigin || rawCorsOrigin === '*') {
-    corsOptions = undefined;
-} else {
-    const allowedOrigins = rawCorsOrigin.split(',').map(function (entry) {
-        return entry.trim();
-    }).filter(Boolean);
-    if (allowedOrigins.indexOf('http://localhost:3000') !== -1 && allowedOrigins.indexOf('http://127.0.0.1:3000') === -1) {
-        allowedOrigins.push('http://127.0.0.1:3000');
+app.use(express.urlencoded({ extended: true, limit: '64kb' }));
+app.use(express.json({ limit: '64kb', strict: true }));
+
+function configureTrustProxy() {
+    const rawHops = process.env.TRUST_PROXY_HOPS;
+    if (rawHops === undefined || rawHops === '') {
+        app.set('trust proxy', false);
+        return;
     }
-    corsOptions = { origin: allowedOrigins };
+    const hops = Number(rawHops);
+    if (!Number.isInteger(hops) || hops < 1 || hops > 3) {
+        throw new Error('TRUST_PROXY_HOPS must be an integer from 1 to 3.');
+    }
+    app.set('trust proxy', hops);
 }
 
-// enable cross-origin requests from the React frontend
-app.use(cors(corsOptions));
+function configureSession(secret, store) {
+    const sessionMiddleware = session({
+        name: 'fc.sid',
+        secret: secret,
+        store: store,
+        resave: false,
+        saveUninitialized: false,
+        rolling: true,
+        cookie: {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: 'auto',
+            maxAge: sessionStoreConfig.IDLE_TIMEOUT_MS,
+            path: '/'
+        }
+    });
+    app.use(function (req, res, next) {
+        try {
+            sessionMiddleware(req, res, function (err) {
+                if (!err) return next();
+                const storeError = typeof err === 'object' ? err : new Error('Session store operation failed.');
+                storeError.sessionStoreFailure = true;
+                next(storeError);
+            });
+        } catch (err) {
+            const storeError = typeof err === 'object' ? err : new Error('Session store operation failed.');
+            storeError.sessionStoreFailure = true;
+            next(storeError);
+        }
+    });
+    app.use('/api', routes);
+    app.use('/api', function (req, res) {
+        res.status(404).send({ ok: false, error: 'Route not found.' });
+    });
+    app.use(function (err, req, res, next) {
+        if (res.headersSent) return next(err);
+        if (err && err.type === 'entity.too.large') {
+            return res.status(413).send({ ok: false, error: 'Request body is too large.' });
+        }
+        return httpErrors.respondError(res, err, 'The request could not be completed.');
+    });
+}
 
-// parses incoming requests with urlencoded payloads
-app.use(express.urlencoded({ extended: true }));
-
-// parses incoming requests with JSON payloads
-app.use(express.json());
-
-// define the routes contained in `./routes/routes.js` under `/api`
-app.use(apiPrefix, routes);
-
-// return a JSON 404 response for unmatched routes
-app.use(function (req, res) {
-    res.status(404).send({ ok: false, error: 'Route not found' });
-});
-
-/*
-    connects to the database, seeds initial records if empty, starts the
-    minute-aligned expiry sweep, and binds the server to the port
-*/
 async function main() {
     try {
-        // connects to the database
-        await db.connect();
+        const secret = process.env.SESSION_SECRET;
+        if (typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32) {
+            throw new Error('SESSION_SECRET must be configured with at least 32 bytes.');
+        }
+        configureTrustProxy();
 
-        // seeds sample records when collections are empty
+        await db.connect();
+        await db.ensureIndexes(RateLimit);
         await seed.seedIfEmpty();
         await declineExpiredAppointments();
-        // Replay any publication intent left pending by a process interruption.
         await facultyController.reconcilePendingPublications();
 
-        // Consultation start times have minute precision. Finish each sweep before scheduling another.
+        const store = sessionStoreConfig.createSessionStore();
+        configureSession(secret, store);
+
+        // Consultation start times have minute precision; each sweep completes before scheduling another.
         const scheduleExpiry = function () {
             const delay = 60000 - (Date.now() % 60000);
             setTimeout(async function () {
                 try {
                     await declineExpiredAppointments();
                 } catch (err) {
-                    console.error('Unable to expire pending consultations:', err);
+                    console.error('Unable to expire pending consultations.');
                 } finally {
                     scheduleExpiry();
                 }
@@ -88,17 +110,15 @@ async function main() {
         };
         scheduleExpiry();
 
-        // binds the server to a specific port
         const server = app.listen(port, function () {
             console.log('app listening at port ' + port);
         });
-
-        server.on('error', function (err) {
-            console.error('Server failed to start:', err);
+        server.on('error', function () {
+            console.error('Server failed to start.');
             process.exit(1);
         });
     } catch (err) {
-        console.error('Application startup failed:', err);
+        console.error('Application startup failed; check server configuration and database availability.');
         process.exit(1);
     }
 }

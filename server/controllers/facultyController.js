@@ -20,6 +20,8 @@ const clock = require('../utils/clock.js');
 
 const presentation = require('../utils/presentation.js');
 const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
+const httpErrors = require('../utils/httpErrors.js');
+const validation = require('../utils/requestValidation.js');
 
 // maximum retry attempts when a generated slot ID collides concurrently
 const MAX_ID_RETRIES = 3;
@@ -35,7 +37,7 @@ const schedulePublicationInFlight = new Set();
 function rejectOverlappingSchedulePublication(handler) {
     return function (req, res, next) {
         var body = req.body || {};
-        var facultyId = typeof body.facultyId === 'string' ? body.facultyId.trim() : '';
+        var facultyId = req.actor && req.actor.id;
         var schedule = body.schedule;
 
         // Preserve the controller's existing validation response for malformed bodies.
@@ -335,7 +337,6 @@ async function rollbackScheduleSlots(undo) {
             }
         } catch (err) {
             errors.push(err);
-            console.error('Schedule slot rollback failed:', err);
         }
     }
     return errors;
@@ -456,12 +457,11 @@ const facultyController = {
         executed when client requests `GET /api/faculty/workspace`
         loads live MongoDB data scoped to the signed-in faculty member's profile, slots, schedule, consultations, and students
     */
-    getFacultyWorkspace: async function (req, res) {
+    getFacultyWorkspace: validation.withValidation([
+        validation.validateQuery([], [], {})
+    ], async function (req, res) {
         try {
-            var facultyId = typeof req.query.facultyId === 'string' ? req.query.facultyId.trim() : '';
-            if (!facultyId) {
-                return res.status(400).send({ ok: false, error: 'Faculty ID is required.' });
-            }
+            var facultyId = req.actor.id;
 
             var faculty = await db.findOne(Faculty, { id: facultyId }, constants.USER_SUMMARY_PROJECTION);
             if (faculty == null) {
@@ -508,24 +508,19 @@ const facultyController = {
                 schedule: schedule
             });
         } catch (err) {
-            console.error('Error loading faculty workspace:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to load faculty workspace from the database.'
-            });
+            return httpErrors.respondError(res, err, 'Unable to load faculty workspace.');
         }
-    },
+    }),
 
     /*
         executed when client requests `GET /api/faculty/consultations`
-        loads all consultations for `req.query.facultyId` with optional `req.query.status` filter
+        loads the current faculty member's consultations with optional status filtering
     */
-    getFacultyConsultations: async function (req, res) {
+    getFacultyConsultations: validation.withValidation([
+        validation.validateQuery(['status'], [], { status: 20 }, validation.consultationStatusQueryCheck)
+    ], async function (req, res) {
         try {
-            var facultyId = typeof req.query.facultyId === 'string' ? req.query.facultyId.trim() : '';
-            if (!facultyId) {
-                return res.status(400).send({ ok: false, error: 'Faculty ID is required.' });
-            }
+            var facultyId = req.actor.id;
 
             var status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
             var slots = await db.findMany(Slot, { facultyId: facultyId }, 'id');
@@ -541,21 +536,20 @@ const facultyController = {
             var appointments = await findAppointments(query, status);
             return res.send(appointments);
         } catch (err) {
-            console.error('Error retrieving faculty consultations:', err);
-            return res.status(500).send([]);
+            return httpErrors.respondError(res, err, 'Unable to retrieve consultations.');
         }
-    },
+    }),
 
     /*
         executed when client requests `GET /api/faculty/consultations/:id`
         retrieves a single appointment document by its `req.params.id`
     */
-    getConsultationDetails: async function (req, res) {
+    getConsultationDetails: validation.withValidation([
+        validation.validateIdParam,
+        validation.validateQuery([], [], {})
+    ], async function (req, res) {
         try {
-            var facultyId = typeof req.query.facultyId === 'string' ? req.query.facultyId.trim() : '';
-            if (!facultyId) {
-                return res.status(400).send({ ok: false, error: 'Faculty ID is required.' });
-            }
+            var facultyId = req.actor.id;
             var appointment = await db.findOne(Appointment, { id: req.params.id });
             var ownedSlot = appointment ? await db.findOne(Slot, { id: appointment.slotId, facultyId: facultyId }) : null;
             var effective = appointment && ownedSlot
@@ -570,19 +564,18 @@ const facultyController = {
                 error: 'Consultation not found.'
             });
         } catch (err) {
-            console.error('Error loading consultation details:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to load consultation details.'
-            });
+            return httpErrors.respondError(res, err, 'Unable to load consultation details.');
         }
-    },
+    }),
 
     /*
         executed when client submits `POST /api/faculty/consultations/:id/status`
         verifies slot ownership, enforces allowed status transitions, and updates the appointment in MongoDB
     */
-    postUpdateConsultationStatus: async function (req, res) {
+    postUpdateConsultationStatus: validation.withValidation([
+        validation.validateIdParam,
+        validation.validateBody(['status'], ['status'], { status: 20 }, validation.statusCheck)
+    ], async function (req, res) {
         try {
             var query = { id: req.params.id };
             var body = req.body || {};
@@ -590,18 +583,18 @@ const facultyController = {
 
             var appointment = await db.findOne(Appointment, query);
             if (appointment == null) {
-                return res.send({ ok: false, error: 'Consultation not found.' });
+                return res.status(404).send({ ok: false, error: 'Consultation not found.' });
             }
 
             var slot = await db.findOne(Slot, { id: appointment.slotId });
             if (slot == null) {
-                return res.send({ ok: false, error: 'Associated consultation slot was not found.' });
+                return res.status(404).send({ ok: false, error: 'Consultation not found.' });
             }
 
             // verify that the requesting faculty member owns the slot for this consultation
-            var facultyId = typeof body.facultyId === 'string' ? body.facultyId.trim() : '';
-            if (!facultyId || slot.facultyId !== facultyId) {
-                return res.send({ ok: false, error: 'You can only update consultations for your own slots.' });
+            var facultyId = req.actor.id;
+            if (slot.facultyId !== facultyId) {
+                return res.status(404).send({ ok: false, error: 'Consultation not found.' });
             }
 
             var now = new Date();
@@ -614,12 +607,12 @@ const facultyController = {
                             $set: { status: 'declined', autoDeclined: true }
                         });
                     }
-                    return res.send({
+                    return res.status(409).send({
                         ok: false,
                         error: 'This request was automatically declined because it was not accepted 24 hours before the consultation.'
                     });
                 }
-                return res.send({
+                return res.status(409).send({
                     ok: false,
                     error: getStatusTransitionError(appointment, status)
                 });
@@ -628,34 +621,24 @@ const facultyController = {
             // guard against concurrent transitions by matching the previous status
             var write = await db.updateOne(Appointment, { ...query, status: appointment.status }, { $set: { status: status } });
             if (!write.matchedCount) {
-                return res.send({ ok: false, error: 'The consultation status has changed. Refresh your consultations.' });
+                return res.status(409).send({ ok: false, error: 'The consultation status has changed. Refresh your consultations.' });
             }
             var updated = await db.findOne(Appointment, query, '-__v');
             return res.send({ ok: true, appointment: updated });
         } catch (err) {
-            console.error('Error updating consultation status:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to update consultation status.'
-            });
+            return httpErrors.respondError(res, err, 'Unable to update consultation status.');
         }
-    },
+    }),
 
     /*
         executed when client requests `GET /api/faculty/availability`
-        retrieves the weekly schedule and published slots for `req.query.facultyId`
+        retrieves the current faculty member's weekly schedule and published slots
     */
-    getFacultyAvailability: async function (req, res) {
+    getFacultyAvailability: validation.withValidation([
+        validation.validateQuery([], [], {})
+    ], async function (req, res) {
         try {
-            var facultyId = typeof req.query.facultyId === 'string' ? req.query.facultyId.trim() : '';
-            if (!facultyId) {
-                return res.status(400).send({
-                    ok: false,
-                    error: 'Faculty ID is required.',
-                    schedule: null,
-                    slots: []
-                });
-            }
+            var facultyId = req.actor.id;
 
             var results = await Promise.all([
                 db.findOne(Schedule, { facultyId: facultyId }, '-__v'),
@@ -668,33 +651,35 @@ const facultyController = {
                 slots: results[1]
             });
         } catch (err) {
-            console.error('Error loading faculty availability:', err);
-            return res.status(500).send({
-                ok: false,
-                schedule: null,
-                slots: []
-            });
+            return httpErrors.respondError(res, err, 'Unable to load faculty availability.');
         }
-    },
+    }),
 
     /*
         executed when client submits `POST /api/faculty/slots` or `POST /api/faculty/slots/:id`
         validates faculty identity, slot fields, and editability before creating or updating a slot
     */
-    postSaveSlot: serializeSlotWrite(async function (req, res) {
+    postSaveSlot: validation.withValidation(function (req) {
+        var checks = [
+            validation.validateBody(
+                ['date', 'start', 'end', 'mode', 'location', 'campus'],
+                ['date', 'start', 'end', 'mode', 'location'],
+                { date: 10, start: 5, end: 5, mode: 20, location: 120, campus: 20 },
+                validation.slotCheck
+            )
+        ];
+        if (req.params && req.params.id) checks.unshift(validation.validateIdParam);
+        return checks;
+    }, serializeSlotWrite(async function (req, res) {
         try {
             var id = req.params.id;
             var body = req.body || {};
-            var facultyId = typeof body.facultyId === 'string' ? body.facultyId.trim() : '';
-
-            if (!facultyId) {
-                return res.send({ ok: false, error: 'Sign in as faculty.' });
-            }
+            var facultyId = req.actor.id;
 
             // verify that the referenced faculty account exists in MongoDB
             var faculty = await db.findOne(Faculty, { id: facultyId }, 'id');
             if (faculty == null) {
-                return res.send({ ok: false, error: 'Sign in as faculty.' });
+                return res.status(404).send({ ok: false, error: 'Faculty account not found.' });
             }
 
             var facultySlots = await db.findMany(Slot, { facultyId: facultyId });
@@ -704,7 +689,7 @@ const facultyController = {
             if (id) {
                 var check = await checkSlotEditable(id, facultyId, facultySlots, now);
                 if (check.error) {
-                    return res.send({ ok: false, error: check.error });
+                    return res.status(409).send({ ok: false, error: check.error });
                 }
                 existing = check.existing;
             }
@@ -713,89 +698,99 @@ const facultyController = {
             var error = presentation.validateSlot(candidate, facultySlots, id)
                 || (!clock.isFutureSlot(candidate, now) ? 'Choose a future date and start time.' : '');
             if (error) {
-                return res.send({ ok: false, error: error });
+                var isOverlap = error === 'This time overlaps an existing slot.';
+                return res.status(isOverlap ? 409 : 400).send({ ok: false, error: error });
             }
 
             if (id) {
-                await db.updateOne(Slot, { id: id, facultyId: facultyId }, { $set: candidate });
+                var write = await db.updateOne(Slot, { id: id, facultyId: facultyId }, { $set: candidate });
+                if (!write.matchedCount) {
+                    return res.status(409).send({ ok: false, error: 'The slot changed. Refresh availability and retry.' });
+                }
                 var updatedSlot = await db.findOne(Slot, { id: id }, '-__v');
                 return res.send({ ok: true, id: id, slot: updatedSlot });
             }
 
             var created = await insertSlotWithRetry(candidate);
-            return res.send(created);
+            return created.ok
+                ? res.send(created)
+                : res.status(409).send(created);
         } catch (err) {
-            console.error('Error saving consultation slot:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to save consultation slot.'
-            });
+            return httpErrors.respondError(res, err, 'Unable to save consultation slot.');
         }
-    }),
+    })),
 
     /*
         executed when client submits `POST /api/faculty/slots/:id/remove`
         persists expired pending auto-declines and deletes an owned, unreferenced slot
     */
-    postRemoveSlot: serializeSlotWrite(async function (req, res) {
+    postRemoveSlot: validation.withValidation([
+        validation.validateIdParam,
+        validation.validateBody([], [], {})
+    ], serializeSlotWrite(async function (req, res) {
         try {
             var id = req.params.id;
-            var body = req.body || {};
-            var facultyId = typeof body.facultyId === 'string' ? body.facultyId.trim() : '';
+            var facultyId = req.actor.id;
             var slot = await db.findOne(Slot, { id: id });
 
-            if (slot == null || !facultyId || slot.facultyId !== facultyId) {
-                return res.send({ ok: false, error: 'Reserved slots cannot be removed.' });
+            if (slot == null || slot.facultyId !== facultyId) {
+                return res.status(404).send({ ok: false, error: 'Slot not found.' });
             }
 
             await declineExpiredAppointments();
             var appointments = await db.findMany(Appointment, { slotId: id });
             var now = new Date();
             if (presentation.hasActiveHolder(appointments, slot, now)) {
-                return res.send({ ok: false, error: 'Reserved slots cannot be removed.' });
+                return res.status(409).send({ ok: false, error: 'Reserved slots cannot be removed.' });
             }
             if (appointments.length > 0) {
-                return res.send({ ok: false, error: 'This slot has appointment history and must be retained.' });
+                return res.status(409).send({ ok: false, error: 'This slot has appointment history and must be retained.' });
             }
 
-            await db.deleteOne(Slot, { id: id, facultyId: facultyId });
+            var removal = await db.deleteOne(Slot, { id: id, facultyId: facultyId });
+            if (!removal.deletedCount) {
+                return res.status(409).send({ ok: false, error: 'The slot changed. Refresh availability and retry.' });
+            }
             return res.send({ ok: true, slot: slot });
         } catch (err) {
-            console.error('Error removing consultation slot:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to remove consultation slot.'
-            });
+            return httpErrors.respondError(res, err, 'Unable to remove consultation slot.');
         }
-    }),
+    })),
 
     /*
         executed when client submits `POST /api/faculty/schedule`
         validates faculty identity, publishes weekly consultation slots, and persists the `Schedule` document
     */
-    postSaveSchedule: rejectOverlappingSchedulePublication(serializeSlotWrite(async function (req, res) {
+    postSaveSchedule: validation.withValidation([
+        validation.validateBody(['schedule'], ['schedule'], { schedule: 'object' }, validation.scheduleBodyCheck)
+    ], rejectOverlappingSchedulePublication(serializeSlotWrite(async function (req, res) {
         try {
             var body = req.body || {};
-            var facultyId = typeof body.facultyId === 'string' ? body.facultyId.trim() : '';
+            var facultyId = req.actor.id;
             var schedule = body.schedule;
 
-            if (!facultyId || !schedule || typeof schedule !== 'object') {
-                return res.send({ ok: false, error: 'Sign in as faculty.' });
+            if (!schedule || typeof schedule !== 'object') {
+                return res.status(400).send({ ok: false, error: 'A valid schedule is required.' });
+            }
+
+            var rawLocation = schedule.location;
+            var rawExceptions = schedule.exceptions;
+            var clampedWeeks = schedule.weeks;
+            var normalizedWeekly = presentation.normalizeWeeklyRows(schedule.weekly);
+            var inputError = presentation.validateScheduleInputs(rawLocation, normalizedWeekly, rawExceptions);
+            if (inputError) {
+                return res.status(400).send({ ok: false, error: inputError });
             }
 
             // verify that the referenced faculty account exists in MongoDB
             var faculty = await db.findOne(Faculty, { id: facultyId }, 'id');
             if (faculty == null) {
-                return res.send({ ok: false, error: 'Sign in as faculty.' });
+                return res.status(404).send({ ok: false, error: 'Faculty account not found.' });
             }
 
             // Resolve this faculty's durable interrupted publication before taking
             // a new snapshot, while retaining the route's existing write lock.
             await reconcilePendingPublications(facultyId);
-
-            var rawLocation = typeof schedule.location === 'string' ? schedule.location : '';
-            var rawExceptions = Array.isArray(schedule.exceptions) ? schedule.exceptions : [];
-            var clampedWeeks = Math.max(1, Math.min(16, Number(schedule.weeks) || 4));
 
             var reads = await Promise.all([
                 db.findMany(Slot, { facultyId: facultyId }),
@@ -812,7 +807,6 @@ const facultyController = {
                 ? await db.findMany(Appointment, { slotId: { $in: facultySlotIds } })
                 : [];
 
-            var normalizedWeekly = presentation.normalizeWeeklyRows(schedule.weekly);
             var now = new Date();
             var result = presentation.publishSchedule({
                 slots: existingFacultySlots,
@@ -829,7 +823,7 @@ const facultyController = {
             });
 
             if (!result.ok) {
-                return res.send(result);
+                return res.status(409).send(result);
             }
 
             var scheduleDoc = {
@@ -865,7 +859,6 @@ const facultyController = {
                 }
                 rollbackErrors = rollbackErrors.concat(await rollbackScheduleSlots(undo));
                 if (rollbackErrors.length) {
-                    console.error('Schedule publication failed and rollback was incomplete:', writeError);
                     return res.status(500).send({ ok: false, error: 'Unable to publish weekly schedule; recovery was incomplete. Reload and check availability.' });
                 }
                 // The durable marker is no longer needed only after every rollback
@@ -891,13 +884,12 @@ const facultyController = {
                 slots: updatedSlots
             });
         } catch (err) {
-            console.error('Error publishing weekly schedule:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to publish weekly schedule.'
-            });
+            if (err && err.message === 'A schedule publication is already in progress.') {
+                return res.status(409).send({ ok: false, error: err.message });
+            }
+            return httpErrors.respondError(res, err, 'Unable to publish weekly schedule.');
         }
-    }))
+    })))
 
 };
 

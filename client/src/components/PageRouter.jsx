@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Shell from './layout/Shell.jsx';
 import Index from '../views/HomePage.jsx';
+import About from '../views/AboutPage.jsx';
 import Login from '../views/LoginPage.jsx';
 import Register from '../views/RegisterPage.jsx';
 import RegisterSuccess from '../views/RegisterSuccessPage.jsx';
@@ -34,6 +35,7 @@ export default function PageRouter() {
     return (
         <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/about" element={<About />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/register/success" element={<RegisterSuccess />} />

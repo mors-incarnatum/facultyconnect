@@ -3,7 +3,7 @@ import { useId } from 'react';
 function Field({ label, as = 'input', error, children, className = '', id, ...props }) {
     const Tag = as;
     const generatedId = useId();
-    const inputId = id || generatedId;
+    const inputId = id || props.id || generatedId;
     const errorId = `${inputId}-error`;
     const describedBy = [props['aria-describedby'], error ? errorId : '']
         .filter(Boolean)

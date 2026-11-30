@@ -1,77 +1,55 @@
-// import module `database` from `../models/db.js`
 const db = require('../models/db.js');
-
-// import User, Faculty, Student, and Schedule Mongoose models from `../models/`
 const User = require('../models/UserModel.js');
-const { randomUUID } = require('node:crypto');
-
 const Faculty = require('../models/FacultyModel.js');
-
 const Student = require('../models/StudentModel.js');
-
 const Schedule = require('../models/ScheduleModel.js');
-
+const { randomUUID } = require('node:crypto');
 const presentation = require('../utils/presentation.js');
+const credentials = require('../utils/credentials.js');
+const sessionAuth = require('../models/sessionAuth.js');
+const httpErrors = require('../utils/httpErrors.js');
+const validation = require('../utils/requestValidation.js');
 
-// maximum retry attempts when a generated user ID collides concurrently
 const MAX_ID_RETRIES = 3;
 
-/*
-    strips sensitive, internal, and profile-only prose fields before sending user data to the client
-*/
-function sanitizeUser(doc) {
-    if (doc == null) {
-        return null;
-    }
-    var plain = typeof doc.toObject === 'function' ? doc.toObject() : Object.assign({}, doc);
-    delete plain.pw;
-    delete plain.__v;
-    delete plain.bio;
-    delete plain.education;
-    delete plain.consultationStyle;
-    return plain;
-}
-
-/*
-    checks whether a MongoDB error is a duplicate-key error (code 11000) for a given field
-*/
 function isDuplicateKey(err, field) {
-    if (!err || err.code !== 11000) {
-        return false;
-    }
-    if (err.keyPattern && err.keyPattern[field]) {
-        return true;
-    }
+    if (!err || err.code !== 11000) return false;
+    if (err.keyPattern && err.keyPattern[field]) return true;
     return typeof err.message === 'string' && err.message.indexOf(field) !== -1;
 }
 
-/*
-    inserts a new Faculty document and initializes its default weekly Schedule record
-    rolls back the Faculty document if schedule creation fails
-*/
+function parseAccountData(rawBody) {
+    const body = rawBody || {};
+    return {
+        role: typeof body.role === 'string' ? body.role.trim().toLowerCase() : '',
+        name: typeof body.name === 'string' ? body.name.trim() : '',
+        email: typeof body.email === 'string' ? body.email.trim().toLowerCase() : '',
+        department: typeof body.department === 'string' ? body.department.trim() : '',
+        password: typeof body.password === 'string' ? body.password : ''
+    };
+}
+
 async function createFacultyAccount(accountData) {
-    var facultyId = 'f-' + randomUUID();
-    var facultyResponse = await db.insertOne(Faculty, {
+    const facultyId = 'f-' + randomUUID();
+    const passwordHash = await credentials.hashPassword(accountData.password);
+    const faculty = await db.insertOne(Faculty, {
         id: facultyId,
         role: 'faculty',
         name: accountData.name,
         email: accountData.email,
-        pw: accountData.password,
+        passwordHash: passwordHash,
+        isSeedAccount: false,
         rank: 'Faculty',
-        department: accountData.department || 'Software Technology',
+        department: accountData.department,
         specialties: [],
         office: 'To be announced',
         campus: 'Manila',
         bio: 'Profile details coming soon.'
     });
 
-    if (facultyResponse == null) {
-        return null;
-    }
-
-    var scheduleResponse;
+    if (!faculty) return null;
     try {
-        scheduleResponse = await db.insertOne(Schedule, {
+        const schedule = await db.insertOne(Schedule, {
             facultyId: facultyId,
             weekly: presentation.defaultWeeklyHours('To be announced', 'Manila'),
             exceptions: [],
@@ -79,168 +57,105 @@ async function createFacultyAccount(accountData) {
             campus: 'Manila',
             weeks: 4
         });
-    } catch (scheduleErr) {
+        if (!schedule) throw new Error('Schedule initialization failed.');
+        return {
+            user: sessionAuth.safeUser(faculty),
+            schedule: {
+                weekly: schedule.weekly,
+                exceptions: schedule.exceptions,
+                location: schedule.location,
+                campus: schedule.campus,
+                weeks: schedule.weeks
+            }
+        };
+    } catch (err) {
         await db.deleteOne(Faculty, { id: facultyId });
-        throw scheduleErr;
+        throw err;
     }
-
-    if (scheduleResponse == null) {
-        await db.deleteOne(Faculty, { id: facultyId });
-        return null;
-    }
-
-    return {
-        user: sanitizeUser(facultyResponse),
-        schedule: {
-            weekly: scheduleResponse.weekly,
-            exceptions: scheduleResponse.exceptions,
-            location: scheduleResponse.location,
-            campus: scheduleResponse.campus,
-            weeks: scheduleResponse.weeks
-        }
-    };
 }
 
-/*
-    inserts a new Student document with default program
-*/
 async function createStudentAccount(accountData) {
-    var studentId = 's-' + randomUUID();
-    var studentResponse = await db.insertOne(Student, {
-        id: studentId,
+    const student = await db.insertOne(Student, {
+        id: 's-' + randomUUID(),
         role: 'student',
         name: accountData.name,
         email: accountData.email,
-        pw: accountData.password,
+        passwordHash: await credentials.hashPassword(accountData.password),
+        isSeedAccount: false,
         program: 'Undeclared'
     });
-
-    return studentResponse == null ? null : { user: sanitizeUser(studentResponse) };
+    return student ? { user: sessionAuth.safeUser(student) } : null;
 }
 
-// maps normalized registration roles to their respective creation helpers
 const ACCOUNT_CREATORS = new Map([
     ['faculty', createFacultyAccount],
     ['student', createStudentAccount]
 ]);
 
-/*
-    extracts and normalizes registration fields from `req.body`
-*/
-function parseAccountData(rawBody) {
-    var body = rawBody || {};
-    var rawPassword = typeof body.password === 'string' ? body.password : '';
-    var rawRole = typeof body.role === 'string' ? body.role.trim().toLowerCase() : 'student';
-    return {
-        role: rawRole || 'student',
-        name: typeof body.name === 'string' ? body.name.trim() : '',
-        email: typeof body.email === 'string' ? body.email.trim().toLowerCase() : '',
-        department: typeof body.department === 'string' ? body.department.trim() : '',
-        password: rawPassword
-    };
-}
-
-/*
-    attempts account insertion and retries on duplicate generated `id` collisions
-*/
 async function createAccountWithRetry(createAccount, accountData) {
-    for (var attempt = 0; attempt < MAX_ID_RETRIES; attempt++) {
+    for (let attempt = 0; attempt < MAX_ID_RETRIES; attempt++) {
         try {
             return await createAccount(accountData);
         } catch (err) {
-            if (isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) {
-                continue;
-            }
+            if (isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) continue;
             throw err;
         }
     }
     return null;
 }
 
-/*
-    defines an object which contains functions executed as callback
-    of each route for user registration and email availability checks
-*/
 const signupController = {
-
-    /*
-        executed when client submits `POST /api/register`
-        validates role and email uniqueness, inserts the user into MongoDB, and returns the created account
-    */
-    postRegister: async function (req, res) {
+    postRegister: validation.withValidation([
+        validation.validateBody(
+            ['role', 'name', 'email', 'department', 'password', 'confirmPassword'],
+            ['role', 'name', 'email', 'password', 'confirmPassword'],
+            { role: 16, name: 100, email: 254, department: 120, password: 256, confirmPassword: 256 },
+            validation.registrationCheck
+        )
+    ], async function (req, res) {
+        res.set('Cache-Control', 'no-store');
         try {
-            var accountData = parseAccountData(req.body);
-            // Field completeness and password rules remain client-side in Phase 2.
-            // Keep only supported-role, unique-email, and schema/database integrity guards.
-            var createAccount = ACCOUNT_CREATORS.get(accountData.role);
+            const accountData = parseAccountData(req.body);
+            const createAccount = ACCOUNT_CREATORS.get(accountData.role);
             if (!createAccount) {
-                return res.send({
-                    ok: false,
-                    error: 'Choose a valid account role.'
-                });
+                return res.status(400).send({ ok: false, error: 'Choose a valid account role.' });
             }
 
-            // check if email is already registered in MongoDB
-            var existing = await db.findOne(User, { email: accountData.email }, 'email');
-            if (existing != null) {
-                return res.send({
-                    ok: false,
-                    error: 'An account with that email address already exists.'
-                });
+            const existing = await db.findMany(User, { email: accountData.email }, 'id email', {
+                collation: { locale: 'en', strength: 2 },
+                limit: 1
+            });
+            if (existing.length) {
+                return res.status(409).send({ ok: false, error: 'An account with that email address already exists.' });
             }
 
-            // insert new faculty or student document (with id collision retry)
-            var account = await createAccountWithRetry(createAccount, accountData);
-            if (account == null) {
-                return res.status(500).send({
-                    ok: false,
-                    error: 'Unable to create account right now.'
-                });
+            const account = await createAccountWithRetry(createAccount, accountData);
+            if (!account) {
+                return res.status(500).send({ ok: false, error: 'Unable to create account right now.' });
             }
-
-            return res.send(Object.assign({ ok: true }, account));
+            return res.status(201).send(Object.assign({ ok: true }, account));
         } catch (err) {
             if (isDuplicateKey(err, 'email')) {
-                return res.send({
-                    ok: false,
-                    error: 'An account with that email address already exists.'
-                });
+                return res.status(409).send({ ok: false, error: 'An account with that email address already exists.' });
             }
-            console.error('Error inserting user document:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to create account right now.'
-            });
+            return httpErrors.respondError(res, err, 'Unable to create account right now.');
         }
-    },
+    }),
 
-    /*
-        executed when client sends AJAX `GET /api/getCheckEmail`
-        checks whether `req.query.email` already exists in the `users` collection
-    */
-    getCheckEmail: async function (req, res) {
+    getCheckEmail: validation.withValidation([
+        validation.validateQuery(['email'], ['email'], { email: 254 }, validation.emailCheck)
+    ], async function (req, res) {
         try {
-            var email = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : '';
-            if (!email) {
-                return res.send(null);
-            }
-
-            // query database for an existing user with the requested email
-            var result = await db.findOne(User, { email: email }, 'email');
-            return res.send(result);
-        } catch (err) {
-            console.error('Error checking email availability:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to check email availability.'
+            const email = req.query.email.trim().toLowerCase();
+            const existing = await db.findMany(User, { email: email }, 'id', {
+                collation: { locale: 'en', strength: 2 },
+                limit: 1
             });
+            return res.send({ ok: true, available: existing.length === 0 });
+        } catch (err) {
+            return httpErrors.respondError(res, err, 'Unable to check email availability.');
         }
-    }
-
+    })
 };
 
-/*
-    exports the object `signupController` (defined above)
-    when another script exports from this file
-*/
 module.exports = signupController;

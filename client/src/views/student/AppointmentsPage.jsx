@@ -9,6 +9,7 @@ import { cap } from '../../utils/format.js';
 import AppointmentListItem from './components/AppointmentListItem.jsx';
 import AppointmentDetailCard from './components/AppointmentDetailCard.jsx';
 import { countByStatus } from '../shared/statusCounts.js';
+import { isSafeRecordId } from '../../utils/validation.js';
 
 function appointmentStamp(a) {
     return a && a.slot && a.slot.date && a.slot.start ? a.slot.date + a.slot.start : '';
@@ -41,7 +42,11 @@ export default function AppointmentsPage() {
     const mine = useStudentRecords();
     const [params, setParams] = useSearchParams();
     const [dialog, setDialog] = useState(null);
-    const status = STATUSES.includes(params.get('status')) ? params.get('status') : '';
+    const rawStatus = params.get('status') || '';
+    const status = STATUSES.includes(rawStatus) ? rawStatus : '';
+    const rawId = params.get('id') || '';
+    const invalidStatus = Boolean(rawStatus && !STATUSES.includes(rawStatus));
+    const invalidId = Boolean(rawId && !isSafeRecordId(rawId));
 
     const pool = buildOrderedPool(mine, now);
     const statusCounts = countByStatus(pool);
@@ -49,7 +54,7 @@ export default function AppointmentsPage() {
         ? pool.filter(function (a) { return a.status === status; })
         : pool;
     const sel = list.find(function (a) {
-        return a.id === params.get('id');
+        return !invalidId && a.id === rawId;
     }) || list[0] || null;
 
     function handleFilter(key, value) {
@@ -98,6 +103,14 @@ export default function AppointmentsPage() {
     return (
         <>
             <PageHead title="My appointments" subtitle="Review your current consultations and previous appointment records." />
+            {(invalidStatus || invalidId) && (
+                <div className="form-error" role="alert">
+                    {invalidStatus ? 'This status filter is invalid.' : 'This appointment link is invalid.'}{' '}
+                    <button className="btn" type="button" onClick={function () { setParams(invalidStatus ? {} : { status: status }); }}>
+                        Clear filter
+                    </button>
+                </div>
+            )}
             <div className="filters" role="group" aria-label="Appointment status" ref={listHeading} tabIndex={-1}>
                 <button
                     type="button"

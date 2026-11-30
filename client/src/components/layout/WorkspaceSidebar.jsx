@@ -27,7 +27,7 @@ function isNavActive(item, pathname) {
     });
 }
 
-export default function WorkspaceSidebar({ role, user, pathname, open, onToggle, onClose, onSignOut }) {
+export default function WorkspaceSidebar({ role, user, pathname, open, onToggle, onClose, onSignOut, logoutPending = false }) {
     const menuButtonRef = useRef(null);
     const navRef = useRef(null);
     const wasOpen = useRef(false);
@@ -120,7 +120,9 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                 <Link to={`/${role}/help`} aria-current={pathname === `/${role}/help` ? 'page' : undefined}>
                     Help &amp; support
                 </Link>
-                <button type="button" className="link-btn" onClick={onSignOut}>Log out →</button>
+                <button type="button" className="link-btn" onClick={onSignOut} disabled={logoutPending}>
+                    {logoutPending ? 'Signing out…' : 'Log out →'}
+                </button>
                 <p className="session-note">Connected workspace · changes saved to database.</p>
             </div>
         </aside>

@@ -32,7 +32,25 @@ function AppProvider({ children }) {
         );
     }
 
-    return <AppContext.Provider value={value}>{content}</AppContext.Provider>;
+    return (
+        <AppContext.Provider value={value}>
+            {value.logoutError && (
+                <div className="form-error" role="alert" style={{ margin: '12px 20px' }}>
+                    <span>{value.logoutError}</span>
+                    <button
+                        type="button"
+                        className="btn"
+                        onClick={value.retrySignOut}
+                        disabled={value.logoutPending}
+                        style={{ marginLeft: 12 }}
+                    >
+                        {value.logoutPending ? 'Retrying…' : 'Retry sign out'}
+                    </button>
+                </div>
+            )}
+            {content}
+        </AppContext.Provider>
+    );
 }
 
 export default AppProvider;

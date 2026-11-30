@@ -6,6 +6,8 @@ import PageHead from '../../components/PageHead.jsx';
 import MissingRecord from '../../components/MissingRecord.jsx';
 import { CAMPUS_OPTIONS } from '../../utils/presentation.js';
 import { addMinutes, minutesBetween } from '../../utils/format.js';
+import FormErrorSummary from '../../components/FormErrorSummary.jsx';
+import { isCalendarDate, normalizeFieldErrors, validateText } from '../../utils/validation.js';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -28,7 +30,7 @@ function buildInitialForm(slot, today, user) {
 
 function validateSlotForm(form, today) {
     const newErrors = {};
-    if (!form.date || !form.date.trim()) {
+    if (!isCalendarDate(form.date)) {
         newErrors.date = 'Enter a valid date.';
     } else if (form.date < today) {
         newErrors.date = 'Choose today or a future date.';
@@ -50,9 +52,10 @@ function validateSlotForm(form, today) {
         }
     }
 
-    if (!form.location || !form.location.trim()) {
-        newErrors.location = 'Enter a location or meeting details.';
-    }
+    const locationError = validateText(form.location, { required: true, max: 120 });
+    if (locationError) newErrors.location = locationError === 'This field is required.' ? 'Enter a location or meeting details.' : locationError;
+    if (!['in-person', 'online'].includes(form.mode)) newErrors.mode = 'Choose a valid consultation mode.';
+    if (form.mode !== 'online' && !CAMPUS_OPTIONS.includes(form.campus || 'Manila')) newErrors.campus = 'Choose a valid campus.';
     return newErrors;
 }
 
@@ -133,6 +136,13 @@ function SlotFormPage() {
         try {
             const result = await saveFacultySlot(form, id);
             if (!result.ok) {
+                const serverErrors = normalizeFieldErrors(result.fieldErrors);
+                if (Object.keys(serverErrors).length) {
+                    setErrors(serverErrors);
+                    setError('');
+                    focusInvalidField(formElement);
+                    return;
+                }
                 const field = inferErrorField(result.error || '');
                 setErrors({ [field]: result.error });
                 setError(result.error);
@@ -170,6 +180,7 @@ function SlotFormPage() {
                 <form className="card" onSubmit={handleSubmit} noValidate>
                     <h2 className="section-title">Consultation schedule</h2>
                     {error && <div className="form-error" role="alert">{error}</div>}
+                    <FormErrorSummary errors={errors} />
                     {occupied ? (
                         <div className="notice warn">
                             This slot is reserved. <Link to={`/faculty/consultations/${occupied.id}`}>View appointment</Link>
@@ -214,6 +225,7 @@ function SlotFormPage() {
                                 <option value="in-person">In person</option>
                                 <option value="online">Online</option>
                             </Field>
+                            {errors.mode && <div className="field-error" role="alert">{errors.mode}</div>}
                             <div className="field-row">
                                 <Field
                                     name="location"
@@ -222,6 +234,7 @@ function SlotFormPage() {
                                     required
                                     value={form.location}
                                     onChange={handleChange}
+                                    maxLength={120}
                                 />
                                 {form.mode !== 'online' && (
                                     <Field
@@ -230,6 +243,7 @@ function SlotFormPage() {
                                         as="select"
                                         value={form.campus || 'Manila'}
                                         onChange={handleChange}
+                                        error={errors.campus}
                                     >
                                         {CAMPUS_OPTIONS.map(function (campus) {
                                             return <option key={campus} value={campus}>{campus}</option>;

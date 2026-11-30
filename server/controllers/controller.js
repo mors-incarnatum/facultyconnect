@@ -1,109 +1,126 @@
-// import module `database` from `../models/db.js`
 const db = require('../models/db.js');
-
-// import User Mongoose model and shared projections from `../models/`
 const User = require('../models/UserModel.js');
-const constants = require('../models/constants.js');
+const credentials = require('../utils/credentials.js');
+const sessionAuth = require('../models/sessionAuth.js');
+const httpErrors = require('../utils/httpErrors.js');
+const validation = require('../utils/requestValidation.js');
 
-// exclude password, Mongoose version key, and profile-only prose from session lookups
-const USER_PROJECTION = constants.USER_SUMMARY_PROJECTION;
+const LOGIN_PROJECTION = 'id role name email pronouns avatar +passwordHash +isSeedAccount';
+const GENERIC_LOGIN_ERROR = { ok: false, error: 'Invalid email address or password.' };
 
-/*
-    defines an object which contains functions executed as callback
-    of each route for general application session lookup and login
-*/
+function regenerateSession(req) {
+    return new Promise(function (resolve, reject) {
+        req.session.regenerate(function (err) {
+            if (err) {
+                err.sessionStoreFailure = true;
+                return reject(err);
+            }
+            resolve();
+        });
+    });
+}
+
+function saveSession(req) {
+    return new Promise(function (resolve, reject) {
+        req.session.save(function (err) {
+            if (err) {
+                err.sessionStoreFailure = true;
+                return reject(err);
+            }
+            resolve();
+        });
+    });
+}
+
 const controller = {
-
-    /*
-        executed when client requests `/favicon.ico`
-        returns HTTP 204 No Content
-    */
     getFavicon: function (req, res) {
         res.status(204).end();
     },
 
-    /*
-        executed when client requests `GET /api/users/:id`
-        retrieves a single user document from MongoDB for live session restoration
-    */
-    getUserById: async function (req, res) {
-        try {
-            var id = typeof req.params.id === 'string' ? req.params.id.trim() : '';
-            if (!id) {
-                return res.status(400).send({
-                    ok: false,
-                    error: 'User ID is required.'
-                });
-            }
-
-            var result = await db.findOne(User, { id: id }, USER_PROJECTION);
-            if (result != null) {
-                return res.send({
-                    ok: true,
-                    user: result
-                });
-            }
-
-            return res.status(404).send({
-                ok: false,
-                error: 'Account not found.'
-            });
-        } catch (err) {
-            console.error('Error loading user account:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to load account details from the database.'
-            });
+    getUserById: validation.withValidation([
+        validation.validateIdParam,
+        validation.validateQuery([], [], {})
+    ], function (req, res) {
+        if (!req.actor || req.params.id !== req.actor.id) {
+            return res.status(403).send({ ok: false, error: 'This account cannot access that resource.' });
         }
-    },
+        return res.set('Cache-Control', 'no-store').send({ ok: true, user: req.actor });
+    }),
 
-    /*
-        executed when client submits `POST /api/login`
-        queries the `users` collection by email, verifies the password, and returns the matched persona
-    */
-    postLogin: async function (req, res) {
+    getSession: validation.withValidation([
+        validation.validateQuery([], [], {}),
+        sessionAuth.optionalAuth
+    ], function (req, res) {
+        res.set('Cache-Control', 'no-store');
+        if (!req.actor) {
+            return res.send({ ok: true, authenticated: false });
+        }
+        return res.send({
+            ok: true,
+            authenticated: true,
+            user: req.actor,
+            csrfToken: req.session.csrfToken
+        });
+    }),
+
+    postLogin: validation.withValidation([
+        validation.validateBody(['email', 'password'], ['email', 'password'], { email: 254, password: 1024 }, validation.loginCheck)
+    ], async function (req, res) {
+        res.set('Cache-Control', 'no-store');
+        const body = req.body || {};
+        const email = body.email.trim().toLowerCase();
+        const password = body.password;
+
         try {
-            // normalize email and password from req.body
-            var body = req.body || {};
-            var email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-            var password = typeof body.password === 'string' ? body.password : '';
-            if (!email || !password) {
-                return res.send({
-                    ok: false,
-                    error: 'Enter your email address and password.'
-                });
+            const user = await db.findOne(User, { email: email }, LOGIN_PROJECTION);
+            const isSeedAccount = Boolean(user && user.isSeedAccount);
+            const supportedRole = Boolean(user && ['student', 'faculty'].includes(user.role));
+            const deniedSeedLogin = isSeedAccount && process.env.NODE_ENV === 'production';
+            const passwordMatches = supportedRole && user.passwordHash && !deniedSeedLogin
+                && credentials.isPasswordWithinLimit(password)
+                ? await credentials.comparePassword(password, user.passwordHash)
+                : await credentials.compareUnknownAccount(password);
+
+            if (!passwordMatches || !supportedRole || deniedSeedLogin) {
+                return res.status(401).send(GENERIC_LOGIN_ERROR);
             }
 
-            // find a single user matching the email address, including `pw` for verification
-            var result = await db.findOne(User, { email: email }, '+pw -__v -bio -education -consultationStyle');
-
-            if (result != null && result.pw === password) {
-                var userObj = typeof result.toObject === 'function' ? result.toObject() : Object.assign({}, result);
-                delete userObj.pw;
-                return res.send({
-                    ok: true,
-                    role: userObj.role,
-                    user: userObj
-                });
-            }
+            await regenerateSession(req);
+            req.session.actorId = String(user._id);
+            req.session.issuedAt = Date.now();
+            req.session.csrfToken = sessionAuth.newCsrfToken();
+            await saveSession(req);
 
             return res.send({
-                ok: false,
-                error: 'Invalid email address or password.'
+                ok: true,
+                authenticated: true,
+                user: sessionAuth.safeUser(user),
+                csrfToken: req.session.csrfToken
             });
         } catch (err) {
-            console.error('Error during login:', err);
-            return res.status(500).send({
-                ok: false,
-                error: 'Unable to sign in right now.'
-            });
+            return httpErrors.respondError(res, err, 'Unable to sign in right now.');
         }
-    }
+    }),
 
+    postLogout: validation.withValidation([
+        validation.validateBody([], [], {})
+    ], function (req, res) {
+        if (req.session && req.session.actorId && !sessionAuth.hasValidCsrf(req)) {
+            return res.status(403).send({ ok: false, error: 'Request verification failed. Refresh and try again.' });
+        }
+        if (!req.session) {
+            res.clearCookie('fc.sid', { path: '/', httpOnly: true, sameSite: 'lax', secure: Boolean(req.secure) });
+            return res.send({ ok: true, authenticated: false });
+        }
+
+        req.session.destroy(function (err) {
+            if (err) {
+                return res.status(503).send({ ok: false, error: 'Unable to sign out right now. Retry the request.' });
+            }
+            res.clearCookie('fc.sid', { path: '/', httpOnly: true, sameSite: 'lax', secure: Boolean(req.secure) });
+            return res.send({ ok: true, authenticated: false });
+        });
+    })
 };
 
-/*
-    exports the object `controller` (defined above)
-    when another script exports from this file
-*/
 module.exports = controller;

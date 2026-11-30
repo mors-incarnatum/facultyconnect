@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp.js';
-import { intervalsOf, validateWeeklyHours, isValidException } from '../../utils/presentation.js';
+import { intervalsOf, validateWeeklyHours, isValidException, CAMPUS_OPTIONS } from '../../utils/presentation.js';
 import PageHead from '../../components/PageHead.jsx';
 import AvailabilityTabs from '../../components/AvailabilityTabs.jsx';
 import { fmtShort, addDays, addMinutes, minutesBetween } from '../../utils/format.js';
 import WeeklyScheduleEditor from './components/WeeklyScheduleEditor.jsx';
 import ExceptionManager, { exceptionKey, normalizeException } from './components/ExceptionManager.jsx';
 import AddSlotModal from './components/AddSlotModal.jsx';
+import FormErrorSummary from '../../components/FormErrorSummary.jsx';
+import { isCalendarDate, normalizeFieldErrors, validateText } from '../../utils/validation.js';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -30,23 +32,21 @@ function isValidExceptionRange(start, end, today, lastDate) {
 }
 
 function validateOneOffSlot(slotForm, today) {
-    if (!slotForm.date || !slotForm.start || !slotForm.end || !slotForm.location.trim()) {
-        return 'Enter a date, start time, end time, and location.';
+    const errors = {};
+    if (!isCalendarDate(slotForm.date)) errors.date = 'Enter a valid calendar date.';
+    else if (slotForm.date < today) errors.date = 'Choose today or a future date.';
+    if (!TIME_PATTERN.test(slotForm.start || '')) errors.start = 'Enter a valid start time.';
+    if (!TIME_PATTERN.test(slotForm.end || '')) errors.end = 'Enter a valid end time.';
+    if (!errors.start && !errors.end) {
+        const duration = minutesBetween(slotForm.start, slotForm.end);
+        if (duration <= 0) errors.end = 'End time must be after start time on the same day.';
+        else if (duration !== 30) errors.end = 'Each consultation slot must be 30 minutes.';
     }
-    if (slotForm.date < today) {
-        return 'Choose today or a future date.';
-    }
-    if (!TIME_PATTERN.test(slotForm.start) || !TIME_PATTERN.test(slotForm.end)) {
-        return 'Enter valid start and end times.';
-    }
-    const duration = minutesBetween(slotForm.start, slotForm.end);
-    if (duration <= 0) {
-        return 'End time must be after start time on the same day.';
-    }
-    if (duration !== 30) {
-        return 'Each consultation slot must be 30 minutes.';
-    }
-    return '';
+    const locationError = validateText(slotForm.location, { required: true, max: 120 });
+    if (locationError) errors.location = locationError === 'This field is required.' ? 'Enter a location or meeting details.' : locationError;
+    if (!['in-person', 'online'].includes(slotForm.mode)) errors.mode = 'Choose a valid consultation mode.';
+    if (slotForm.mode !== 'online' && !CAMPUS_OPTIONS.includes(slotForm.campus || 'Manila')) errors.campus = 'Choose a valid campus.';
+    return errors;
 }
 
 function AvailabilityPage() {
@@ -68,6 +68,7 @@ function AvailabilityPage() {
     const [activeCopyDay, setActiveCopyDay] = useState(null);
     const [copyTargetDays, setCopyTargetDays] = useState([]);
     const [error, setError] = useState('');
+    const [scheduleErrors, setScheduleErrors] = useState({});
     const [submittingSchedule, setSubmittingSchedule] = useState(false);
 
     const draft = scheduleDraft || facultySchedule;
@@ -83,12 +84,14 @@ function AvailabilityPage() {
         return createDefaultSlotForm(today, defaultLocation, defaultCampus);
     });
     const [slotError, setSlotError] = useState('');
+    const [slotErrors, setSlotErrors] = useState({});
     const [submittingSlot, setSubmittingSlot] = useState(false);
 
     useEffect(function () {
         if (hasAddTrigger) {
             setSlotForm(createDefaultSlotForm(today, defaultLocation, defaultCampus));
             setSlotError('');
+            setSlotErrors({});
             setShowAddModal(true);
         }
     }, [hasAddTrigger, today, defaultLocation, defaultCampus]);
@@ -110,6 +113,7 @@ function AvailabilityPage() {
     function changeDraft(next) {
         setScheduleDraft(next);
         setError('');
+        setScheduleErrors({});
     }
 
     function updateDay(dayIndex, fields) {
@@ -190,6 +194,11 @@ function AvailabilityPage() {
     function handleStartDateChange(event) {
         const { value } = event.target;
         setDate(value);
+        setScheduleErrors(function (prev) {
+            const next = Object.assign({}, prev);
+            delete next.exceptions;
+            return next;
+        });
         setEndDate(function (prev) {
             return prev < value ? value : prev;
         });
@@ -198,7 +207,8 @@ function AvailabilityPage() {
     function handleAddException() {
         const horizonText = publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`;
         if (!isValidExceptionRange(date, endDate, today, lastDate)) {
-            setError(`Choose an exception range within the next ${horizonText}.`);
+            setScheduleErrors({ exceptions: `Choose an exception range within the next ${horizonText}.` });
+            setError('');
             return;
         }
         const candidateKey = `${date}-${endDate}`;
@@ -206,7 +216,13 @@ function AvailabilityPage() {
             return exceptionKey(item) === candidateKey;
         });
         if (exists) {
-            setError('That exception range is already listed.');
+            setScheduleErrors({ exceptions: 'That exception range is already listed.' });
+            setError('');
+            return;
+        }
+        if ((draft.exceptions || []).length >= 100) {
+            setScheduleErrors({ exceptions: 'A schedule may contain no more than 100 date exceptions.' });
+            setError('');
             return;
         }
         changeDraft(Object.assign({}, draft, {
@@ -227,23 +243,51 @@ function AvailabilityPage() {
         if (submittingSchedule) {
             return;
         }
+        const nextErrors = {};
         const weeklyError = validateWeeklyHours(draft.weekly, defaultLocation);
         if (weeklyError) {
-            setError(weeklyError);
-            return;
+            nextErrors.weekly = weeklyError;
         }
+        const validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        const invalidNestedSchedule = !Array.isArray(draft.weekly) || draft.weekly.some(function (row) {
+            if (!row || !validDays.includes(row.day)) return true;
+            return intervalsOf(row).some(function (interval) {
+                const locationValue = interval.location || row.location || defaultLocation || '';
+                const campusValue = interval.campus || row.campus || defaultCampus || 'Manila';
+                return typeof locationValue !== 'string'
+                    || locationValue.length > 120
+                    || typeof campusValue !== 'string'
+                    || !CAMPUS_OPTIONS.includes(campusValue);
+            });
+        });
+        if (invalidNestedSchedule) nextErrors.weekly = 'Check each day, meeting location (120 characters maximum), and campus.';
+        const allowedWeeks = [1, 2, 3, 4, 6, 8, 12, 16];
+        if (!allowedWeeks.includes(Number(draft.weeks))) nextErrors.weeks = 'Choose a supported publication horizon.';
+        if ((draft.exceptions || []).length > 100) nextErrors.exceptions = 'A schedule may contain no more than 100 date exceptions.';
+        const exceptionKeys = new Set();
         const hasInvalidException = (draft.exceptions || []).some(function (item) {
-            return !isValidException(item);
+            const range = normalizeException(item);
+            const key = `${range.start}-${range.end}`;
+            if (!isValidException(item) || !isValidExceptionRange(range.start, range.end, today, lastDate) || exceptionKeys.has(key)) return true;
+            exceptionKeys.add(key);
+            return false;
         });
         if (hasInvalidException) {
-            setError('Choose valid exception dates.');
+            nextErrors.exceptions = 'Choose unique exception dates within the selected publication horizon.';
+        }
+        if (Object.keys(nextErrors).length) {
+            setScheduleErrors(nextErrors);
+            setError('');
             return;
         }
+        setScheduleErrors({});
         setSubmittingSchedule(true);
         try {
             const result = await saveFacultySchedule(draft);
             if (!result.ok) {
-                setError(result.error);
+                const serverErrors = normalizeFieldErrors(result.fieldErrors);
+                if (Object.keys(serverErrors).length) setScheduleErrors(serverErrors);
+                else setError(result.error);
                 return;
             }
             const horizonText = publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`;
@@ -262,6 +306,7 @@ function AvailabilityPage() {
     function handleDiscard() {
         setScheduleDraft(null);
         setError('');
+        setScheduleErrors({});
         setActiveCopyDay(null);
         setCopyTargetDays([]);
         setFeedback('Draft discarded. Published schedule retained.');
@@ -270,12 +315,14 @@ function AvailabilityPage() {
     function handleOpenAddModal() {
         setSlotForm(createDefaultSlotForm(today, defaultLocation, defaultCampus));
         setSlotError('');
+        setSlotErrors({});
         setShowAddModal(true);
     }
 
     function handleCloseAddModal() {
         setShowAddModal(false);
         setSlotError('');
+        setSlotErrors({});
         clearAddUrlTrigger();
     }
 
@@ -295,6 +342,13 @@ function AvailabilityPage() {
             return next;
         });
         setSlotError('');
+        setSlotErrors(function (prev) {
+            const next = Object.assign({}, prev);
+            delete next[name];
+            if (name === 'start') delete next.end;
+            if (name === 'mode') delete next.campus;
+            return next;
+        });
     }
 
     async function handleSaveSlot(event) {
@@ -302,16 +356,20 @@ function AvailabilityPage() {
         if (submittingSlot) {
             return;
         }
-        const validationError = validateOneOffSlot(slotForm, today);
-        if (validationError) {
-            setSlotError(validationError);
+        const validationErrors = validateOneOffSlot(slotForm, today);
+        if (Object.keys(validationErrors).length) {
+            setSlotErrors(validationErrors);
+            setSlotError('');
             return;
         }
+        setSlotErrors({});
         setSubmittingSlot(true);
         try {
             const result = await saveFacultySlot(slotForm);
             if (!result.ok) {
-                setSlotError(result.error);
+                const serverErrors = normalizeFieldErrors(result.fieldErrors);
+                if (Object.keys(serverErrors).length) setSlotErrors(serverErrors);
+                else setSlotError(result.error);
                 return;
             }
             setShowAddModal(false);
@@ -340,6 +398,7 @@ function AvailabilityPage() {
             </AvailabilityTabs>
             <form onSubmit={handleSubmit} noValidate>
                 {error && <div className="form-error" role="alert">{error}</div>}
+                <FormErrorSummary errors={scheduleErrors} />
                 <div className="faculty-manager">
                     <WeeklyScheduleEditor
                         draft={draft}
@@ -364,7 +423,14 @@ function AvailabilityPage() {
                         endDate={endDate}
                         exceptions={draft.exceptions || []}
                         onStartDateChange={handleStartDateChange}
-                        onEndDateChange={function (event) { setEndDate(event.target.value); }}
+                        onEndDateChange={function (event) {
+                            setEndDate(event.target.value);
+                            setScheduleErrors(function (prev) {
+                                const next = Object.assign({}, prev);
+                                delete next.exceptions;
+                                return next;
+                            });
+                        }}
                         onAddException={handleAddException}
                         onRemoveException={handleRemoveException}
                     />
@@ -385,6 +451,7 @@ function AvailabilityPage() {
                     today={today}
                     slotForm={slotForm}
                     slotError={slotError}
+                    slotErrors={slotErrors}
                     submitting={submittingSlot}
                     onChange={handleSlotChange}
                     onSubmit={handleSaveSlot}

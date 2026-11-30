@@ -57,6 +57,7 @@ function IntervalRow({
                 className="location-field"
                 type="text"
                 placeholder="e.g. MH204 or TF102"
+                maxLength={120}
                 disabled={!row.enabled}
                 required={row.enabled}
                 value={locationValue}
@@ -86,7 +87,7 @@ function IntervalRow({
                             type="button"
                             className="btn interval-add"
                             aria-label={`Add ${row.day} interval`}
-                            disabled={!row.enabled}
+                            disabled={!row.enabled || totalIntervals >= 12}
                             onClick={onAddInterval}
                         >
                             + Interval
@@ -174,10 +175,10 @@ export default function WeeklyScheduleEditor({
     });
 
     return (
-        <section className="card recurring-hours">
+        <section className="card recurring-hours" id="weekly" tabIndex={-1}>
             <h2>Weekly recurring hours</h2>
             <p className="muted small schedule-help">
-                MH (Monday &amp; Thursday) · TF (Tuesday &amp; Friday) · W (Wednesday) · 30-minute consultations · Publishing {horizonText}
+                MH (Monday &amp; Thursday) · TF (Tuesday &amp; Friday) · W (Wednesday) · 30-minute consultations · Up to 12 intervals per day · Publishing {horizonText}
             </p>
             {groupedRows.map(function (group) {
                 return (
@@ -256,6 +257,7 @@ export default function WeeklyScheduleEditor({
             })}
             <div className="field-row">
                 <Field
+                    id="weeks"
                     label="Publish schedule for"
                     as="select"
                     value={draft.weeks || 4}

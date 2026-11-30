@@ -1,166 +1,217 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getJson, postJson } from '../utils/api.js';
+import {
+    getJson,
+    postJson,
+    setApiAuthLocked,
+    setApiCsrfToken,
+    setSessionExpiredHandler,
+} from '../utils/api.js';
 
-function loadSession() {
-    try {
-        return JSON.parse(sessionStorage.getItem('fc-session')) || null;
-    } catch (err) {
-        return null;
-    }
+function failure(res, fallback) {
+    return {
+        ok: false,
+        error: (res.data && res.data.error) || res.error || fallback,
+        fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
+        status: res.status,
+    };
 }
 
-function saveSession(value) {
-    try {
-        if (value) {
-            sessionStorage.setItem('fc-session', JSON.stringify(value));
-        } else {
-            sessionStorage.removeItem('fc-session');
-        }
-    } catch (err) {
-        // Ignore storage errors in restricted/private browser contexts.
-        console.warn('Session storage unavailable:', err);
-    }
-}
-
-function upsertUser(setter, nextUser) {
-    if (!nextUser || !nextUser.id) {
-        return;
-    }
-    setter(function (list) {
-        const exists = list.some(function (entry) {
-            return entry.id === nextUser.id;
-        });
-        return exists ? list : list.concat([nextUser]);
-    });
-}
-
-export function useAccounts({ setSelection, onSignIn, onSignOut, onFacultyRegistered }) {
+export function useAccounts({ setSelection, onSignIn, onSignOut }) {
     const [faculty, setFaculty] = useState([]);
     const [students, setStudents] = useState([]);
-    const [session, setSession] = useState(loadSession);
+    const [session, setSession] = useState(null);
+    const [ready, setReady] = useState(false);
+    const [sessionError, setSessionError] = useState('');
+    const [logoutPending, setLogoutPending] = useState(false);
+    const [logoutError, setLogoutError] = useState('');
     const checkControllerRef = useRef(null);
     const checkSeqRef = useRef(0);
+    const sessionRequestRef = useRef(0);
+    const onSignOutRef = useRef(onSignOut);
+    onSignOutRef.current = onSignOut;
+
+    const clearIdentity = useCallback(function () {
+        sessionRequestRef.current += 1;
+        setSession(null);
+        setApiCsrfToken('');
+        setSelection({ facultyId: null, slotId: null });
+        setFaculty([]);
+        setStudents([]);
+        if (onSignOutRef.current) onSignOutRef.current();
+    }, [setSelection]);
+
+    const expireSession = useCallback(function () {
+        setApiAuthLocked(false);
+        setLogoutPending(false);
+        setLogoutError('');
+        clearIdentity();
+    }, [clearIdentity]);
 
     useEffect(function () {
+        setSessionExpiredHandler(expireSession);
         return function () {
-            if (checkControllerRef.current) {
-                checkControllerRef.current.abort();
-            }
+            setSessionExpiredHandler(null);
+            if (checkControllerRef.current) checkControllerRef.current.abort();
         };
-    }, []);
+    }, [expireSession]);
 
-    const user = useMemo(function () {
-        if (!session) {
-            return null;
+    const restoreSession = useCallback(async function () {
+        const requestId = ++sessionRequestRef.current;
+        const res = await getJson('/session', { cache: 'no-store' });
+        if (requestId !== sessionRequestRef.current) return { ok: false, aborted: true };
+        if (!res.ok || !res.data || !res.data.ok) {
+            setSessionError(res.error || 'Unable to verify your sign-in. Please retry.');
+            setReady(true);
+            return { ok: false, error: res.error || 'Unable to verify your sign-in.' };
         }
-        const list = session.role === 'student' ? students : faculty;
-        const found = list.find(function (entry) {
-            return entry.id === session.id;
+        setSessionError('');
+        setReady(true);
+        setLogoutError('');
+        setLogoutPending(false);
+        setApiAuthLocked(false);
+        if (!res.data.authenticated || !res.data.user) {
+            clearIdentity();
+            return { ok: true, authenticated: false };
+        }
+        const actor = res.data.user;
+        const nextSession = {
+            id: actor.id,
+            role: actor.role,
+            actor: actor,
+            csrfToken: res.data.csrfToken || '',
+        };
+        setApiCsrfToken(nextSession.csrfToken);
+        setSession(nextSession);
+        if (actor.role === 'student') {
+            setStudents([actor]);
+        } else if (actor.role === 'faculty') {
+            setFaculty([actor]);
+        }
+        return { ok: true, authenticated: true, user: actor, role: actor.role };
+    }, [clearIdentity]);
+
+    useEffect(function () {
+        let mounted = true;
+        const requestId = ++sessionRequestRef.current;
+        getJson('/session', { cache: 'no-store' }).then(function (res) {
+            if (!mounted || requestId !== sessionRequestRef.current) return;
+            if (!res.ok || !res.data || !res.data.ok) {
+                setSessionError(res.error || 'Unable to verify your sign-in. Please retry.');
+                setReady(true);
+                return;
+            }
+            setSessionError('');
+            if (!res.data.authenticated || !res.data.user) {
+                clearIdentity();
+                setReady(true);
+                return;
+            }
+            const actor = res.data.user;
+            setSession({ id: actor.id, role: actor.role, actor: actor, csrfToken: res.data.csrfToken || '' });
+            setApiCsrfToken(res.data.csrfToken || '');
+            if (actor.role === 'student') setStudents([actor]);
+            if (actor.role === 'faculty') setFaculty([actor]);
+            setReady(true);
         });
-        if (!found) {
-            return null;
-        }
-        return Object.assign({}, found, { role: session.role });
-    }, [session, students, faculty]);
+        return function () { mounted = false; };
+    }, [clearIdentity]);
+
+    const user = session ? session.actor : null;
 
     const checkEmail = useCallback(async function (email) {
-        const trimmed = typeof email === 'string' ? email.trim() : '';
-        if (checkControllerRef.current) {
-            checkControllerRef.current.abort();
-            checkControllerRef.current = null;
-        }
-        if (!trimmed) {
-            return { exists: false };
-        }
-
+        const trimmed = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        if (checkControllerRef.current) checkControllerRef.current.abort();
+        if (!trimmed) return { exists: false };
         const controller = new AbortController();
         checkControllerRef.current = controller;
-        const seq = checkSeqRef.current + 1;
-        checkSeqRef.current = seq;
-
+        const seq = ++checkSeqRef.current;
         const queryString = new URLSearchParams({ email: trimmed }).toString();
         const res = await getJson(`/getCheckEmail?${queryString}`, { signal: controller.signal });
-
-        if (res.aborted || seq !== checkSeqRef.current) {
-            return { exists: false, aborted: true };
-        }
-        if (!res.ok) {
-            return { exists: false, error: res.error || 'Unable to verify email availability.' };
-        }
-        return { exists: Boolean(res.data && res.data.email) };
+        if (res.aborted || seq !== checkSeqRef.current) return { exists: false, aborted: true };
+        if (!res.ok) return { exists: false, error: res.error || 'Unable to verify email availability.' };
+        const data = res.data || {};
+        return { exists: typeof data.exists === 'boolean' ? data.exists : typeof data.available === 'boolean' ? !data.available : Boolean(data.email) };
     }, []);
 
     const signIn = useCallback(async function (email, password) {
-        const res = await postJson('/login', { email: email, password: password });
-        if (!res.ok || !res.data || !res.data.ok) {
-            return {
-                ok: false,
-                error: (res.data && res.data.error) || res.error || 'No account found for that email address.',
-            };
+        const login = await postJson('/login', { email: email, password: password });
+        if (!login.ok || !login.data || !login.data.ok) {
+            if (login.status === 401) {
+                return { ok: false, error: 'Email or password is incorrect.', fieldErrors: {}, status: 401 };
+            }
+            return failure(login, 'Unable to sign in. Check your details and try again.');
         }
-
-        const data = res.data;
-        upsertUser(data.role === 'student' ? setStudents : setFaculty, data.user);
-
-        const nextSession = { role: data.role, id: data.user.id };
-        setSession(nextSession);
-        saveSession(nextSession);
+        const restored = await restoreSession();
+        if (!restored.ok || !restored.authenticated) {
+            return { ok: false, error: restored.error || 'Your sign-in could not be verified. Please retry.' };
+        }
         if (typeof onSignIn === 'function') {
-            const hydration = await onSignIn(data.user, data.role);
+            const hydration = await onSignIn(restored.user, restored.role);
             if (!hydration || hydration.ok === false) {
-                return { ok: false, hydrationFailed: true, role: data.role,
-                    error: (hydration && hydration.error) || 'Signed in, but your workspace could not be loaded. Please retry.' };
+                return {
+                    ok: false,
+                    hydrationFailed: true,
+                    role: restored.role,
+                    error: (hydration && hydration.error) || 'Signed in, but your workspace could not be loaded. Please retry.',
+                };
             }
         }
-        return { ok: true, role: data.role };
-    }, [onSignIn]);
+        return { ok: true, role: restored.role, user: restored.user };
+    }, [onSignIn, restoreSession]);
 
-    const signOut = useCallback(function () {
-        setSession(null);
-        saveSession(null);
-        setSelection({ facultyId: null, slotId: null });
-        if (typeof onSignOut === 'function') {
-            onSignOut();
+    const signOut = useCallback(async function () {
+        if (logoutPending) return { ok: false, error: 'Sign out is already being confirmed.' };
+        setLogoutPending(true);
+        setLogoutError('');
+        setApiAuthLocked(true);
+        const res = await postJson('/logout', {});
+        if (res.ok && res.data && res.data.ok) {
+            setApiAuthLocked(false);
+            clearIdentity();
+            setLogoutPending(false);
+            return { ok: true };
         }
-    }, [setSelection, onSignOut]);
+        if (res.status === 401) {
+            expireSession();
+            return { ok: true, expired: true };
+        }
+        const message = (res.data && res.data.error) || res.error || 'Unable to confirm sign out. Retry before continuing.';
+        setApiAuthLocked(true);
+        setLogoutPending(false);
+        setLogoutError(message);
+        return { ok: false, error: message };
+    }, [logoutPending, clearIdentity, expireSession]);
 
-    const register = useCallback(async function ({ role, name, email, department, password }) {
+    const register = useCallback(async function ({ role, name, email, department, password, confirmPassword }) {
         const res = await postJson('/register', {
             role: role,
             name: name,
             email: email,
             department: department,
             password: password,
+            confirmPassword: confirmPassword,
         });
-        if (!res.ok || !res.data || !res.data.ok) {
-            return {
-                ok: false,
-                error: (res.data && res.data.error) || res.error || 'Unable to create account.',
-            };
-        }
-
-        const createdUser = res.data.user;
-        upsertUser(createdUser && createdUser.role === 'student' ? setStudents : setFaculty, createdUser);
-        if (createdUser && createdUser.role === 'faculty' && res.data.schedule && onFacultyRegistered) {
-            onFacultyRegistered(createdUser.id, res.data.schedule);
-        }
-        setSession(null);
-        saveSession(null);
-        return { ok: true, user: createdUser };
-    }, [onFacultyRegistered]);
+        if (!res.ok || !res.data || !res.data.ok) return failure(res, 'Unable to create account.');
+        return { ok: true, user: res.data.user };
+    }, []);
 
     return useMemo(function () {
         return {
-            faculty: faculty,
-            students: students,
-            setFaculty: setFaculty,
-            setStudents: setStudents,
-            user: user,
-            session: session,
-            signIn: signIn,
-            signOut: signOut,
-            register: register,
-            checkEmail: checkEmail,
+            faculty,
+            students,
+            setFaculty,
+            setStudents,
+            user,
+            session,
+            ready,
+            sessionError,
+            logoutPending,
+            logoutError,
+            signIn,
+            signOut,
+            register,
+            checkEmail,
+            restoreSession,
         };
-    }, [faculty, students, user, session, signIn, signOut, register, checkEmail]);
+    }, [faculty, students, user, session, ready, sessionError, logoutPending, logoutError, signIn, signOut, register, checkEmail, restoreSession]);
 }

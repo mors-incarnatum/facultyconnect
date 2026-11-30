@@ -2,15 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from './useApp.js';
 import { getJson } from '../utils/api.js';
+import { departments } from '../utils/presentation.js';
 
 const SEARCH_DEBOUNCE_MS = 200;
 
 export function useFacultyResults() {
     const { faculty, user } = useApp();
     const [params, setParams] = useSearchParams();
-    const q = params.get('q') || '';
-    const dept = params.get('dept') || '';
-    const studentId = user && user.role === 'student' ? user.id : '';
+    const rawQ = params.get('q') || '';
+    const rawDept = params.get('dept') || '';
+    const q = rawQ;
+    const dept = rawDept;
+    const queryError = rawQ.length > 100
+        ? 'Search terms must be 100 characters or fewer.'
+        : /[\u0000-\u001f\u007f]/.test(rawQ)
+            ? 'Remove control characters from the search.'
+            : (rawDept && !departments.includes(rawDept) ? 'Choose a valid department filter.' : '');
     const enrollmentKey = user && user.role === 'student'
         ? `${user.enrolledTerm || ''}:${(user.enrolledSectionIds || []).join(',')}`
         : '';
@@ -19,7 +26,7 @@ export function useFacultyResults() {
     const [error, setError] = useState('');
     const [settledRequestKey, setSettledRequestKey] = useState('');
     const [retryCount, setRetryCount] = useState(0);
-    const queryKey = JSON.stringify([q.trim(), dept, studentId, enrollmentKey]);
+    const queryKey = JSON.stringify([q.trim(), dept, enrollmentKey]);
     const [queryGeneration, setQueryGeneration] = useState(function () {
         return { key: queryKey, value: 0 };
     });
@@ -34,6 +41,13 @@ export function useFacultyResults() {
 
     useEffect(function () {
         const controller = new AbortController();
+        if (queryError) {
+            setResults([]);
+            setError(queryError);
+            setLoading(false);
+            setSettledRequestKey(requestKey);
+            return function () { controller.abort(); };
+        }
         const isInitial = !prevRef.current.initialized;
         const deptChanged = prevRef.current.dept !== dept;
         const enrollmentChanged = prevRef.current.enrollmentKey !== enrollmentKey;
@@ -46,9 +60,6 @@ export function useFacultyResults() {
         }
         if (dept) {
             queryObj.dept = dept;
-        }
-        if (studentId) {
-            queryObj.studentId = studentId;
         }
         const queryString = new URLSearchParams(queryObj).toString();
         const suffix = queryString ? `?${queryString}` : '';
@@ -81,7 +92,7 @@ export function useFacultyResults() {
             }
             controller.abort();
         };
-    }, [q, dept, studentId, enrollmentKey, requestKey]);
+    }, [q, dept, enrollmentKey, requestKey, queryError]);
 
     function retrySearch() {
         setRetryCount(function (current) { return current + 1; });
@@ -94,6 +105,7 @@ export function useFacultyResults() {
         loading: loading,
         stale: stale,
         error: error,
+        queryError: queryError,
         retrySearch: retrySearch,
         params: params,
         setParams: setParams,

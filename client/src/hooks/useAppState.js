@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getJson, postJson } from '../utils/api.js';
+import { getJson } from '../utils/api.js';
 import { applyAutoDecline } from '../utils/presentation.js';
 import { findClassScheduleConflict, getAllowedFacultyIds, getEnrolledSections } from '../utils/enrollment.js';
 import { localDate } from '../utils/clock.js';
@@ -39,6 +39,7 @@ export function useAppState() {
 
     const clearDraftRef = useRef(null);
     const signInRef = useRef(null);
+    const reloadRef = useRef(null);
     const workspaceControllerRef = useRef(null);
     const workspaceRefreshRef = useRef(null);
     const workspaceHydratedRef = useRef(null);
@@ -51,6 +52,9 @@ export function useAppState() {
     }, []);
     const handleSignOut = useCallback(function () {
         setSignInHydrationFailed(false);
+        setLoadError('');
+        setLoading(false);
+        workspaceHydratedRef.current = null;
         if (workspaceControllerRef.current) {
             workspaceControllerRef.current.abort();
             workspaceControllerRef.current = null;
@@ -70,15 +74,10 @@ export function useAppState() {
         }
     }, []);
 
-    const onFacultyRegistered = useCallback(function (facultyId, schedule) {
-        setSchedules(current => ({ ...current, [facultyId]: schedule }));
-    }, []);
-
     const accounts = useAccounts({
         setSelection: setSelection,
         onSignIn: handleSignInProxy,
         onSignOut: handleSignOut,
-        onFacultyRegistered: onFacultyRegistered,
     });
     const faculty = accounts.faculty;
     const students = accounts.students;
@@ -86,6 +85,7 @@ export function useAppState() {
     const setStudents = accounts.setStudents;
     const user = accounts.user;
     const session = accounts.session;
+    const accountsReady = accounts.ready;
     setFacultyRef.current = setFaculty;
     setStudentsRef.current = setStudents;
 
@@ -120,19 +120,13 @@ export function useAppState() {
         });
     }, [setFaculty]);
 
-    const currentUserId = user && user.id;
     const syncCheckedSlot = useCallback(function (slot, holder) {
         if (!slot) return;
         setSlots(function (list) {
             const nextSlot = Object.assign({}, slot, { occupied: Boolean(holder && (holder.occupied || holder.slotId === slot.id)) });
             return list.filter(function (item) { return item.id !== slot.id; }).concat(nextSlot);
         });
-        if (holder && holder.studentId && currentUserId && holder.studentId === currentUserId) {
-            setAppointments(function (list) {
-                return list.filter(function (item) { return item.id !== holder.id; }).concat(holder);
-            });
-        }
-    }, [currentUserId]);
+    }, []);
 
     const appointmentActions = useAppointmentActions({
         user: user,
@@ -156,7 +150,6 @@ export function useAppState() {
 
     const sessionRef = useRef(session);
     sessionRef.current = session;
-    const signOut = accounts.signOut;
 
     const applyStudentWorkspace = useCallback(function (data) {
         if (!data) {
@@ -231,9 +224,7 @@ export function useAppState() {
         const controller = new AbortController();
         workspaceControllerRef.current = controller;
 
-        const endpoint = targetRole === 'student'
-            ? `/student/workspace?studentId=${encodeURIComponent(targetId)}`
-            : `/faculty/workspace?facultyId=${encodeURIComponent(targetId)}`;
+        const endpoint = targetRole === 'student' ? '/student/workspace' : '/faculty/workspace';
 
         const request = getJson(endpoint, { signal: controller.signal });
         const refreshPromise = request.then(async function (res) {
@@ -242,13 +233,6 @@ export function useAppState() {
         }
 
         if (!res.ok || !res.data || !res.data.ok) {
-            if (res.status === 404) {
-                signOut();
-                if (blocking) {
-                    setLoading(false);
-                }
-                return { ok: false, error: (res.data && res.data.error) || 'Account not found.' };
-            }
             const errMsg = (res.data && res.data.error) || res.error || 'Failed to load workspace data from the database.';
             if (blocking) {
                 setLoadError(errMsg);
@@ -275,7 +259,7 @@ export function useAppState() {
             if (workspaceRefreshRef.current && workspaceRefreshRef.current.promise === refreshPromise) workspaceRefreshRef.current = null;
         });
         return refreshPromise;
-    }, [applyStudentWorkspace, applyFacultyWorkspace, signOut]);
+    }, [applyStudentWorkspace, applyFacultyWorkspace]);
 
     const handleSignIn = useCallback(async function (signedInUser, role) {
         // Keep the login page available if its first workspace load fails.
@@ -289,68 +273,43 @@ export function useAppState() {
     signInRef.current = handleSignIn;
 
     const reload = useCallback(async function () {
-        const currentSession = sessionRef.current;
+        setLoading(true);
+        setLoadError('');
+        let currentSession = accounts.session;
+        if (accounts.sessionError) {
+            const restored = await accounts.restoreSession();
+            if (!restored.ok) {
+                setLoadError(restored.error || accounts.sessionError || 'Unable to verify your sign-in.');
+                setLoading(false);
+                return { ok: false, error: restored.error };
+            }
+            currentSession = restored.authenticated ? {
+                id: restored.user.id, role: restored.role, actor: restored.user,
+            } : null;
+        }
         if (!currentSession || !currentSession.id) {
             setLoadError('');
             setLoading(false);
-            return { ok: false, error: 'No signed-in identity is available.' };
+            return { ok: true, authenticated: false };
         }
-
-        if (workspaceControllerRef.current) {
-            workspaceControllerRef.current.abort();
-        }
-        const controller = new AbortController();
-        workspaceControllerRef.current = controller;
-
-        setLoading(true);
-        setLoadError('');
-
-        const userRes = await getJson(`/users/${encodeURIComponent(currentSession.id)}`, {
-            signal: controller.signal,
-        });
-        if (userRes.aborted) {
-            return { ok: false, aborted: true };
-        }
-
-        if (!userRes.ok || !userRes.data || !userRes.data.ok || !userRes.data.user) {
-            if (userRes.status === 404) {
-                signOut();
-                setLoading(false);
-                return { ok: false, error: 'Account not found.' };
-            }
-            setLoadError((userRes.data && userRes.data.error) || userRes.error || 'Failed to restore account from the database.');
-            setLoading(false);
-            return { ok: false, error: (userRes.data && userRes.data.error) || userRes.error || 'Failed to restore account from the database.' };
-        }
-
-        const restoredUser = userRes.data.user;
-        if (restoredUser.role === 'student') {
-            setStudents([restoredUser]);
-        } else {
-            setFaculty([restoredUser]);
-        }
-
-        const workspaceResult = await refreshWorkspace(restoredUser, restoredUser.role, { blocking: true });
+        const workspaceResult = await refreshWorkspace(currentSession.actor, currentSession.role, { blocking: true });
         if (workspaceResult.ok || workspaceResult.aborted) {
             setSignInHydrationFailed(false);
         }
         return workspaceResult;
-    }, [refreshWorkspace, setFaculty, setStudents, signOut]);
+    }, [refreshWorkspace, accounts.restoreSession, accounts.sessionError, accounts.session]);
 
+    reloadRef.current = reload;
     useEffect(function () {
-        if (!loading && !loadError && session && !user) {
-            signOut();
+        if (accountsReady) {
+            reloadRef.current();
         }
-    }, [loading, loadError, session, user, signOut]);
-
-    useEffect(function () {
-        reload();
         return function () {
             if (workspaceControllerRef.current) {
                 workspaceControllerRef.current.abort();
             }
         };
-    }, [reload]);
+    }, [accountsReady]);
 
     const studentEnrolledSections = useMemo(function () {
         if (!user || user.role !== 'student') {
@@ -373,6 +332,10 @@ export function useAppState() {
                 loading: loading,
                 loadError: loadError,
                 signInHydrationFailed: signInHydrationFailed,
+                logoutPending: accounts.logoutPending,
+                logoutError: accounts.logoutError,
+                retrySignOut: accounts.signOut,
+                authLocked: Boolean(accounts.logoutError || accounts.logoutPending),
                 reload: reload,
                 refreshWorkspace: refreshWorkspace,
                 now: now,
@@ -400,6 +363,9 @@ export function useAppState() {
         loading,
         loadError,
         signInHydrationFailed,
+        accounts.logoutPending,
+        accounts.logoutError,
+        accounts.signOut,
         reload,
         refreshWorkspace,
         now,

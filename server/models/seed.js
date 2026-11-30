@@ -27,6 +27,7 @@ const { declineExpiredAppointments } = require('./appointmentExpiry.js');
 
 // import initial sample records from ./initialData.json
 const initialData = require('./initialData.json');
+const credentials = require('../utils/credentials.js');
 
 // import date formatting helpers from ../utils/format.js
 const format = require('../utils/format.js');
@@ -197,6 +198,10 @@ const seed = {
         whose slot is within 24 hours of start
     */
     seedIfEmpty: async function () {
+        if (process.env.NODE_ENV === 'production') {
+            return { skipped: true };
+        }
+
         var existingUsers = await db.findMany(User, {}, 'id email', { lean: true });
         var knownUserIds = new Set(existingUsers.map(function (user) { return user.id; }));
         var knownUserEmails = new Set(existingUsers.map(function (user) {
@@ -204,23 +209,34 @@ const seed = {
         }));
 
         // Reserve sample identities across both discriminators in the shared users collection.
-        function unclaimedSeedUsers(records, role) {
+        async function unclaimedSeedUsers(records, role) {
             var available = [];
-            (records || []).forEach(function (record) {
+            for (var i = 0; i < (records || []).length; i++) {
+                var record = records[i];
                 var email = typeof record.email === 'string' ? record.email.trim().toLowerCase() : '';
                 if (!record.id || !email || knownUserIds.has(record.id) || knownUserEmails.has(email)) {
-                    return;
+                    continue;
                 }
-                available.push(Object.assign({}, record, {
+                var seedUser = Object.assign({}, record, {
                     role: role,
                     email: email,
-                    pw: record.pw
-                }));
+                    passwordHash: await credentials.hashPassword(record.pw),
+                    isSeedAccount: true
+                });
+                delete seedUser.pw;
+                available.push(seedUser);
                 existingUsers.push({ id: record.id, email: email, role: role });
                 knownUserIds.add(record.id);
                 knownUserEmails.add(email);
-            });
+            }
             return available;
+        }
+
+        var fixtureIds = initialData.initialFaculty.concat(initialData.initialStudents).map(function (record) {
+            return record.id;
+        });
+        if (fixtureIds.length) {
+            await db.updateMany(User, { id: { $in: fixtureIds } }, { $set: { isSeedAccount: true } });
         }
 
         // Avoid colliding a legacy sample-email migration with any other role's account.
@@ -233,9 +249,9 @@ const seed = {
             });
         }
 
-        var existingFaculty = await db.findMany(Faculty, {}, '+pw');
+        var existingFaculty = await db.findMany(Faculty, {});
         if (existingFaculty.length > 0) {
-            // backfill updated email format and per-user password for seeded faculty in pre-existing databases
+            // backfill only the legacy sample email format; existing credentials are never replaced
             for (var fi = 0; fi < initialData.initialFaculty.length; fi++) {
                 var seedFaculty = initialData.initialFaculty[fi];
                 var existingFac = existingFaculty.find(function (doc) { return doc.id === seedFaculty.id; });
@@ -243,9 +259,6 @@ const seed = {
                 var facPatch = {};
                 if (existingFac && typeof existingFac.email === 'string' && existingFac.email.startsWith('sample.') && existingFac.email !== targetFacEmail && emailAvailableForUser(targetFacEmail, seedFaculty.id)) {
                     facPatch.email = targetFacEmail;
-                }
-                if (existingFac && seedFaculty.pw && (!existingFac.pw || existingFac.pw === 'password123')) {
-                    facPatch.pw = seedFaculty.pw;
                 }
                 if (existingFac && Object.keys(facPatch).length > 0) {
                     await db.updateOne(Faculty, { id: seedFaculty.id }, {
@@ -268,7 +281,7 @@ const seed = {
         }
 
         // Add newly introduced sample faculty without replacing accounts that already use their IDs or emails.
-        var missingFaculty = unclaimedSeedUsers(initialData.initialFaculty, 'faculty');
+        var missingFaculty = await unclaimedSeedUsers(initialData.initialFaculty, 'faculty');
         if (missingFaculty.length > 0) {
             await db.insertMany(Faculty, missingFaculty);
             existingFaculty = existingFaculty.concat(missingFaculty);
@@ -296,9 +309,9 @@ const seed = {
 
         // Use lean/raw documents so an absent roster field is not confused with
         // Mongoose's defaulted [] value during migration classification.
-        var existingStudents = await db.findMany(Student, {}, '+pw +seedEnrollmentMigrationVersion', { lean: true });
+        var existingStudents = await db.findMany(Student, {}, '+seedEnrollmentMigrationVersion', { lean: true });
         if (existingStudents.length > 0) {
-            // backfill term enrollments, updated email format, and per-user password for seeded students in pre-existing databases
+            // backfill only term enrollments and legacy sample email formats
             for (var si = 0; si < initialData.initialStudents.length; si++) {
                 var seedStudent = initialData.initialStudents[si];
                 var existing = existingStudents.find(function (doc) { return doc.id === seedStudent.id; });
@@ -331,9 +344,6 @@ const seed = {
                 }
                 if (existing && typeof existing.email === 'string' && existing.email.startsWith('sample.') && existing.email !== targetStuEmail && emailAvailableForUser(targetStuEmail, seedStudent.id)) {
                     stuPatch.email = targetStuEmail;
-                }
-                if (existing && seedStudent.pw && (!existing.pw || existing.pw === 'password123')) {
-                    stuPatch.pw = seedStudent.pw;
                 }
                 if (existing && Object.keys(stuPatch).length > 0) {
                     await db.updateOne(Student, { id: seedStudent.id }, { $set: stuPatch });
@@ -372,7 +382,7 @@ const seed = {
         }
 
         // Add newly introduced fictional demo students to existing databases without replacing user-managed records.
-        var missingStudents = unclaimedSeedUsers(initialData.initialStudents, 'student');
+        var missingStudents = await unclaimedSeedUsers(initialData.initialStudents, 'student');
         if (missingStudents.length > 0) {
             await db.insertMany(Student, missingStudents);
             existingStudents = existingStudents.concat(missingStudents);

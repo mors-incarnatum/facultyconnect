@@ -13,7 +13,7 @@ import {
 
 export default function Shell({ role }) {
     const {
-        now, user, signOut, scheduleDraft, setScheduleDraft,
+        now, user, signOut, logoutPending, scheduleDraft, setScheduleDraft,
         saveFacultySchedule, feedback, setFeedback, refreshWorkspace,
     } = useApp();
     const { pathname, search, state, key } = useLocation();
@@ -61,11 +61,19 @@ export default function Shell({ role }) {
         setLeaving(null);
         bypassDraftGuard.current = true;
         if (target === 'logout') {
-            loggingOut.current = true;
-            signOut();
-            navigate('/');
+            completeSignOut();
         } else {
             navigate(target);
+        }
+    }
+
+    async function completeSignOut() {
+        loggingOut.current = true;
+        const result = await signOut();
+        if (result && result.ok) {
+            navigate('/');
+        } else {
+            loggingOut.current = false;
         }
     }
 
@@ -88,9 +96,7 @@ export default function Shell({ role }) {
             handleBlockNavigation('logout');
             return;
         }
-        loggingOut.current = true;
-        signOut();
-        navigate('/');
+        completeSignOut();
     }
 
     function handleNavigation(event) {
@@ -134,6 +140,7 @@ export default function Shell({ role }) {
                 onToggle={handleToggleSidebar}
                 onClose={handleCloseSidebar}
                 onSignOut={handleSignOut}
+                logoutPending={logoutPending}
             />
             <main className="main" id="workspace-content" ref={main} tabIndex={-1}>
                 <div className="topline">

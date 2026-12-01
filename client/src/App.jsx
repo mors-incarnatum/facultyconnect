@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 import FacultyConnectApp from './views/FacultyConnectApp.jsx';
 import ErrorPage from './views/ErrorPage.jsx';
 
@@ -11,6 +12,12 @@ class ErrorBoundary extends React.Component {
 
     static getDerivedStateFromError() {
         return { hasError: true };
+    }
+
+    componentDidUpdate(prevProps) {
+        if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+            this.setState({ hasError: false });
+        }
     }
 
     componentDidCatch(error, info) {
@@ -33,8 +40,11 @@ class ErrorBoundary extends React.Component {
 }
 
 function App() {
+    const location = useLocation();
+    const resetKey = `${location.pathname}${location.search}:${location.key}`;
+
     return (
-        <ErrorBoundary>
+        <ErrorBoundary resetKey={resetKey}>
             <FacultyConnectApp />
         </ErrorBoundary>
     );

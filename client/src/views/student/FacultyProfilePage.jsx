@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useStudentWorkspace } from '../../hooks/useApp.js';
 import PageHead from '../../components/PageHead.jsx';
+import StatusState from '../../components/StatusState.jsx';
 import { getJson } from '../../utils/api.js';
 import FacultyProfileDetails from './components/FacultyProfileDetails.jsx';
 import AvailableSlotsList from './components/AvailableSlotsList.jsx';

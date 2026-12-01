@@ -5,6 +5,7 @@ import { useAppointmentData, useAuthState, useClockState, useFacultyDirectory, u
 import Avatar from '../../components/Avatar.jsx';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
+import StatusState from '../../components/StatusState.jsx';
 import BookingStepper from '../../components/BookingStepper.jsx';
 import { AUTO_DECLINE_HOURS, formatSlotLocation, isRequestOpen, modeLabel, REQUEST_CLOSED_MESSAGE } from '../../utils/presentation.js';
 import { fmtLong, fmtRange } from '../../utils/format.js';

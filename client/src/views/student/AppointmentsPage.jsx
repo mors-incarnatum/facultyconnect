@@ -8,6 +8,7 @@ import { isCurrentAppointment, STATUSES } from '../../utils/presentation.js';
 import { cap } from '../../utils/format.js';
 import StatusState from '../../components/StatusState.jsx';
 import AppointmentDetailCard from './components/AppointmentDetailCard.jsx';
+import AppointmentListItem from './components/AppointmentListItem.jsx';
 import { countByStatus } from '../shared/statusCounts.js';
 import { isSafeRecordId } from '../../utils/validation.js';
 

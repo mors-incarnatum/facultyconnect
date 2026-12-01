@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import Avatar from '../../components/Avatar.jsx';
 import StatusState from '../../components/StatusState.jsx';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';

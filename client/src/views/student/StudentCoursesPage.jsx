@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthState, useFacultyDirectory, useStudentWorkspace } from '../../hooks/useApp.js';
+import Avatar from '../../components/Avatar.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import StatusState from '../../components/StatusState.jsx';
 import { formatSectionSchedule } from '../../utils/enrollment.js';

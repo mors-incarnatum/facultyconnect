@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppointmentData, useAuthState, useStudentWorkspace } from '../../hooks/useApp.js';
 import PageHead from '../../components/PageHead.jsx';
+import StatusState from '../../components/StatusState.jsx';
 import { useFacultyResults } from '../../hooks/useFacultyResults.js';
 import FacultySearchControls from './components/FacultySearchControls.jsx';
 import FacultyDirectoryList from './components/FacultyDirectoryList.jsx';

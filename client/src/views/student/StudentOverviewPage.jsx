@@ -5,6 +5,7 @@ import { useAuthState, useClockState, useFacultyDirectory, useStudentWorkspace }
 import { useStudentRecords } from '../../hooks/useAppointments.js';
 import Avatar from '../../components/Avatar.jsx';
 import Modal from '../../components/Modal.jsx';
+import StatusBadge from '../../components/StatusBadge.jsx';
 import StatusState from '../../components/StatusState.jsx';
 import WeekCalendar from '../../components/WeekCalendar.jsx';
 import { fmtLong, fmtRange, fmtShort } from '../../utils/format.js';

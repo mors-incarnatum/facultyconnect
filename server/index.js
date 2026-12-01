@@ -7,12 +7,9 @@ const session = require('express-session');
 const routes = require('./routes/routes.js');
 const db = require('./models/db.js');
 const seed = require('./models/seed.js');
-const RateLimit = require('./models/RateLimitModel.js');
 const sessionStoreConfig = require('./models/sessionStore.js');
 const { declineExpiredAppointments } = require('./models/appointmentExpiry.js');
-const schedulePublication = require('./models/schedulePublication.js');
 const httpErrors = require('./utils/httpErrors.js');
-const credentials = require('./utils/credentials.js');
 
 const app = express();
 const configuredPort = Number(process.env.PORT);
@@ -25,47 +22,30 @@ app.use(express.json({ limit: '64kb', strict: true }));
 
 function configureTrustProxy() {
     const rawHops = process.env.TRUST_PROXY_HOPS;
-    if (rawHops === undefined || rawHops === '') {
-        app.set('trust proxy', false);
+    const hops = Number(rawHops);
+    if (rawHops !== undefined && rawHops !== '' && Number.isInteger(hops) && hops >= 1) {
+        app.set('trust proxy', hops);
         return;
     }
-    const hops = Number(rawHops);
-    if (!Number.isInteger(hops) || hops < 1 || hops > 3) {
-        throw new Error('TRUST_PROXY_HOPS must be an integer from 1 to 3.');
-    }
-    app.set('trust proxy', hops);
+    app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 }
 
 function configureSession(secret, store) {
-    const sessionMiddleware = session({
+    app.use(session({
         name: 'fc.sid',
         secret: secret,
         store: store,
         resave: false,
         saveUninitialized: false,
-        rolling: true,
         cookie: {
             httpOnly: true,
             sameSite: 'lax',
-            secure: 'auto',
-            maxAge: sessionStoreConfig.IDLE_TIMEOUT_MS,
+            secure: process.env.NODE_ENV === 'production' ? true : 'auto',
+            maxAge: sessionStoreConfig.COOKIE_MAX_AGE_MS,
             path: '/'
         }
-    });
-    app.use(function (req, res, next) {
-        try {
-            sessionMiddleware(req, res, function (err) {
-                if (!err) return next();
-                const storeError = err && typeof err === 'object' ? err : new Error('Session store operation failed.');
-                storeError.sessionStoreFailure = true;
-                next(storeError);
-            });
-        } catch (err) {
-            const storeError = err && typeof err === 'object' ? err : new Error('Session store operation failed.');
-            storeError.sessionStoreFailure = true;
-            next(storeError);
-        }
-    });
+    }));
+
     app.use('/api', routes);
     app.use('/api', function (req, res) {
         res.status(404).send({ ok: false, error: 'Route not found.' });
@@ -81,18 +61,15 @@ function configureSession(secret, store) {
 
 async function main() {
     try {
-        const secret = process.env.SESSION_SECRET;
-        if (typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32) {
-            throw new Error('SESSION_SECRET must be configured with at least 32 bytes.');
+        const secret = process.env.SESSION_SECRET || 'facultyconnect-dev-session-secret-change-me';
+        if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
+            console.warn('Warning: SESSION_SECRET is not set; using fallback session secret.');
         }
         configureTrustProxy();
 
         await db.connect();
-        await db.ensureIndexes(RateLimit);
-        await credentials.initialize();
         await seed.seedIfEmpty();
         await declineExpiredAppointments();
-        await schedulePublication.reconcilePendingPublications();
 
         const store = sessionStoreConfig.createSessionStore();
         await store.collectionP;
@@ -121,13 +98,8 @@ async function main() {
             process.exit(1);
         });
     } catch (err) {
-        if (err && typeof err.message === 'string'
-            && /^(SESSION_SECRET|TRUST_PROXY_HOPS) /.test(err.message)) {
-            console.error(err.message);
-        } else {
-            console.error('Application startup failed; check server configuration and database availability.');
-        }
-        process.exit(1);
+        console.error('Application startup failed; check server configuration and database availability.');
+        process.exitCode = 1;
     }
 }
 

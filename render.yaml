@@ -1,0 +1,10 @@
+services:
+  - type: web
+    runtime: static
+    name: facultyconnect-frontend
+    branch: Phase-3
+    buildCommand: npm install && npm run build --workspace client -- --mode render
+    staticPublishPath: ./client/dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://facultyconnect-ykhj.onrender.com/api

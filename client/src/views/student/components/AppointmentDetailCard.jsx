@@ -48,7 +48,9 @@ export default function AppointmentDetailCard({
                     <div className="day">{fmtLong(slot.date)}</div>
                     <div className="time">{fmtTime(slot.start)}–{fmtTime(slot.end)}</div>
                     <p className="muted">
-                        {slot.mode === 'online' ? formatSlotLocation(slot) : `${modeLabel(slot)} · ${formatSlotLocation(slot)}`}
+                        {slot.mode === 'online'
+                            ? formatSlotLocation(Object.assign({}, slot, { location: sel.joinLocation || '' }))
+                            : `${modeLabel(slot)} · ${formatSlotLocation(slot)}`}
                     </p>
                     <AppointmentGuidance status={sel.status} autoDeclined={sel.autoDeclined} slot={slot} />
                 </>

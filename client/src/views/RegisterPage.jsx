@@ -82,9 +82,16 @@ function RegisterPage() {
                 return;
             }
             setEmailChecking(false);
-            setEmailCheckMessage(res && res.valid
-                ? 'Email format looks valid.'
-                : 'Email format could not be checked. You can still submit your registration.');
+            if (res && res.available === true) {
+                setEmailCheckMessage('Email is available.');
+            } else if (res && res.available === false) {
+                setEmailCheckMessage('');
+                setErrors(function (prev) {
+                    return Object.assign({}, prev, { email: 'An account with this email already exists.' });
+                });
+            } else {
+                setEmailCheckMessage('');
+            }
         }, EMAIL_DEBOUNCE_MS);
     }
 
@@ -216,7 +223,7 @@ function RegisterPage() {
                 />
                 {(emailChecking || emailCheckMessage) && (
                     <p className="muted small" role="status" aria-live="polite">
-                        {emailChecking ? 'Checking email format…' : emailCheckMessage}
+                        {emailChecking ? 'Checking email availability…' : emailCheckMessage}
                     </p>
                 )}
                 {role === 'faculty' && (

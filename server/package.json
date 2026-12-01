@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "node index.js",
     "start": "node index.js",
-    "credentials:migrate": "node models/migrateCredentials.js",
     "dev:test": "node -e \"process.env.NODE_ENV='test'; process.env.PORT='5001'; process.env.APP_ORIGIN='http://localhost:3001'; require('./index.js')\""
   },
   "dependencies": {

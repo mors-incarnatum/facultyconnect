@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { UNIVERSITY } from '../utils/presentation.js';
 import { useAuthState } from '../hooks/useApp.js';
 import { getJson } from '../utils/api.js';
+import Avatar from '../components/Avatar.jsx';
 import StatusState from '../components/StatusState.jsx';
 
 export default function HomePage() {

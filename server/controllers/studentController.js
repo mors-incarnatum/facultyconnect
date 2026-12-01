@@ -12,7 +12,7 @@ const Slot = require('../models/SlotModel.js');
 
 const Appointment = require('../models/AppointmentModel.js');
 const constants = require('../models/constants.js');
-const { findAppointments, declineExpiredAppointments } = require('../models/appointmentExpiry.js');
+const { findAppointments, findStudentAppointments, declineExpiredAppointments } = require('../models/appointmentExpiry.js');
 const { findStudentAppointment } = require('../models/appointmentRelations.js');
 
 const clock = require('../utils/clock.js');
@@ -34,6 +34,13 @@ function withoutMongoMetadata(record) {
     delete result._id;
     delete result.__v;
     return result;
+}
+
+function redactOnlineLocations(slots) {
+    return slots.map(function (slot) {
+        if (slot.mode === 'in-person') return slot;
+        return Object.assign({}, slot, { location: '' });
+    });
 }
 
 /*
@@ -330,7 +337,7 @@ const studentController = {
 
             var initial = await Promise.all([
                 db.findMany(CourseSection, {}, '-_id -__v'),
-                findAppointments({ studentId: studentId })
+                findStudentAppointments({ studentId: studentId })
             ]);
             var courseSections = initial[0];
             var myAppointments = initial[1];
@@ -402,7 +409,7 @@ const studentController = {
                 ok: true,
                 student: student,
                 faculty: faculty,
-                slots: slots,
+                slots: redactOnlineLocations(slots),
                 appointments: mergedAppointments,
                 occupiedSlots: occupiedSlots,
                 courseSections: courseSections
@@ -421,7 +428,7 @@ const studentController = {
     ], async function (req, res) {
         try {
             var query = { studentId: req.actor.id };
-            var appointments = await findAppointments(query, req.query.status);
+            var appointments = await findStudentAppointments(query, req.query.status);
             return res.send(appointments);
         } catch (err) {
             return httpErrors.respondError(res, err, 'Unable to retrieve appointments.');
@@ -492,9 +499,11 @@ const studentController = {
                 && holder == null
             );
 
+            const safeSlot = Object.assign({}, slot);
+            if (safeSlot.mode !== 'in-person') safeSlot.location = '';
             return res.send({
                 available: available,
-                slot: slot,
+                slot: safeSlot,
                 holder: holder ? { slotId: holder.slotId, occupied: true } : null,
                 studentConflict: Boolean(conflictAppt),
                 isTermFaculty: isTermFaculty,

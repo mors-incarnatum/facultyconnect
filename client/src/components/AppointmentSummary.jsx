@@ -37,7 +37,7 @@ function AppointmentSummary({ appointment, children }) {
             )}
             {slot && (
                 <p className="muted faculty-spaced">
-                    {modeLabel(slot)}{slot.location ? ` · ${formatSlotLocation(slot)}` : ''}
+                    {modeLabel(slot)}{(appointment.joinLocation || slot.location) ? ` · ${formatSlotLocation(Object.assign({}, slot, { location: appointment.joinLocation || slot.location }))}` : ''}
                 </p>
             )}
             <strong>{subject}{topic ? ` · ${topic}` : ''}</strong>

@@ -6,20 +6,21 @@ export default defineConfig(function ({ mode }) {
     const env = loadEnv(mode, process.cwd(), "");
     const clientPort = mode === "test" ? 3001 : Number(env.VITE_CLIENT_PORT) || 3000;
     const apiPrefix = env.VITE_API_PREFIX || "/api";
+    const apiBaseUrl = env.VITE_API_BASE_URL || apiPrefix;
     const apiTarget = mode === "test" ? "http://localhost:5001" : env.VITE_API_TARGET || "http://localhost:5000";
 
-    if (mode === "static") {
+    if (mode === "static" || mode === "render") {
         return {
             base: "./",
             plugins: [react(), viteSingleFile()],
             define: {
-                // Keep cookie and CSRF requests on the origin serving the app.
-                "import.meta.env.VITE_API_BASE_URL": JSON.stringify(apiPrefix),
+                // Allow hosted static builds to call the deployed API service.
+                "import.meta.env.VITE_API_BASE_URL": JSON.stringify(apiBaseUrl),
             },
             // Keep generated cache outside the dependency directory, which may be read-only.
             cacheDir: ".vite",
             build: {
-                outDir: "dist-static",
+                outDir: mode === "render" ? "dist" : "dist-static",
             },
         };
     }

@@ -48,21 +48,6 @@ function AppProvider({ children }) {
                                 <AppointmentDataContext.Provider value={contexts.appointmentData}>
                                     <StudentWorkspaceContext.Provider value={contexts.studentWorkspace}>
                                         <FacultyWorkspaceContext.Provider value={contexts.facultyWorkspace}>
-                                            {value.logoutError && (
-                                                <div className="system-banner" role="alert">
-                                                    <div className="system-banner-body">
-                                                        <span>{value.logoutError}</span>
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        className="btn sm"
-                                                        onClick={value.retrySignOut}
-                                                        disabled={value.logoutPending}
-                                                    >
-                                                        {value.logoutPending ? 'Retrying…' : 'Retry sign out'}
-                                                    </button>
-                                                </div>
-                                            )}
                                             {content}
                                         </FacultyWorkspaceContext.Provider>
                                     </StudentWorkspaceContext.Provider>

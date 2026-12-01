@@ -412,19 +412,14 @@ export function useAppState() {
             session: session,
             ready: accounts.ready,
             sessionError: accounts.sessionError,
-            logoutPending: accounts.logoutPending,
-            logoutError: accounts.logoutError,
-            authLocked: Boolean(accounts.logoutError || accounts.logoutPending),
             signIn: accounts.signIn,
             signOut: accounts.signOut,
             register: accounts.register,
             checkEmail: accounts.checkEmail,
             restoreSession: accounts.restoreSession,
-            retrySignOut: accounts.signOut,
         };
-    }, [user, session, accounts.ready, accounts.sessionError, accounts.logoutPending,
-        accounts.logoutError, accounts.signIn, accounts.signOut, accounts.register,
-        accounts.checkEmail, accounts.restoreSession]);
+    }, [user, session, accounts.ready, accounts.sessionError, accounts.signIn,
+        accounts.signOut, accounts.register, accounts.checkEmail, accounts.restoreSession]);
 
     const facultyRecordsContext = useMemo(function () {
         return { faculty: faculty, setFaculty: setFaculty, getFaculty: getFaculty };
@@ -519,9 +514,6 @@ export function useAppState() {
             loading: loading,
             loadError: loadError,
             signInHydrationFailed: signInHydrationFailed,
-            logoutPending: accounts.logoutPending,
-            logoutError: accounts.logoutError,
-            retrySignOut: accounts.signOut,
             reload: reload,
         };
     }, [
@@ -537,9 +529,6 @@ export function useAppState() {
         facultyWorkspaceContext,
         loadError,
         signInHydrationFailed,
-        accounts.logoutPending,
-        accounts.logoutError,
-        accounts.signOut,
         reload,
     ]);
 }

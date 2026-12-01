@@ -28,7 +28,8 @@ function publicSlot(slot) {
         start: slot.start,
         end: slot.end,
         mode: slot.mode,
-        location: slot.location,
+        // Online location contains a join secret; only an authorized appointment view may return it.
+        location: slot.mode === 'in-person' ? slot.location : '',
         campus: slot.campus || ''
     };
 }
@@ -126,11 +127,13 @@ const profileController = {
                 var availableSlots = slots.filter(function (slot) {
                     return presentation.isRequestOpen(slot, now) && !presentation.hasActiveHolder(appointments, slot, now);
                 });
+                const publicSlots = slots.map(publicSlot);
+                const publicAvailableSlots = availableSlots.map(publicSlot);
                 return res.send({
                     ok: true,
                     faculty: enrichedFaculty,
-                    slots: slots.map(publicSlot),
-                    availableSlots: availableSlots.map(publicSlot),
+                    slots: publicSlots,
+                    availableSlots: publicAvailableSlots,
                     occupiedSlots: occupiedSlots
                 });
             }

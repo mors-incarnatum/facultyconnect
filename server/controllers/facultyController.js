@@ -60,36 +60,6 @@ function serializeConsultationWrite(handler) {
     };
 }
 
-// rejects overlapping schedule publications before the shared write queue can
-// serialize them into two separate successful publications
-const schedulePublicationInFlight = new Set();
-
-/*
-    prevents a second structurally valid publication for the same faculty from
-    waiting in the write queue and publishing after the first clears its marker
-*/
-function rejectOverlappingSchedulePublication(handler) {
-    return function (req, res, next) {
-        var body = req.body || {};
-        var facultyId = req.actor && req.actor.id;
-        var schedule = body.schedule;
-
-        // Preserve the controller's existing validation response for malformed bodies.
-        if (!facultyId || !schedule || typeof schedule !== 'object' || !Array.isArray(schedule.weekly)) {
-            return handler(req, res, next);
-        }
-
-        if (schedulePublicationInFlight.has(facultyId)) {
-            return res.status(409).send({ ok: false, error: 'A schedule publication is already in progress.' });
-        }
-
-        schedulePublicationInFlight.add(facultyId);
-        return Promise.resolve(handler(req, res, next)).finally(function () {
-            schedulePublicationInFlight.delete(facultyId);
-        });
-    };
-}
-
 /*
     finds a slot in an array by its `id` field
 */
@@ -509,7 +479,7 @@ const facultyController = {
     */
     postSaveSchedule: validation.withValidation([
         validation.validateBody(['schedule'], ['schedule'], { schedule: 'object' }, validation.scheduleBodyCheck)
-    ], rejectOverlappingSchedulePublication(serializeFacultyWrite(async function (req, res) {
+    ], serializeFacultyWrite(async function (req, res) {
         try {
             var body = req.body || {};
             var result = await schedulePublication.publishFacultySchedule(req.actor.id, body.schedule);
@@ -517,7 +487,7 @@ const facultyController = {
         } catch (err) {
             return httpErrors.respondError(res, err, 'Unable to publish weekly schedule.');
         }
-    })))
+    }))
 
 };
 

@@ -37,7 +37,6 @@ async function createFacultyAccount(accountData) {
         name: accountData.name,
         email: accountData.email,
         passwordHash: passwordHash,
-        isSeedAccount: false,
         rank: 'Faculty',
         department: accountData.department,
         specialties: [],
@@ -80,7 +79,6 @@ async function createStudentAccount(accountData) {
         name: accountData.name,
         email: accountData.email,
         passwordHash: await credentials.hashPassword(accountData.password),
-        isSeedAccount: false,
         program: 'Undeclared'
     });
     return student ? { user: sessionAuth.safeUser(student) } : null;
@@ -142,13 +140,18 @@ const signupController = {
         }
     }),
 
-    /* confirms public email syntax without revealing whether an account exists */
+    /* checks whether an email address is available during registration */
     getCheckEmail: validation.withValidation([
         validation.validateQuery(['email'], ['email'], { email: 254 }, validation.emailCheck)
     ], async function (req, res) {
-        // Public syntax feedback must not disclose whether an address has an account.
         res.set('Cache-Control', 'no-store');
-        return res.send({ ok: true, valid: true });
+        try {
+            const email = req.query.email.trim().toLowerCase();
+            const existing = await db.findOne(User, { email: email }, 'id', { lean: true });
+            return res.send({ ok: true, available: !existing });
+        } catch (err) {
+            return httpErrors.respondError(res, err, 'Unable to check email availability.');
+        }
     })
 };
 

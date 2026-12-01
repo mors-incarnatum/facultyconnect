@@ -14,7 +14,7 @@ import {
 
 export default function Shell({ role }) {
     const { now } = useClockState();
-    const { user, signOut, logoutPending } = useAuthState();
+    const { user, signOut } = useAuthState();
     const { scheduleDraft, setScheduleDraft, saveFacultySchedule } = useFacultyWorkspace();
     const { feedback, setFeedback } = useFeedback();
     const { pathname, search, state, key } = useLocation();
@@ -22,6 +22,7 @@ export default function Shell({ role }) {
     const [leaving, setLeaving] = useState(null);
     const [draftError, setDraftError] = useState('');
     const [open, setOpen] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
     const loggingOut = useRef(false);
     const bypassDraftGuard = useRef(false);
     const main = useRef(null);
@@ -61,12 +62,18 @@ export default function Shell({ role }) {
     }
 
     async function completeSignOut() {
+        if (signingOut) return;
+        setSigningOut(true);
         loggingOut.current = true;
-        const result = await signOut();
-        if (result && result.ok) {
-            navigate('/');
-        } else {
-            loggingOut.current = false;
+        try {
+            const result = await signOut();
+            if (result && result.ok) {
+                navigate('/');
+            } else {
+                loggingOut.current = false;
+            }
+        } finally {
+            setSigningOut(false);
         }
     }
 
@@ -135,7 +142,7 @@ export default function Shell({ role }) {
                 onToggle={handleToggleSidebar}
                 onClose={handleCloseSidebar}
                 onSignOut={handleSignOut}
-                logoutPending={logoutPending}
+                logoutPending={signingOut}
             />
             <main className="main" id="workspace-content" ref={main} tabIndex={-1}>
                 <div className="topline">

@@ -66,5 +66,18 @@ async function findAppointments(filter, status, knownSlots) {
     }).filter(appointment => !status || appointment.status === status);
 }
 
+async function findStudentAppointments(filter, status, knownSlots) {
+    const appointments = await findAppointments(filter, status, knownSlots);
+    const slotIds = appointments.map(function (appointment) { return appointment.slotId; }).filter(Boolean);
+    if (!slotIds.length) return appointments;
+    const slots = knownSlots || await db.findMany(Slot, { id: { $in: slotIds } }, 'id mode location', { lean: true });
+    const byId = new Map(slots.map(function (slot) { return [slot.id, slot]; }));
+    return appointments.map(function (appointment) {
+        const slot = byId.get(appointment.slotId);
+        if (!slot || slot.mode !== 'online' || appointment.status !== 'confirmed') return appointment;
+        return Object.assign({}, appointment, { joinLocation: slot.location || '' });
+    });
+}
+
 // exports the appointment expiry helpers for startup sweeps and read queries
-module.exports = { declineExpiredAppointments, findAppointments };
+module.exports = { declineExpiredAppointments, findAppointments, findStudentAppointments };

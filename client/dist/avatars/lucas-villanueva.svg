@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-s9" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a5b7a" />
+      <stop offset="100%" stop-color="#1e344a" />
+    </linearGradient>
+    <linearGradient id="skin-s9" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f2cba8" />
+      <stop offset="100%" stop-color="#d8a880" />
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="32" fill="url(#bg-s9)" />
+  <!-- Neck & Denim Jacket over Tee -->
+  <path d="M69 95 L91 95 L96 118 L64 118 Z" fill="#d8a880" />
+  <path d="M66 112 L94 112 L96 160 L64 160 Z" fill="#e5e9ef" />
+  <path d="M26 160 C28 126 48 114 66 114 L74 138 L74 160 Z" fill="#32567a" />
+  <path d="M134 160 C132 126 112 114 94 114 L86 138 L86 160 Z" fill="#32567a" />
+  <!-- Hair back -->
+  <path d="M51 67 C50 37 64 26 80 26 C96 26 110 37 109 67 Z" fill="#1e1c1a" />
+  <!-- Face -->
+  <path d="M54 66 C54 44 65 39 80 39 C95 39 106 44 106 66 C106 89 95 106 80 106 C65 106 54 89 54 66 Z" fill="url(#skin-s9)" />
+  <!-- Hair top: clean crop -->
+  <path d="M49 52 C51 30 65 23 80 23 C95 23 109 30 111 52 C104 40 93 34 80 34 C67 34 56 40 49 52 Z" fill="#1a1816" />
+  <!-- Rectangular Glasses -->
+  <rect x="57" y="61" width="21" height="15" rx="3" fill="none" stroke="#25282e" stroke-width="2.2" />
+  <rect x="82" y="61" width="21" height="15" rx="3" fill="none" stroke="#25282e" stroke-width="2.2" />
+  <line x1="78" y1="68" x2="82" y2="68" stroke="#25282e" stroke-width="2.2" />
+  <!-- Eyes -->
+  <circle cx="67.5" cy="68.5" r="3" fill="#1d1917" />
+  <circle cx="92.5" cy="68.5" r="3" fill="#1d1917" />
+  <circle cx="68.5" cy="67.5" r="1" fill="#ffffff" />
+  <circle cx="93.5" cy="67.5" r="1" fill="#ffffff" />
+  <!-- Brows -->
+  <path d="M59 57 Q68 54 75 57" fill="none" stroke="#1a1816" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M85 57 Q92 54 101 57" fill="none" stroke="#1a1816" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Nose -->
+  <path d="M80 70 L78 79 L83 79" fill="none" stroke="#bc8b64" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Smile -->
+  <path d="M72 87 Q80 95 88 87" fill="none" stroke="#a34e4e" stroke-width="2.2" stroke-linecap="round" />
+</svg>

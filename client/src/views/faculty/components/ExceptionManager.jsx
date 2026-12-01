@@ -74,7 +74,9 @@ export default function ExceptionManager({
                 })}
             </ul>
             <p className="muted small">
-                {exceptions.length ? `${exceptions.length} date exception(s).` : 'No exceptions added yet.'}{' '}
+                {exceptions.length
+                    ? `${exceptions.length} date ${exceptions.length === 1 ? 'exception' : 'exceptions'}.`
+                    : 'No exceptions added yet.'}{' '}
                 Save changes publishes the next {horizonText}.
             </p>
         </section>

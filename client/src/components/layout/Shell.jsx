@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useAuthState, useClockState, useFacultyWorkspace, useFeedback } from '../../hooks/useApp.js';
 import { todayLabel } from '../../utils/presentation.js';
 import WorkspaceTrail from './WorkspaceTrail.jsx';
 import WorkspaceSidebar from './WorkspaceSidebar.jsx';
 import ScheduleDraftGuard from '../ScheduleDraftGuard.jsx';
+import ErrorPage from '../../views/ErrorPage.jsx';
 import {
     isLeavingAvailability,
     useDraftGuardEffects,
@@ -12,10 +13,10 @@ import {
 } from './useShellNavigation.js';
 
 export default function Shell({ role }) {
-    const {
-        now, user, signOut, logoutPending, scheduleDraft, setScheduleDraft,
-        saveFacultySchedule, feedback, setFeedback, refreshWorkspace,
-    } = useApp();
+    const { now } = useClockState();
+    const { user, signOut, logoutPending } = useAuthState();
+    const { scheduleDraft, setScheduleDraft, saveFacultySchedule } = useFacultyWorkspace();
+    const { feedback, setFeedback } = useFeedback();
     const { pathname, search, state, key } = useLocation();
     const navigate = useNavigate();
     const [leaving, setLeaving] = useState(null);
@@ -30,14 +31,6 @@ export default function Shell({ role }) {
             loggingOut.current = false;
         }
     }, [user]);
-
-    const userId = user && user.id;
-    const userRole = user && user.role;
-    useEffect(function () {
-        if (userId && userRole === role) {
-            refreshWorkspace({ id: userId, role: userRole }, userRole);
-        }
-    }, [pathname, userId, userRole, role, refreshWorkspace]);
 
     const handleBlockNavigation = useCallback(function (target) {
         setLeaving(target);
@@ -121,7 +114,9 @@ export default function Shell({ role }) {
 
     if (!user && loggingOut.current) { return null; }
     if (!user) { return <Navigate to="/login" replace state={{ from: pathname + search, role }} />; }
-    if (user.role !== role) { return <Navigate to={`/${user.role}`} replace />; }
+    if (user.role !== role) {
+        return <ErrorPage status={403} recoveryTo={`/${user.role}`} recoveryLabel="Open my workspace" />;
+    }
 
     return (
         <div className={`shell workspace-v2 workspace-${role}`} onClickCapture={handleNavigation}>

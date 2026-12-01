@@ -41,8 +41,16 @@ function destroySession(req) {
 }
 
 async function loadCurrentActor(req) {
-    if (!req.session || !req.session.actorId) return null;
+    if (!req.session || !req.session.actorId) {
+        const cookieHeader = req.headers && req.headers.cookie;
+        req.sessionWasInvalid = typeof cookieHeader === 'string'
+            && cookieHeader.split(';').some(function (part) {
+                return part.trim().startsWith('fc.sid=');
+            });
+        return null;
+    }
     if (requestHasExpiredSession(req)) {
+        req.sessionWasInvalid = true;
         await destroySession(req);
         return null;
     }
@@ -53,11 +61,13 @@ async function loadCurrentActor(req) {
         USER_PROJECTION + ' +isSeedAccount'
     );
     if (!user || !user.id || !['student', 'faculty'].includes(user.role)) {
+        req.sessionWasInvalid = true;
         await destroySession(req);
         return null;
     }
     req.sessionActorIsSeed = user.isSeedAccount === true;
     if (req.sessionActorIsSeed && process.env.NODE_ENV === 'production') {
+        req.sessionWasInvalid = true;
         await destroySession(req);
         return null;
     }
@@ -67,6 +77,7 @@ async function loadCurrentActor(req) {
 function optionalAuth(req, res, next) {
     loadCurrentActor(req).then(function (actor) {
         req.actor = actor;
+        if (!actor && req.sessionWasInvalid) clearSessionCookie(req, res);
         next();
     }).catch(function () {
         sendUnavailable(res);
@@ -78,6 +89,7 @@ function requireAuth(role) {
         res.set('Cache-Control', 'no-store');
         loadCurrentActor(req).then(function (actor) {
             if (!actor) {
+                if (req.sessionWasInvalid) clearSessionCookie(req, res);
                 return res.status(401).send({ ok: false, error: 'Authentication required.' });
             }
             if (role && actor.role !== role) {
@@ -95,14 +107,28 @@ function safeTokenMatch(expected, received) {
     if (typeof expected !== 'string' || typeof received !== 'string') return false;
     const expectedBytes = Buffer.from(expected);
     const receivedBytes = Buffer.from(received);
-    return expectedBytes.length === receivedBytes.length
+    return expectedBytes.length > 0
+        && expectedBytes.length === receivedBytes.length
         && crypto.timingSafeEqual(expectedBytes, receivedBytes);
+}
+
+function clearSessionCookie(req, res) {
+    res.clearCookie('fc.sid', {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: Boolean(req.secure)
+    });
 }
 
 function requireCsrf(req, res, next) {
     const supplied = req.get('X-CSRF-Token');
     if (!hasValidCsrf(req, supplied)) {
-        return res.status(403).send({ ok: false, error: 'Request verification failed. Refresh and try again.' });
+        return res.status(403).send({
+            ok: false,
+            code: 'CSRF_INVALID',
+            error: 'Request verification failed. Refresh and try again.'
+        });
     }
     next();
 }
@@ -137,7 +163,10 @@ function hasTrustedOrigin(req) {
     const configured = normalizeOrigin(process.env.APP_ORIGIN || '');
     if (configured && origin === configured) return true;
 
-    const requestOrigin = normalizeOrigin(req.protocol + '://' + req.get('host'));
+    const host = req.get('host');
+    const requestOrigin = typeof host === 'string' && host
+        ? normalizeOrigin(req.protocol + '://' + host)
+        : '';
     if (requestOrigin && origin === requestOrigin) return true;
 
     if (process.env.NODE_ENV !== 'production'
@@ -169,5 +198,6 @@ module.exports = {
     requireTrustedJsonOrigin: requireTrustedJsonOrigin,
     requestHasExpiredSession: requestHasExpiredSession,
     destroySession: destroySession,
+    clearSessionCookie: clearSessionCookie,
     newCsrfToken: newCsrfToken
 };

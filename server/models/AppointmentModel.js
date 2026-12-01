@@ -3,6 +3,7 @@ var mongoose = require('mongoose');
 
 // import shared appointment statuses from ./constants.js
 var constants = require('./constants.js');
+var appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 
 // defines the schema for collection `appointments`
 var AppointmentSchema = new mongoose.Schema({
@@ -23,7 +24,7 @@ var AppointmentSchema = new mongoose.Schema({
         type: String,
         required: true,
         enum: constants.APPOINTMENT_STATUSES,
-        default: 'pending'
+        default: appointmentPolicy.PENDING
     },
     subject: {
         type: String,
@@ -48,15 +49,15 @@ var AppointmentSchema = new mongoose.Schema({
 
 // prevent contradictory status combinations where autoDeclined is true without declined status
 AppointmentSchema.pre('validate', function () {
-    if (this.autoDeclined && this.status !== 'declined') {
+    if (this.autoDeclined && this.status !== appointmentPolicy.DECLINED) {
         this.invalidate('autoDeclined', 'Only declined appointments can be marked autoDeclined.');
     }
 });
 
-// allow at most one active (pending or confirmed) booking per consultation slot
+// allow at most one active booking per consultation slot
 AppointmentSchema.index(
     { slotId: 1 },
-    { unique: true, partialFilterExpression: { status: { $in: ['pending', 'confirmed'] } } }
+    { unique: true, partialFilterExpression: { status: { $in: appointmentPolicy.ACTIVE.slice() } } }
 );
 
 // index studentId for student appointment queries

@@ -9,13 +9,14 @@ const Slot = require('./SlotModel.js');
 
 // import module presentation from ../utils/presentation.js
 const presentation = require('../utils/presentation.js');
+const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 
 /*
     identifies slot IDs whose pending appointments have passed the 24-hour
     request deadline relative to the given timestamp
 */
 async function expiredSlotIds(appointments, now, knownSlots) {
-    const pendingIds = appointments.filter(a => a.status === 'pending').map(a => a.slotId);
+    const pendingIds = appointments.filter(a => a.status === appointmentPolicy.PENDING).map(a => a.slotId);
     if (!pendingIds.length) {
         return new Set();
     }
@@ -29,33 +30,39 @@ async function expiredSlotIds(appointments, now, knownSlots) {
     are still pending
 */
 async function declineExpiredAppointments(now) {
-    const pending = await db.findMany(Appointment, { status: 'pending' }, 'slotId status');
+    const pending = await db.findMany(Appointment, { status: appointmentPolicy.PENDING }, 'slotId status');
     const expired = await expiredSlotIds(pending, now || new Date());
     if (expired.size) {
-        await db.updateMany(Appointment, { slotId: { $in: [...expired] }, status: 'pending' }, {
-            $set: { status: 'declined', autoDeclined: true }
+        await db.updateMany(Appointment, { slotId: { $in: [...expired] }, status: appointmentPolicy.PENDING }, {
+            $set: { status: appointmentPolicy.DECLINED, autoDeclined: true }
         });
     }
 }
 
 /*
-    queries appointments matching filter/status while persisting and reflecting
-    any newly expired pending consultations immediately on read
+    queries appointments matching filter/status and reflects newly expired
+    pending consultations without writing during a read
 */
 async function findAppointments(filter, status, knownSlots) {
     const query = { ...filter };
     if (status) {
-        query.status = status === 'declined' ? { $in: ['declined', 'pending'] } : status;
+        query.status = status === appointmentPolicy.DECLINED
+            ? { $in: [appointmentPolicy.DECLINED, appointmentPolicy.PENDING] }
+            : status;
     }
-    const records = await db.findMany(Appointment, query, '-__v', { lean: true });
+    const records = await db.findMany(Appointment, query, '-_id -__v', { lean: true });
     const expired = await expiredSlotIds(records, new Date(), knownSlots);
     // Do not persist during GET/read paths. The returned projection still
     // reflects the derived expiry state for the current request.
     return records.map(function (appointment) {
-        if (appointment.status === 'pending' && expired.has(appointment.slotId)) {
-            return { ...appointment, status: 'declined', autoDeclined: true };
+        var clean = { ...appointment };
+        delete clean._id;
+        delete clean.__v;
+        if (appointment.status === appointmentPolicy.PENDING && expired.has(appointment.slotId)) {
+            clean.status = appointmentPolicy.DECLINED;
+            clean.autoDeclined = true;
         }
-        return appointment;
+        return clean;
     }).filter(appointment => !status || appointment.status === status);
 }
 

@@ -1,11 +1,14 @@
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const CAMPUSES = ['Manila', 'Laguna', ''];
-const SCHEDULE_WEEKS = [1, 2, 3, 4, 6, 8, 12, 16];
-const STATUSES = ['pending', 'confirmed', 'completed', 'declined', 'cancelled'];
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const constants = require('../models/constants.js');
+const schedulePolicy = require('../../shared/schedulePolicy.mjs');
+const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
+const DAYS = constants.DAYS;
+const CAMPUSES = constants.OPTIONAL_CAMPUSES;
+const SCHEDULE_WEEKS = constants.SCHEDULE_WEEKS;
+const STATUSES = constants.APPOINTMENT_STATUSES;
+const EMAIL_PATTERN = constants.EMAIL_PATTERN;
+const ID_PATTERN = constants.ID_PATTERN;
+const DATE_PATTERN = constants.DATE_REGEX;
+const TIME_PATTERN = constants.TIME_REGEX;
 
 function isPlainObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -72,6 +75,13 @@ function validateBody(allowed, required, limits, check) {
         Object.keys(body).forEach(function (key) {
             const value = body[key];
             const limit = limits[key];
+            if (limit === undefined) {
+                fields[key] = 'This value is not supported.';
+                return;
+            }
+            if (value === null && !required.includes(key) && typeof limit === 'number') {
+                return;
+            }
             if (limit === 'object' && !isPlainObject(value)) {
                 fields[key] = 'Use a valid object.';
             } else if (limit === 'array' && !Array.isArray(value)) {
@@ -94,7 +104,7 @@ function validateBody(allowed, required, limits, check) {
 function validateIdParam(req, res, next) {
     const id = req.params && req.params.id;
     if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
-        return sendInvalid(res, { id: 'Use a valid resource identifier.' });
+        return sendInvalid(res, { id: 'Use a valid ID.' });
     }
     next();
 }
@@ -118,7 +128,7 @@ function withValidation(middlewares, handler) {
 function checkEmail(email) {
     return typeof email === 'string'
         && email.length <= 254
-        && EMAIL_PATTERN.test(email.trim());
+        && EMAIL_PATTERN.test(email);
 }
 
 function validDate(value) {
@@ -138,9 +148,25 @@ function validateSchedule(schedule) {
         || schedule.location.length > 120
         || typeof schedule.campus !== 'string'
         || !CAMPUSES.includes(schedule.campus)
-        || schedule.weekly.length > 7
-        || schedule.exceptions.length > 100) {
+        || schedule.weekly.length > 7) {
         return { schedule: 'Use a valid weekly schedule.' };
+    }
+    if (schedule.exceptions.length > schedulePolicy.MAX_EXCEPTIONS) {
+        return {
+            'schedule.exceptions': `A schedule can include at most ${schedulePolicy.MAX_EXCEPTIONS} exception ranges. Remove extra ranges before publishing.`
+        };
+    }
+
+    const campusMissing = schedule.weekly.some(function (row) {
+        return row && row.enabled && Array.isArray(row.intervals) && row.intervals.some(function (interval) {
+            const campus = interval && typeof interval.campus === 'string' && interval.campus.trim()
+                ? interval.campus.trim()
+                : schedule.campus.trim();
+            return !['Manila', 'Laguna'].includes(campus);
+        });
+    });
+    if (campusMissing) {
+        return { 'schedule.weekly': 'Choose a campus before publishing weekly time slots.' };
     }
 
     const seenDays = new Set();
@@ -151,17 +177,11 @@ function validateSchedule(schedule) {
             || !DAYS.includes(row.day)
             || seenDays.has(row.day)
             || typeof row.enabled !== 'boolean'
-            || !Array.isArray(row.intervals)
-            || row.intervals.length > 12) {
+            || !Array.isArray(row.intervals)) {
             errors['schedule.weekly'] = 'Use unique weekdays and valid availability rows.';
             break;
         }
         seenDays.add(row.day);
-        if (row.enabled && row.intervals.length === 0) {
-            errors['schedule.weekly'] = 'Each enabled weekday needs at least one interval.';
-            break;
-        }
-        let previousIntervalEnd = '';
         for (let j = 0; j < row.intervals.length; j++) {
             const interval = row.intervals[j];
             if (!isPlainObject(interval)
@@ -177,26 +197,28 @@ function validateSchedule(schedule) {
                 errors['schedule.weekly'] = 'Use valid time intervals and locations.';
                 break;
             }
-            const startMinutes = Number(interval.start.slice(0, 2)) * 60 + Number(interval.start.slice(3));
-            const endMinutes = Number(interval.end.slice(0, 2)) * 60 + Number(interval.end.slice(3));
-            if (endMinutes <= startMinutes
-                || (endMinutes - startMinutes) % 30 !== 0
-                || (row.enabled && !(interval.location.trim() || schedule.location.trim()))
-                || (previousIntervalEnd && interval.start < previousIntervalEnd)) {
-                errors['schedule.weekly'] = 'Intervals need ordered 30-minute ranges and locations.';
-                break;
-            }
-            previousIntervalEnd = interval.end;
         }
         if (errors['schedule.weekly']) break;
+
+        const dayError = schedulePolicy.validateScheduleDay(row, {
+            resolveLocation: function (interval) {
+                return interval.location.trim() || schedule.location.trim();
+            }
+        });
+        if (dayError) {
+            const messages = {
+                tooManyIntervals: `Each weekday can include at most ${schedulePolicy.MAX_INTERVALS_PER_DAY} intervals. Remove extra intervals before publishing.`,
+                missingIntervals: 'Each enabled weekday needs at least one interval.',
+                invalidInterval: 'Use positive time ranges in 30-minute increments.',
+                missingLocation: 'Enter a location for each interval or set the schedule location.',
+                overlap: 'Intervals must not overlap.',
+                outOfOrder: 'Enter intervals in chronological order.'
+            };
+            errors['schedule.weekly'] = messages[dayError.code] || 'Use valid weekly availability intervals.';
+            break;
+        }
     }
 
-    let previousEnd = '';
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    const horizon = new Date(today.getTime() + schedule.weeks * 7 * 24 * 60 * 60 * 1000);
-    const firstAllowedDate = today.toISOString().slice(0, 10);
-    const lastAllowedDate = horizon.toISOString().slice(0, 10);
     for (let i = 0; i < schedule.exceptions.length; i++) {
         const exception = schedule.exceptions[i];
         let start;
@@ -211,19 +233,13 @@ function validateSchedule(schedule) {
             start = exception.start;
             end = exception.end;
         } else {
-            errors['schedule.exceptions'] = 'Use valid ordered date ranges.';
+            errors['schedule.exceptions'] = 'Use valid exception date ranges.';
             break;
         }
-        if (!validDate(start)
-            || !validDate(end)
-            || start > end
-            || start < firstAllowedDate
-            || end > lastAllowedDate
-            || (previousEnd && start <= previousEnd)) {
-            errors['schedule.exceptions'] = 'Use valid, ordered, non-overlapping date ranges.';
+        if (!validDate(start) || !validDate(end) || start > end) {
+            errors['schedule.exceptions'] = 'Use valid exception date ranges.';
             break;
         }
-        previousEnd = end;
     }
     return Object.keys(errors).length ? errors : null;
 }
@@ -248,10 +264,10 @@ function registrationCheck(body) {
         fields.name = 'Enter a name between 2 and 100 characters.';
     }
     if (!checkEmail(body.email)) fields.email = 'Enter a valid email address.';
-    if (typeof body.password !== 'string'
-        || body.password.length < 8
-        || Buffer.byteLength(body.password, 'utf8') > 72) {
-        fields.password = 'Use at least 8 characters and no more than 72 UTF-8 bytes.';
+    if (typeof body.password !== 'string' || body.password.length < 8) {
+        fields.password = 'Use at least 8 characters.';
+    } else if (Buffer.byteLength(body.password, 'utf8') > 72) {
+        fields.password = 'Password is too long. Use a shorter password.';
     }
     if (typeof body.confirmPassword !== 'string' || body.confirmPassword !== body.password) {
         fields.confirmPassword = 'Passwords must match.';
@@ -266,18 +282,18 @@ function registrationCheck(body) {
     return Object.keys(fields).length ? fields : null;
 }
 
-function appointmentCheck(body, allowDescription) {
+function appointmentCreateCheck(body) {
     const fields = {};
     if (typeof body.slotId !== 'string' || !ID_PATTERN.test(body.slotId)) fields.slotId = 'Select a valid consultation slot.';
     if (typeof body.subject !== 'string' || body.subject.trim().length < 1 || body.subject.trim().length > 120) {
-        fields.subject = 'Enter a subject between 1 and 120 characters.';
+        fields.subject = 'Enter a subject or course.';
     }
     if (typeof body.topic !== 'string' || body.topic.trim().length < 1 || body.topic.trim().length > 160) {
         fields.topic = 'Enter a topic between 1 and 160 characters.';
     }
-    if (allowDescription && body.description !== undefined
+    if (body.description != null
         && (typeof body.description !== 'string' || body.description.length > 1000)) {
-        fields.description = 'Description must be no more than 1000 characters.';
+        fields.description = 'Preparation notes must be no more than 1000 characters.';
     }
     return Object.keys(fields).length ? fields : null;
 }
@@ -287,12 +303,22 @@ function slotCheck(body) {
     if (!validDate(body.date)) fields.date = 'Enter a valid calendar date.';
     if (typeof body.start !== 'string' || !TIME_PATTERN.test(body.start)) fields.start = 'Enter a valid start time.';
     if (typeof body.end !== 'string' || !TIME_PATTERN.test(body.end)) fields.end = 'Enter a valid end time.';
+    if (typeof body.start === 'string' && TIME_PATTERN.test(body.start)
+        && typeof body.end === 'string' && TIME_PATTERN.test(body.end)) {
+        const startMinutes = Number(body.start.slice(0, 2)) * 60 + Number(body.start.slice(3));
+        const endMinutes = Number(body.end.slice(0, 2)) * 60 + Number(body.end.slice(3));
+        if (endMinutes <= startMinutes || endMinutes - startMinutes !== 30) {
+            fields.end = 'Choose an end time 30 minutes after the start time.';
+        }
+    }
     if (!['in-person', 'online'].includes(body.mode)) fields.mode = 'Choose a valid consultation mode.';
     if (typeof body.location !== 'string' || !body.location.trim() || body.location.length > 120) {
         fields.location = 'Enter meeting details no longer than 120 characters.';
     }
     if (body.mode === 'in-person' && !['Manila', 'Laguna'].includes(body.campus)) {
         fields.campus = 'Choose a valid campus for an in-person consultation.';
+    } else if (body.mode === 'online' && body.campus !== undefined && body.campus !== '') {
+        fields.campus = 'Online consultations do not use a campus.';
     } else if (body.campus !== undefined
         && (typeof body.campus !== 'string' || !CAMPUSES.includes(body.campus))) {
         fields.campus = 'Choose a valid campus.';
@@ -301,20 +327,14 @@ function slotCheck(body) {
 }
 
 function statusCheck(body) {
-    return ['confirmed', 'declined', 'completed', 'cancelled'].includes(body.status)
+    return appointmentPolicy.FACULTY_TRANSITION_TARGETS.includes(body.status)
         ? null
         : { status: 'Choose a valid consultation status.' };
 }
 
-function consultationStatusQueryCheck(query) {
+function statusQueryCheck(query) {
     return query.status && !STATUSES.includes(query.status)
         ? { status: 'Choose a valid consultation status.' }
-        : null;
-}
-
-function appointmentStatusQueryCheck(query) {
-    return query.status && !STATUSES.includes(query.status)
-        ? { status: 'Choose a valid appointment status.' }
         : null;
 }
 
@@ -330,14 +350,12 @@ function slotIdQueryCheck(query) {
         : { slotId: 'Select a valid consultation slot.' };
 }
 
-function appointmentCreateCheck(body) {
-    return appointmentCheck(body, true);
-}
-
 function topicUpdateCheck(body) {
     const fields = {};
-    if (typeof body.subject !== 'string' || !body.subject.trim()) fields.subject = 'Enter a subject.';
-    if (typeof body.topic !== 'string' || !body.topic.trim()) fields.topic = 'Enter a topic.';
+    if (typeof body.subject !== 'string' || !body.subject.trim()) fields.subject = 'Enter a subject or course.';
+    if (typeof body.topic !== 'string' || !body.topic.trim() || body.topic.trim().length > 160) {
+        fields.topic = 'Enter a topic no longer than 160 characters.';
+    }
     return Object.keys(fields).length ? fields : null;
 }
 
@@ -354,11 +372,9 @@ module.exports = {
     emailCheck: emailCheck,
     loginCheck: loginCheck,
     registrationCheck: registrationCheck,
-    appointmentCheck: appointmentCheck,
     slotCheck: slotCheck,
     statusCheck: statusCheck,
-    consultationStatusQueryCheck: consultationStatusQueryCheck,
-    appointmentStatusQueryCheck: appointmentStatusQueryCheck,
+    statusQueryCheck: statusQueryCheck,
     termQueryCheck: termQueryCheck,
     slotIdQueryCheck: slotIdQueryCheck,
     appointmentCreateCheck: appointmentCreateCheck,

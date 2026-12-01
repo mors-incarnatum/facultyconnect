@@ -1,12 +1,21 @@
+const path = require('node:path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+
 const db = require('./db.js');
 const User = require('./UserModel.js');
 const MigrationState = require('./CredentialMigrationStateModel.js');
-const initialData = require('./initialData.json');
+const fixtureIdentities = require('./fixtureIdentities.js');
 const credentials = require('../utils/credentials.js');
 
 const STATE_ID = 'legacy-pw-to-password-hash-v1';
 const DEFAULT_BATCH_SIZE = 100;
 const MAX_BATCH_SIZE = 500;
+const CURSOR_VERSION = 2;
+const BCRYPT_HASH_PATTERN = /^\$2[aby]\$(?:0[4-9]|[12]\d|3[01])\$[./A-Za-z0-9]{53}$/;
+
+function isBcryptHash(value) {
+    return typeof value === 'string' && BCRYPT_HASH_PATTERN.test(value);
+}
 
 function parseOptions(args) {
     const options = { mode: null, limit: DEFAULT_BATCH_SIZE, after: null };
@@ -32,13 +41,20 @@ function parseOptions(args) {
     return options;
 }
 
-async function normalizedEmailConflict(email) {
+async function normalizedEmailConflict(email, currentId) {
     if (typeof email !== 'string' || !email.trim()) return true;
-    const matches = await db.findMany(User, { email: email.trim().toLowerCase() }, '_id email', {
-        collation: { locale: 'en', strength: 2 },
-        limit: 2
-    });
-    return matches.length > 1;
+    const normalizedEmail = email.trim().toLowerCase();
+    const filter = {
+        $expr: {
+            $eq: [
+                { $toLower: { $trim: { input: { $ifNull: ['$email', ''] } } } },
+                normalizedEmail
+            ]
+        }
+    };
+    if (currentId) filter._id = { $ne: currentId };
+    const matches = await db.findMany(User, filter, '_id', { limit: 1 });
+    return matches.length > 0;
 }
 
 async function getLegacyBatch(after, limit) {
@@ -46,97 +62,115 @@ async function getLegacyBatch(after, limit) {
     if (after) filter._id = { $gt: after };
     return db.findMany(User, filter, '_id email passwordHash +pw', {
         sort: { _id: 1 },
-        limit: limit
+        limit: limit,
+        lean: true
     });
 }
 
 async function saveProgress(lastProcessedId) {
     await db.updateOne(MigrationState, { id: STATE_ID }, {
-        $set: { lastProcessedId: lastProcessedId, updatedAt: new Date() }
+        $set: {
+            lastProcessedId: lastProcessedId,
+            cursorVersion: CURSOR_VERSION,
+            updatedAt: new Date()
+        }
     }, { upsert: true });
 }
 
 async function markFixtureAccounts() {
-    const records = (initialData.initialFaculty || []).concat(initialData.initialStudents || []);
-    const fixtureIds = Array.from(new Set(records
-        .map(function (record) { return record.id; })
-        .filter(function (id) { return typeof id === 'string' && id; })));
-    const fixtureEmails = Array.from(new Set(records
-        .map(function (record) {
-            return typeof record.email === 'string' ? record.email.trim().toLowerCase() : '';
-        })
-        .filter(Boolean)));
-
-    if (fixtureIds.length) {
-        await db.updateMany(User, { id: { $in: fixtureIds } }, { $set: { isSeedAccount: true } });
-    }
-    if (fixtureEmails.length) {
-        await db.updateMany(
-            User,
-            { email: { $in: fixtureEmails } },
-            { $set: { isSeedAccount: true } },
-            { collation: { locale: 'en', strength: 2 } }
-        );
+    const identities = fixtureIdentities.fixtureIdentityFilters();
+    if (identities.length) {
+        await db.updateMany(User, { $or: identities }, { $set: { isSeedAccount: true } });
     }
 }
 
-async function runMigration(options) {
-    await db.connect();
+async function runConnectedMigration(options) {
     if (options.mode === 'apply') {
         await markFixtureAccounts();
     }
     const state = options.mode === 'apply' && !options.after
         ? await db.findOne(MigrationState, { id: STATE_ID })
         : null;
-    let cursor = options.after || (state && state.lastProcessedId ? String(state.lastProcessedId) : null);
+    const resumableCursor = state && state.cursorVersion === CURSOR_VERSION && state.lastProcessedId
+        ? String(state.lastProcessedId)
+        : null;
+    let cursor = options.after || resumableCursor;
     const totals = { scanned: 0, migrated: 0, legacyRemoved: 0, overLimit: 0, emailConflicts: 0 };
     let lastBatchSize = 0;
+    let stoppedAtBlocker = false;
 
     while (true) {
         const batch = await getLegacyBatch(cursor, options.limit);
         lastBatchSize = batch.length;
         if (!batch.length) break;
+        let blockedInBatch = false;
 
         for (let i = 0; i < batch.length; i++) {
             const user = batch[i];
             const id = String(user._id);
             totals.scanned++;
 
-            if (user.passwordHash) {
+            // A valid existing bcrypt hash is authoritative. Remove only the exact
+            // legacy value observed in this read, without renaming the account email.
+            if (isBcryptHash(user.passwordHash)) {
                 if (options.mode === 'apply') {
-                    const removed = await db.updateOne(User, { _id: user._id, pw: user.pw }, { $unset: { pw: 1 } });
+                    const removed = await db.updateOne(User, {
+                        _id: user._id,
+                        passwordHash: user.passwordHash,
+                        pw: user.pw
+                    }, {
+                        $unset: { pw: 1 }
+                    });
                     if (removed.matchedCount !== 1) {
                         throw new Error('Legacy credential changed while migration was in progress.');
                     }
                     await saveProgress(user._id);
                     totals.legacyRemoved++;
                 }
-                cursor = id;
+                if (!blockedInBatch) cursor = id;
                 continue;
             }
 
+            // Lean reads preserve malformed BSON values. Do not attempt a
+            // recovery CAS against a non-string hash whose stored type is not
+            // represented faithfully by the User schema.
+            if (user.passwordHash !== undefined && user.passwordHash !== null
+                && typeof user.passwordHash !== 'string') {
+                blockedInBatch = true;
+                if (options.mode === 'apply') break;
+                continue;
+            }
+
+            // A missing or malformed hash is recoverable only when the legacy
+            // plaintext is itself usable. Otherwise leave both values untouched
+            // and keep the cursor before this row for a later remediation run.
             if (typeof user.pw !== 'string' || !credentials.isPasswordWithinLimit(user.pw)) {
                 totals.overLimit++;
-                if (options.mode === 'apply') await saveProgress(user._id);
-                cursor = id;
+                blockedInBatch = true;
+                if (options.mode === 'apply') break;
                 continue;
             }
 
-            if (await normalizedEmailConflict(user.email)) {
+            if (await normalizedEmailConflict(user.email, user._id)) {
                 totals.emailConflicts++;
-                if (options.mode === 'apply') await saveProgress(user._id);
-                cursor = id;
+                blockedInBatch = true;
+                if (options.mode === 'apply') break;
                 continue;
             }
 
             if (options.mode === 'apply') {
                 const passwordHash = await credentials.hashPassword(user.pw);
-                const migrated = await db.updateOne(User, {
-                    _id: user._id,
-                    pw: user.pw,
-                    passwordHash: { $exists: false }
-                }, {
-                    $set: { passwordHash: passwordHash },
+                const migrationFilter = { _id: user._id, pw: user.pw };
+                if (typeof user.passwordHash === 'undefined') {
+                    migrationFilter.passwordHash = { $exists: false };
+                } else {
+                    migrationFilter.passwordHash = user.passwordHash;
+                }
+                const migrated = await db.updateOne(User, migrationFilter, {
+                    $set: {
+                        passwordHash: passwordHash,
+                        email: user.email.trim().toLowerCase()
+                    },
                     $unset: { pw: 1 }
                 });
                 if (migrated.matchedCount !== 1) {
@@ -145,17 +179,36 @@ async function runMigration(options) {
                 await saveProgress(user._id);
                 totals.migrated++;
             }
-            cursor = id;
+            if (!blockedInBatch) cursor = id;
         }
 
+        // Keep the resume cursor before a blocker so a later run cannot skip it.
+        if (blockedInBatch) {
+            stoppedAtBlocker = true;
+            break;
+        }
         if (options.mode === 'apply') break;
         if (batch.length < options.limit) break;
     }
 
     return Object.assign(totals, {
         resumeAfter: cursor,
-        remainingMayExist: options.mode === 'apply' && lastBatchSize === options.limit
+        remainingMayExist: options.mode === 'apply'
+            && (stoppedAtBlocker || lastBatchSize === options.limit)
     });
+}
+
+async function runMigration(options) {
+    try {
+        await db.connect();
+        return await runConnectedMigration(options);
+    } finally {
+        try {
+            await db.disconnect();
+        } catch (err) {
+            // Preserve the migration result or failure while still attempting connection cleanup.
+        }
+    }
 }
 
 if (require.main === module) {
@@ -163,7 +216,8 @@ if (require.main === module) {
     try {
         options = parseOptions(process.argv.slice(2));
     } catch (err) {
-        console.error('Credential migration options are invalid.');
+        console.error((err && typeof err.message === 'string' ? err.message : 'Credential migration options are invalid.')
+            + ' Usage: npm run credentials:migrate -- --dry-run|--apply [--limit N] [--after OBJECT_ID]');
         process.exitCode = 2;
     }
 
@@ -188,6 +242,8 @@ if (require.main === module) {
 
 module.exports = {
     parseOptions: parseOptions,
+    isBcryptHash: isBcryptHash,
+    fixtureIdentityFilters: fixtureIdentities.fixtureIdentityFilters,
     normalizedEmailConflict: normalizedEmailConflict,
     getLegacyBatch: getLegacyBatch,
     runMigration: runMigration

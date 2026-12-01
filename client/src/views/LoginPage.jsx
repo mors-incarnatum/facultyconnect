@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useApp } from '../hooks/useApp.js';
+import { useAuthState, useWorkspaceControl } from '../hooks/useApp.js';
 import Field from '../components/Field.jsx';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
 import FormErrorSummary from '../components/FormErrorSummary.jsx';
@@ -14,7 +14,8 @@ function isAllowedReturnPath(path, role) {
 }
 
 function LoginPage() {
-    const { signIn, user, loading, loadError, reload } = useApp();
+    const { signIn, user } = useAuthState();
+    const { loading, loadError, reload } = useWorkspaceControl();
     const navigate = useNavigate();
     const location = useLocation();
     const [form, setForm] = useState({
@@ -23,6 +24,7 @@ function LoginPage() {
     });
     const [error, setError] = useState('');
     const [errors, setErrors] = useState({});
+    const [submitAttempt, setSubmitAttempt] = useState(0);
     const [submitting, setSubmitting] = useState(false);
     const [retryingHydration, setRetryingHydration] = useState(false);
 
@@ -54,8 +56,9 @@ function LoginPage() {
         if (!email) nextErrors.email = 'Enter your email address.';
         else if (!validateEmail(email)) nextErrors.email = 'Enter a valid email address.';
         if (!form.password) nextErrors.password = 'Enter your password.';
-        else if (utf8ByteLength(form.password) > 72) nextErrors.password = 'Password must be no more than 72 UTF-8 bytes.';
+        else if (utf8ByteLength(form.password) > 72) nextErrors.password = 'Password is too long. Use a shorter password.';
         if (Object.keys(nextErrors).length) {
+            setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
             setError('');
             return;
@@ -65,6 +68,7 @@ function LoginPage() {
             const res = await signIn(email, form.password);
             if (!res.ok) {
                 if (res.fieldErrors && Object.keys(res.fieldErrors).length) {
+                    setSubmitAttempt(function (count) { return count + 1; });
                     setErrors(normalizeFieldErrors(res.fieldErrors));
                     return;
                 }
@@ -84,7 +88,7 @@ function LoginPage() {
         try {
             const result = await reload();
             if (result && result.ok === false) {
-                setError(result.error || loadError || 'Your workspace could not be loaded. Please try again.');
+                setError(result.error || loadError || 'Your workspace could not be loaded. Try again.');
             }
         } finally {
             setRetryingHydration(false);
@@ -101,8 +105,8 @@ function LoginPage() {
             <form className="auth-card" onSubmit={handleSubmit} noValidate>
                 <h1>Welcome back</h1>
                 <p className="muted">Sign in with your account email and password.</p>
-                <FormErrorSummary errors={errors} />
-                {error && <div className="form-error" role="alert">{error}</div>}
+                <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
+                {error && !user && <div className="form-error" role="alert">{error}</div>}
                 {user && (error || loadError) && (
                     <div className="form-error" role="alert">
                         {loadError || error}

@@ -72,7 +72,11 @@ function findClassScheduleConflict(slot, enrolledSections) {
             var meeting = meetings[meetingIndex];
             if (meeting.day === dayName && meeting.start < slot.end && slot.start < meeting.end) {
                 var plainSection = typeof sec.toObject === 'function' ? sec.toObject() : sec;
-                return Object.assign({}, plainSection, { conflictMeeting: meeting });
+                return Object.assign({}, plainSection, {
+                    start: meeting.start,
+                    end: meeting.end,
+                    conflictMeeting: meeting
+                });
             }
         }
     }

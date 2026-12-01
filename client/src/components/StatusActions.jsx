@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useApp } from '../hooks/useApp.js';
+import { useAppointmentData, useClockState, useFacultyWorkspace, useFeedback } from '../hooks/useApp.js';
 import { AUTO_DECLINED_FACULTY_MESSAGE, formatDeadline, facultyTransitions } from '../utils/presentation.js';
 
 const STATUS_LABELS = {
@@ -32,7 +32,10 @@ function StatusGuidance({ compact, status, statuses, slot }) {
 }
 
 function StatusActions({ appointment, compact = false }) {
-    const { now, updateFacultyStatus, getSlot, setFeedback } = useApp();
+    const { now } = useClockState();
+    const { updateFacultyStatus } = useFacultyWorkspace();
+    const { getSlot } = useAppointmentData();
+    const { setFeedback } = useFeedback();
     const navigate = useNavigate();
     const [confirming, setConfirming] = useState(null);
     const [error, setError] = useState('');

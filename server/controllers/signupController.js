@@ -14,8 +14,7 @@ const MAX_ID_RETRIES = 3;
 
 function isDuplicateKey(err, field) {
     if (!err || err.code !== 11000) return false;
-    if (err.keyPattern && err.keyPattern[field]) return true;
-    return typeof err.message === 'string' && err.message.indexOf(field) !== -1;
+    return Boolean(err.keyPattern && err.keyPattern[field]);
 }
 
 function parseAccountData(rawBody) {
@@ -105,6 +104,7 @@ async function createAccountWithRetry(createAccount, accountData) {
 }
 
 const signupController = {
+    /* validates the registration request and creates a student or faculty account */
     postRegister: validation.withValidation([
         validation.validateBody(
             ['role', 'name', 'email', 'department', 'password', 'confirmPassword'],
@@ -142,19 +142,13 @@ const signupController = {
         }
     }),
 
+    /* confirms public email syntax without revealing whether an account exists */
     getCheckEmail: validation.withValidation([
         validation.validateQuery(['email'], ['email'], { email: 254 }, validation.emailCheck)
     ], async function (req, res) {
-        try {
-            const email = req.query.email.trim().toLowerCase();
-            const existing = await db.findMany(User, { email: email }, 'id', {
-                collation: { locale: 'en', strength: 2 },
-                limit: 1
-            });
-            return res.send({ ok: true, available: existing.length === 0 });
-        } catch (err) {
-            return httpErrors.respondError(res, err, 'Unable to check email availability.');
-        }
+        // Public syntax feedback must not disclose whether an address has an account.
+        res.set('Cache-Control', 'no-store');
+        return res.send({ ok: true, valid: true });
     })
 };
 

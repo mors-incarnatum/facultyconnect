@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useAuthState, useAppointmentData, useFacultyWorkspace } from '../../hooks/useApp.js';
 import PageHead from '../../components/PageHead.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { modeLabel, formatSlotLocation } from '../../utils/presentation.js';
@@ -12,14 +12,16 @@ function removalNotice(holder, hasHistory) {
         return 'This time is reserved. Manage its appointment before changing availability.';
     }
     if (hasHistory) {
-        return 'History retained. Slots referenced by past appointment records cannot be removed.';
+        return 'This slot has appointment history and cannot be removed.';
     }
     return 'Students will no longer be able to request this time slot.';
 }
 
 function RemoveSlotPage() {
     const { id } = useParams();
-    const { user, appointments, getSlot, holderOf, removeFacultySlot } = useApp();
+    const { user } = useAuthState();
+    const { appointments, getSlot, holderOf } = useAppointmentData();
+    const { removeFacultySlot } = useFacultyWorkspace();
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const navigate = useNavigate();
@@ -77,7 +79,7 @@ function RemoveSlotPage() {
                         disabled={locked || submitting}
                         onClick={handleRemove}
                     >
-                        {submitting ? 'Removing...' : 'Remove time slot'}
+                        {submitting ? 'Removing…' : 'Remove time slot'}
                     </button>
                     <Link className="btn" to="/faculty/availability/slots">Keep time slot</Link>
                 </div>

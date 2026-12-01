@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageHead from '../../components/PageHead.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
-import { formatSlotLocation, modeLabel, topicLine } from '../../utils/presentation.js';
+import { AUTO_DECLINE_HOURS, formatSlotLocation, modeLabel, topicLine } from '../../utils/presentation.js';
 import { fmtLong, fmtRange } from '../../utils/format.js';
 import { useAppointment } from '../../hooks/useAppointments.js';
 import AppointmentNotFound from '../../components/AppointmentNotFound.jsx';
@@ -36,7 +36,7 @@ export default function RequestSubmittedPage() {
                 <div className="notice" style={{ margin: '20px 0', padding: 24 }}>
                     <h3 style={{ fontSize: 24, marginBottom: 10 }}>What happens next</h3>
                     {a.status === 'pending'
-                        ? 'The selected slot is reserved. Your faculty member will review the request; the consultation remains pending until approved. Faculty must accept it at least 24 hours before the consultation, or it is automatically declined.'
+                        ? `The selected slot is reserved. Your faculty member will review the request; the consultation remains pending until approved. Faculty must accept it at least ${AUTO_DECLINE_HOURS} hours before the consultation, or it is automatically declined.`
                         : `This appointment is now ${a.status}. Open the appointment record to review its current details.`}
                 </div>
                 <div className="btn-row" style={{ marginTop: 0 }}>

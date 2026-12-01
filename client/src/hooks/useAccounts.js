@@ -4,6 +4,7 @@ import {
     postJson,
     setApiAuthLocked,
     setApiCsrfToken,
+    setApiSessionIdentity,
     setSessionExpiredHandler,
 } from '../utils/api.js';
 
@@ -33,6 +34,7 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
     const clearIdentity = useCallback(function () {
         sessionRequestRef.current += 1;
         setSession(null);
+        setApiSessionIdentity(null);
         setApiCsrfToken('');
         setSelection({ facultyId: null, slotId: null });
         setFaculty([]);
@@ -80,6 +82,7 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
             actor: actor,
             csrfToken: res.data.csrfToken || '',
         };
+        setApiSessionIdentity({ id: actor.id, role: actor.role });
         setApiCsrfToken(nextSession.csrfToken);
         setSession(nextSession);
         if (actor.role === 'student') {
@@ -108,6 +111,7 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
             }
             const actor = res.data.user;
             setSession({ id: actor.id, role: actor.role, actor: actor, csrfToken: res.data.csrfToken || '' });
+            setApiSessionIdentity({ id: actor.id, role: actor.role });
             setApiCsrfToken(res.data.csrfToken || '');
             if (actor.role === 'student') setStudents([actor]);
             if (actor.role === 'faculty') setFaculty([actor]);
@@ -121,19 +125,21 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
     const checkEmail = useCallback(async function (email) {
         const trimmed = typeof email === 'string' ? email.trim().toLowerCase() : '';
         if (checkControllerRef.current) checkControllerRef.current.abort();
-        if (!trimmed) return { exists: false };
+        if (!trimmed) return { valid: false };
         const controller = new AbortController();
         checkControllerRef.current = controller;
         const seq = ++checkSeqRef.current;
         const queryString = new URLSearchParams({ email: trimmed }).toString();
         const res = await getJson(`/getCheckEmail?${queryString}`, { signal: controller.signal });
-        if (res.aborted || seq !== checkSeqRef.current) return { exists: false, aborted: true };
-        if (!res.ok) return { exists: false, error: res.error || 'Unable to verify email availability.' };
-        const data = res.data || {};
-        return { exists: typeof data.exists === 'boolean' ? data.exists : typeof data.available === 'boolean' ? !data.available : Boolean(data.email) };
+        if (res.aborted || seq !== checkSeqRef.current) return { valid: false, aborted: true };
+        if (!res.ok) return { valid: false, error: res.error || 'Unable to check the email address.' };
+        return { valid: Boolean(res.data && res.data.ok && res.data.valid) };
     }, []);
 
     const signIn = useCallback(async function (email, password) {
+        // Invalidate responses tied to the previous identity before starting a new login.
+        clearIdentity();
+        setApiAuthLocked(false);
         const login = await postJson('/login', { email: email, password: password });
         if (!login.ok || !login.data || !login.data.ok) {
             if (login.status === 401) {
@@ -157,7 +163,7 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
             }
         }
         return { ok: true, role: restored.role, user: restored.user };
-    }, [onSignIn, restoreSession]);
+    }, [clearIdentity, onSignIn, restoreSession]);
 
     const signOut = useCallback(async function () {
         if (logoutPending) return { ok: false, error: 'Sign out is already being confirmed.' };

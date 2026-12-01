@@ -33,10 +33,12 @@ function saveSession(req) {
 }
 
 const controller = {
+    /* sends a compact successful response for the favicon request */
     getFavicon: function (req, res) {
         res.status(204).end();
     },
 
+    /* returns only the signed-in user's own public account summary */
     getUserById: validation.withValidation([
         validation.validateIdParam,
         validation.validateQuery([], [], {})
@@ -47,6 +49,7 @@ const controller = {
         return res.set('Cache-Control', 'no-store').send({ ok: true, user: req.actor });
     }),
 
+    /* reports the current session and its request-verification token */
     getSession: validation.withValidation([
         validation.validateQuery([], [], {}),
         sessionAuth.optionalAuth
@@ -63,6 +66,7 @@ const controller = {
         });
     }),
 
+    /* verifies credentials and starts a fresh authenticated session */
     postLogin: validation.withValidation([
         validation.validateBody(['email', 'password'], ['email', 'password'], { email: 254, password: 1024 }, validation.loginCheck)
     ], async function (req, res) {
@@ -102,14 +106,20 @@ const controller = {
         }
     }),
 
+    /* revokes only an active session and clears its browser cookie */
     postLogout: validation.withValidation([
         validation.validateBody([], [], {})
     ], function (req, res) {
+        res.set('Cache-Control', 'no-store');
         if (req.session && req.session.actorId && !sessionAuth.hasValidCsrf(req)) {
-            return res.status(403).send({ ok: false, error: 'Request verification failed. Refresh and try again.' });
+            return res.status(403).send({
+                ok: false,
+                code: 'CSRF_INVALID',
+                error: 'Request verification failed. Refresh and try again.'
+            });
         }
-        if (!req.session) {
-            res.clearCookie('fc.sid', { path: '/', httpOnly: true, sameSite: 'lax', secure: Boolean(req.secure) });
+        if (!req.session || !req.session.actorId) {
+            sessionAuth.clearSessionCookie(req, res);
             return res.send({ ok: true, authenticated: false });
         }
 
@@ -117,7 +127,7 @@ const controller = {
             if (err) {
                 return res.status(503).send({ ok: false, error: 'Unable to sign out right now. Retry the request.' });
             }
-            res.clearCookie('fc.sid', { path: '/', httpOnly: true, sameSite: 'lax', secure: Boolean(req.secure) });
+            sessionAuth.clearSessionCookie(req, res);
             return res.send({ ok: true, authenticated: false });
         });
     })

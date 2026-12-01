@@ -10,8 +10,9 @@ const seed = require('./models/seed.js');
 const RateLimit = require('./models/RateLimitModel.js');
 const sessionStoreConfig = require('./models/sessionStore.js');
 const { declineExpiredAppointments } = require('./models/appointmentExpiry.js');
-const facultyController = require('./controllers/facultyController.js');
+const schedulePublication = require('./models/schedulePublication.js');
 const httpErrors = require('./utils/httpErrors.js');
+const credentials = require('./utils/credentials.js');
 
 const app = express();
 const configuredPort = Number(process.env.PORT);
@@ -55,12 +56,12 @@ function configureSession(secret, store) {
         try {
             sessionMiddleware(req, res, function (err) {
                 if (!err) return next();
-                const storeError = typeof err === 'object' ? err : new Error('Session store operation failed.');
+                const storeError = err && typeof err === 'object' ? err : new Error('Session store operation failed.');
                 storeError.sessionStoreFailure = true;
                 next(storeError);
             });
         } catch (err) {
-            const storeError = typeof err === 'object' ? err : new Error('Session store operation failed.');
+            const storeError = err && typeof err === 'object' ? err : new Error('Session store operation failed.');
             storeError.sessionStoreFailure = true;
             next(storeError);
         }
@@ -88,11 +89,13 @@ async function main() {
 
         await db.connect();
         await db.ensureIndexes(RateLimit);
+        await credentials.initialize();
         await seed.seedIfEmpty();
         await declineExpiredAppointments();
-        await facultyController.reconcilePendingPublications();
+        await schedulePublication.reconcilePendingPublications();
 
         const store = sessionStoreConfig.createSessionStore();
+        await store.collectionP;
         configureSession(secret, store);
 
         // Consultation start times have minute precision; each sweep completes before scheduling another.
@@ -118,7 +121,12 @@ async function main() {
             process.exit(1);
         });
     } catch (err) {
-        console.error('Application startup failed; check server configuration and database availability.');
+        if (err && typeof err.message === 'string'
+            && /^(SESSION_SECRET|TRUST_PROXY_HOPS) /.test(err.message)) {
+            console.error(err.message);
+        } else {
+            console.error('Application startup failed; check server configuration and database availability.');
+        }
         process.exit(1);
     }
 }

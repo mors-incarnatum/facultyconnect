@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useStudentWorkspace } from '../../hooks/useApp.js';
 import PageHead from '../../components/PageHead.jsx';
 import { getJson } from '../../utils/api.js';
 import FacultyProfileDetails from './components/FacultyProfileDetails.jsx';
@@ -20,7 +20,7 @@ function resolveBackTarget(state, currentPath) {
 export default function FacultyProfilePage() {
     const { id } = useParams();
     const location = useLocation();
-    const { syncFacultyAvailability, allowedFacultyIds, findClassConflict } = useApp();
+    const { syncFacultyAvailability, allowedFacultyIds, findClassConflict } = useStudentWorkspace();
     const [profileData, setProfileData] = useState(null);
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [profileError, setProfileError] = useState('');
@@ -61,19 +61,39 @@ export default function FacultyProfilePage() {
         return (
             <>
                 <PageHead title="Faculty profile" />
-                <div className="card empty" role="alert">{profileError}</div>
-                <button className="btn primary" type="button" onClick={function () { setRetryCount(function (count) { return count + 1; }); }}>Retry</button>
-                <Link className="btn" to="/student/faculty">Back to faculty</Link>
+                <StatusState
+                    tone="error"
+                    icon="alert"
+                    eyebrow="Unable to load profile"
+                    title="Could not load faculty details"
+                    as="h2"
+                    description={profileError}
+                    actions={
+                        <>
+                            <button
+                                className="btn primary"
+                                type="button"
+                                onClick={function () { setRetryCount(function (count) { return count + 1; }); }}
+                            >
+                                Try again
+                            </button>
+                            <Link className="btn" to="/student/faculty">Back to faculty</Link>
+                        </>
+                    }
+                />
             </>
         );
     }
     if (loadingProfile || (!currentProfile && !profileError)) {
         return (
             <>
-                <PageHead title="Faculty profile" subtitle="Loading faculty details..." />
-                <div className="card empty" role="status">
-                    <p className="muted">Loading faculty profile and available consultation times...</p>
-                </div>
+                <PageHead title="Faculty profile" subtitle="Loading faculty details…" />
+                <StatusState
+                    tone="loading"
+                    title="Loading faculty profile"
+                    as="h2"
+                    description="Fetching consultation hours and availability…"
+                />
             </>
         );
     }
@@ -81,7 +101,15 @@ export default function FacultyProfilePage() {
         return (
             <>
                 <PageHead title="Faculty member not found" />
-                <Link className="btn" to="/student/faculty">← Back to faculty</Link>
+                <StatusState
+                    tone="warning"
+                    icon="user"
+                    eyebrow="Not found"
+                    title="Faculty member not found"
+                    as="h2"
+                    description="This faculty profile could not be found in the directory."
+                    actions={<Link className="btn primary" to="/student/faculty">Back to faculty</Link>}
+                />
             </>
         );
     }

@@ -69,9 +69,6 @@ SlotSchema.pre('validate', function () {
 // prevent duplicate consultation slots for the same faculty member and time range
 SlotSchema.index({ facultyId: 1, date: 1, start: 1, end: 1 }, { unique: true });
 
-// support faculty availability and workspace lookups ordered by date
-SlotSchema.index({ facultyId: 1, date: 1 });
-
 /*
     exports a mongoose.model object based on `SlotSchema` (defined above)
     when another script exports from this file

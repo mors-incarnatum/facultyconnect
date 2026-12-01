@@ -1,9 +1,9 @@
 import { fmtRange } from '../../utils/format.js';
 import { formatSlotLocation } from '../../utils/presentation.js';
-import { useApp } from '../../hooks/useApp.js';
+import { useStudentWorkspace } from '../../hooks/useApp.js';
 
 export default function SlotPillList({ slots, facultyName, pickedSlotId, onPick }) {
-    const { findClassConflict } = useApp();
+    const { findClassConflict } = useStudentWorkspace();
     return slots.map(function (slot) {
         const isSelected = slot.id === pickedSlotId;
         const conflict = typeof findClassConflict === 'function' ? findClassConflict(slot) : null;

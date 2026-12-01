@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { canManageAppointment } from '../../utils/presentation.js';
-import { useApp } from '../../hooks/useApp.js';
+import { useClockState, useStudentWorkspace } from '../../hooks/useApp.js';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import { fmtLong, fmtRange } from '../../utils/format.js';
@@ -24,7 +24,7 @@ function buildTopicForm(appointment) {
 function validateTopicForm(form) {
     const nextErrors = {};
     const subjectError = validateText(form.subject, { required: true, max: 120 });
-    const topicError = validateText(form.topic, { required: true, max: 200 });
+    const topicError = validateText(form.topic, { required: true, max: 160 });
     const descriptionError = validateText(form.description, { max: 1000 });
     if (subjectError) nextErrors.subject = subjectError === 'This field is required.' ? 'Enter the subject or course for this consultation.' : subjectError;
     if (topicError) nextErrors.topic = topicError === 'This field is required.' ? 'Enter a consultation topic.' : topicError;
@@ -34,7 +34,8 @@ function validateTopicForm(form) {
 
 function EditTopicPage() {
     const a = useAppointment();
-    const { now, updateTopic } = useApp();
+    const { now } = useClockState();
+    const { updateTopic } = useStudentWorkspace();
     const navigate = useNavigate();
     const appointmentId = a ? a.id : '';
     const [form, setForm] = useState(function () {
@@ -42,6 +43,7 @@ function EditTopicPage() {
     });
     const [error, setError] = useState('');
     const [errors, setErrors] = useState({});
+    const [submitAttempt, setSubmitAttempt] = useState(0);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(function () {
@@ -62,7 +64,9 @@ function EditTopicPage() {
             return Object.assign({}, prev, { [name]: value });
         });
         setErrors(function (prev) {
-            return Object.assign({}, prev, { [name]: '' });
+            const next = Object.assign({}, prev);
+            delete next[name];
+            return next;
         });
         setError('');
     }
@@ -74,8 +78,9 @@ function EditTopicPage() {
         }
         const nextErrors = validateTopicForm(form);
         if (Object.keys(nextErrors).length > 0) {
+            setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
-            setError('Subject and topic are required.');
+            setError('');
             return;
         }
         setSubmitting(true);
@@ -89,6 +94,7 @@ function EditTopicPage() {
             if (!result.ok) {
                 const serverErrors = normalizeFieldErrors(result.fieldErrors);
                 if (Object.keys(serverErrors).length) {
+                    setSubmitAttempt(function (count) { return count + 1; });
                     setErrors(serverErrors);
                     return;
                 }
@@ -122,7 +128,7 @@ function EditTopicPage() {
                         {a.faculty.name} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
                     </h2>
                     {error && <div className="form-error" role="alert">{error}</div>}
-                    <FormErrorSummary errors={errors} />
+                    <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
                     <Field
                         name="subject"
                         label="Subject / course"
@@ -139,19 +145,20 @@ function EditTopicPage() {
                         error={errors.topic}
                         value={form.topic}
                         onChange={handleChange}
-                        maxLength={200}
+                        maxLength={160}
                     />
                     <Field
                         name="description"
-                        label="Description"
+                        label="Preparation notes"
                         as="textarea"
                         value={form.description}
                         onChange={handleChange}
+                        error={errors.description}
                         maxLength={1000}
                     />
                     <div className="btn-row" style={{ marginTop: 0 }}>
                         <button className="btn primary" type="submit" disabled={submitting}>
-                            {submitting ? 'Saving...' : 'Save topic changes'}
+                            {submitting ? 'Saving…' : 'Save topic changes'}
                         </button>
                         <Link className="btn" to={`/student/appointments?id=${a.id}`}>Cancel</Link>
                         {a.topic && (

@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import { useApp } from '../hooks/useApp.js';
+import { useClockState } from '../hooks/useApp.js';
 import { isFutureSlot } from '../utils/clock.js';
 import StatusBadge from './StatusBadge.jsx';
-import { formatSlotLocation, isRequestOpen, modeLabel } from '../utils/presentation.js';
+import { AUTO_DECLINE_HOURS, formatSlotLocation, isRequestOpen, modeLabel } from '../utils/presentation.js';
 import { fmtShort, fmtRange } from '../utils/format.js';
 
 function PublishedSlotDay({ date, entries = [], referencedSlotIds }) {
-    const { now } = useApp();
+    const { now } = useClockState();
     const reservedCount = entries.filter(function (entry) {
         return Boolean(entry.holder);
     }).length;
@@ -22,7 +22,7 @@ function PublishedSlotDay({ date, entries = [], referencedSlotIds }) {
             <div className="published-day-slots">
                 {entries.map(function ({ slot, holder }) {
                     const closedNote = !holder && isFutureSlot(slot, now) && !isRequestOpen(slot, now)
-                        ? ' · Closed to requests (less than 24 hours away)'
+                        ? ` · Closed to requests (less than ${AUTO_DECLINE_HOURS} hours away)`
                         : '';
                     return (
                         <div className="appt-row" key={slot.id}>

@@ -29,7 +29,7 @@ export default function ConsultationUpdatedPage() {
         <>
             <PageHead
                 title={title}
-                subtitle="The appointment status is recorded for the student and faculty."
+                subtitle="The consultation status is shared with the student."
             />
             <AppointmentSummary appointment={safeAppointment}>
                 <div className="notice">

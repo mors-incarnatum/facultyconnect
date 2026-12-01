@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { formatSlotLocation, isCurrentAppointment } from '../../utils/presentation.js';
-import { useApp } from '../../hooks/useApp.js';
+import { useAuthState, useClockState, useFacultyDirectory, useStudentWorkspace } from '../../hooks/useApp.js';
 import { useStudentRecords } from '../../hooks/useAppointments.js';
 import Avatar from '../../components/Avatar.jsx';
 import Modal from '../../components/Modal.jsx';
-import StatusBadge from '../../components/StatusBadge.jsx';
+import StatusState from '../../components/StatusState.jsx';
 import WeekCalendar from '../../components/WeekCalendar.jsx';
 import { fmtLong, fmtRange, fmtShort } from '../../utils/format.js';
 import { countByStatus } from '../shared/statusCounts.js';
@@ -21,7 +21,10 @@ function greetingForHour(hour) {
 }
 
 export default function StudentOverviewPage() {
-    const { now, user, allowedFacultyIds, studentEnrolledSections, getFaculty, findClassConflict, isAvailable } = useApp();
+    const { now } = useClockState();
+    const { user } = useAuthState();
+    const { getFaculty } = useFacultyDirectory();
+    const { allowedFacultyIds, studentEnrolledSections, findClassConflict, isAvailable } = useStudentWorkspace();
     const greeting = greetingForHour(now.getHours());
     const mine = useStudentRecords();
     const { pathname, search } = useLocation();
@@ -71,10 +74,12 @@ export default function StudentOverviewPage() {
                     <h2 className="section-title">Upcoming and ongoing consultations</h2>
                     <div className="overview-section-content">
                         {upcoming.length === 0 && (
-                            <div className="card empty">
-                                <h3>Nothing scheduled</h3>
-                                <p className="muted">Find a faculty member to request your next consultation.</p>
-                            </div>
+                            <StatusState
+                                tone="empty"
+                                icon="calendar"
+                                title="Nothing scheduled"
+                                description="Find a faculty member to request your next consultation."
+                            />
                         )}
                         {upcoming.map(function (a) {
                             const facultyMeta = [a.faculty.rank, a.faculty.department].filter(Boolean).join(' · ');

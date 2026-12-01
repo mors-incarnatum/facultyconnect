@@ -1,25 +1,23 @@
-const isFileProtocol =
-    typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
-
-const rawBaseUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    (isFileProtocol ? 'http://localhost:5000/api' : '/api');
-
-const resolvedBaseUrl =
-    isFileProtocol && rawBaseUrl.startsWith('/')
-        ? `http://localhost:5000${rawBaseUrl}`
-        : rawBaseUrl;
-
-export const API_BASE_URL = resolvedBaseUrl.replace(/\/+$/, '');
+const isFileProtocol = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 let csrfToken = '';
 let authLocked = false;
 let sessionExpiredHandler = null;
 let authGeneration = 0;
+let sessionIdentity = '';
 
 export function setApiCsrfToken(token) {
     const next = typeof token === 'string' ? token : '';
     if (csrfToken !== next) authGeneration += 1;
     csrfToken = next;
+}
+
+export function setApiSessionIdentity(identity) {
+    const next = identity && identity.id && identity.role
+        ? `${identity.role}:${identity.id}`
+        : '';
+    if (sessionIdentity !== next) authGeneration += 1;
+    sessionIdentity = next;
 }
 
 export function setApiAuthLocked(locked) {
@@ -52,12 +50,50 @@ function parseJsonBody(text, contentType) {
 }
 
 async function requestJson(path, fetchOptions) {
-    const requestGeneration = authGeneration;
+    if (isFileProtocol) {
+        return {
+            ok: false,
+            status: 0,
+            data: null,
+            error: 'Open FacultyConnect at http://localhost:3000 to sign in and use the workspace.',
+        };
+    }
+    let requestGeneration = authGeneration;
     try {
-        const response = await fetch(apiUrl(path), fetchOptions);
-        const contentType = (response.headers.get('content-type') || '').toLowerCase();
-        const text = await response.text();
-        const { parsed, data } = parseJsonBody(text, contentType);
+        let response = await fetch(apiUrl(path), fetchOptions);
+        let contentType = (response.headers.get('content-type') || '').toLowerCase();
+        let text = await response.text();
+        let { parsed, data } = parseJsonBody(text, contentType);
+
+        // Refresh and retry only when the server identifies a stale CSRF token.
+        if (fetchOptions.method === 'POST' && response.status === 403 && data && data.code === 'CSRF_INVALID'
+            && path !== '/login' && path !== '/register' && sessionIdentity) {
+            const expectedIdentity = sessionIdentity;
+            const expectedGeneration = authGeneration;
+            const sessionResponse = await fetch(apiUrl('/session'), {
+                method: 'GET',
+                credentials: 'include',
+                cache: 'no-store',
+            });
+            const sessionType = (sessionResponse.headers.get('content-type') || '').toLowerCase();
+            const sessionText = await sessionResponse.text();
+            const sessionBody = parseJsonBody(sessionText, sessionType);
+            const actor = sessionBody.data && sessionBody.data.user;
+            const refreshedIdentity = actor && actor.role && actor.id ? `${actor.role}:${actor.id}` : '';
+            if (sessionResponse.ok && sessionBody.parsed && sessionBody.data && sessionBody.data.authenticated
+                && expectedIdentity === refreshedIdentity && expectedIdentity === sessionIdentity
+                && expectedGeneration === authGeneration && sessionBody.data.csrfToken) {
+                setApiCsrfToken(sessionBody.data.csrfToken);
+                requestGeneration = authGeneration;
+                const retryOptions = Object.assign({}, fetchOptions, {
+                    headers: Object.assign({}, fetchOptions.headers, { 'X-CSRF-Token': csrfToken }),
+                });
+                response = await fetch(apiUrl(path), retryOptions);
+                contentType = (response.headers.get('content-type') || '').toLowerCase();
+                text = await response.text();
+                ({ parsed, data } = parseJsonBody(text, contentType));
+            }
+        }
 
         if (requestGeneration !== authGeneration) {
             return { ok: false, status: 0, data: null, error: '', aborted: true };
@@ -110,11 +146,18 @@ async function requestJson(path, fetchOptions) {
 }
 
 function responseError(status, data) {
+    if (status === 429) {
+        const retryAfter = Number(data && data.retryAfterSeconds);
+        const message = (data && data.error) || 'Too many attempts. Wait a little while, then try again.';
+        return Number.isFinite(retryAfter) && retryAfter > 0 && !message.includes(`${retryAfter} second`)
+            ? `${message} Try again in ${retryAfter} seconds.`
+            : message;
+    }
+    if (data && typeof data.error === 'string' && data.error) return data.error;
     if (status === 401) return 'Your session has ended. Sign in again to continue.';
     if (status === 403) return 'You do not have permission to complete this action.';
     if (status === 404) return 'This item is no longer available.';
-    if (status === 409) return (data && data.error) || 'This request conflicts with a recent change. Review the details and try again.';
-    if (status === 429) return 'Too many attempts. Wait a little while, then try again.';
+    if (status === 409) return 'This request conflicts with a recent change. Review the details and try again.';
     if (status >= 500) return 'The service is temporarily unavailable. Please try again.';
     return (data && data.error) || `Request failed (${status}).`;
 }

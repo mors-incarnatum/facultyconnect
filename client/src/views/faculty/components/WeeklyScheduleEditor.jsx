@@ -101,7 +101,7 @@ function IntervalRow({
                             title={`Copy ${row.day} hours to other days`}
                             onClick={onToggleCopyDrawer}
                         >
-                            Copy to...
+                            Copy to…
                         </button>
                     </>
                 ) : (
@@ -271,7 +271,7 @@ export default function WeeklyScheduleEditor({
             <div className="schedule-protection muted small">
                 <strong>Occupied slots stay protected</strong>
                 <p>
-                    Pending, confirmed, and historical appointment slots stay unchanged, including within blocked date ranges. Exceptions remove only unreferenced times in the next {horizonText}.
+                    Pending, confirmed, and past consultation slots stay unchanged, including within blocked date ranges. Exceptions remove only unused times in the next {horizonText}.
                 </p>
             </div>
         </section>

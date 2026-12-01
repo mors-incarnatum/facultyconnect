@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useClockState, useStudentWorkspace } from '../../hooks/useApp.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { fmtLong, fmtRange } from '../../utils/format.js';
 import { useAppointment } from '../../hooks/useAppointments.js';
@@ -9,7 +9,8 @@ import AppointmentConfirmCard from '../shared/AppointmentConfirmCard.jsx';
 
 export default function CancelAppointmentPage() {
     const a = useAppointment();
-    const { now, setStatus } = useApp();
+    const { now } = useClockState();
+    const { setStatus } = useStudentWorkspace();
     const navigate = useNavigate();
 
     if (!a || !a.slot || !a.faculty) {
@@ -28,14 +29,14 @@ export default function CancelAppointmentPage() {
 
     return (
         <AppointmentConfirmCard
-            title="Cancel this appointment?"
+            title="Cancel this consultation?"
             subtitle="The time slot will become available to other students."
             appointmentId={a.id}
             canConfirm={active}
             confirmLabel="Confirm cancellation"
-            confirmBusyLabel="Cancelling..."
+            confirmBusyLabel="Cancelling…"
             confirmClassName="btn danger"
-            cancelLabel="Keep appointment"
+            cancelLabel="Keep consultation"
             onConfirm={handleCancel}
             header={(
                 <>
@@ -50,7 +51,7 @@ export default function CancelAppointmentPage() {
                     Cancelling lets {a.faculty.name} know you can no longer attend. You can request another time afterwards.
                 </div>
             )}
-            blockedMessage="This appointment can no longer be cancelled. Cancellation is available before an active consultation starts."
+            blockedMessage="This consultation can no longer be cancelled. You can cancel before it starts."
         />
     );
 }

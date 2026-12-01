@@ -3,7 +3,17 @@ const crypto = require('node:crypto');
 
 const WORK_FACTOR = 10;
 const MAX_PASSWORD_BYTES = 72;
-let dummyHashPromise;
+let dummyHashPromise = createDummyHashPromise();
+
+function createDummyHashPromise() {
+    const promise = hashAsync(crypto.randomBytes(32).toString('hex'));
+    promise.catch(function () {});
+    return promise;
+}
+
+function initialize() {
+    return dummyHashPromise;
+}
 
 function hashAsync(password) {
     return new Promise(function (resolve, reject) {
@@ -52,13 +62,12 @@ async function comparePassword(password, passwordHash) {
 }
 
 async function compareUnknownAccount(password) {
-    if (!dummyHashPromise) {
-        dummyHashPromise = hashAsync(crypto.randomBytes(32).toString('hex'));
-    }
     const candidate = isPasswordWithinLimit(password) ? password : 'invalid-password-candidate';
     try {
         await compareAsync(candidate, await dummyHashPromise);
     } catch (err) {
+        dummyHashPromise = createDummyHashPromise();
+        dummyHashPromise.catch(function () {});
         return false;
     }
     return false;
@@ -67,6 +76,7 @@ async function compareUnknownAccount(password) {
 module.exports = {
     WORK_FACTOR: WORK_FACTOR,
     MAX_PASSWORD_BYTES: MAX_PASSWORD_BYTES,
+    initialize: initialize,
     passwordByteLength: passwordByteLength,
     isPasswordWithinLimit: isPasswordWithinLimit,
     hashPassword: hashPassword,

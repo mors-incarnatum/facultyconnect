@@ -1,13 +1,12 @@
 const format = require('./format.js');
 
 const clock = require('./clock.js');
+const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
+const schedulePolicy = require('../../shared/schedulePolicy.mjs');
 
-const ACTIVE = ['pending', 'confirmed'];
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const AUTO_DECLINE_HOURS = 24;
-const HOUR_MS = 60 * 60 * 1000;
 
-function defaultWeeklyHours(defaultLocation, secondArg, thirdCampus) {
+function defaultWeeklyHours(defaultLocation, secondArg) {
     var manilaLocation = typeof defaultLocation === 'string' && defaultLocation.trim() ? defaultLocation.trim() : '';
     var primaryCampus;
     var lagunaLocation;
@@ -17,7 +16,7 @@ function defaultWeeklyHours(defaultLocation, secondArg, thirdCampus) {
         lagunaLocation = manilaLocation;
     } else {
         lagunaLocation = typeof secondArg === 'string' && secondArg.trim() ? secondArg.trim() : manilaLocation;
-        primaryCampus = thirdCampus === 'Laguna' ? 'Laguna' : 'Manila';
+        primaryCampus = 'Manila';
     }
 
     function row(day, enabled, start, end, location, campus) {
@@ -38,30 +37,29 @@ function defaultWeeklyHours(defaultLocation, secondArg, thirdCampus) {
 }
 
 function requestDeadline(slot) {
-    return clock.slotTime(slot) - AUTO_DECLINE_HOURS * HOUR_MS;
+    return appointmentPolicy.requestDeadline(clock.slotTime(slot));
 }
 
 function isRequestOpen(slot, now) {
     if (!slot || !(now instanceof Date) || !isFinite(now.getTime())) {
         return false;
     }
-    var deadline = requestDeadline(slot);
-    return isFinite(deadline) && now.getTime() < deadline;
+    return appointmentPolicy.isRequestOpen(clock.slotTime(slot), now.getTime());
 }
 
 function shouldAutoDecline(appointment, slot, now) {
     return Boolean(
         appointment != null
-        && appointment.status === 'pending'
+        && appointment.status === appointmentPolicy.PENDING
         && slot != null
-        && !isRequestOpen(slot, now)
+        && appointmentPolicy.shouldAutoDecline(appointment, clock.slotTime(slot), now instanceof Date ? now.getTime() : NaN, true)
     );
 }
 
 function canManageAppointment(appointment, slot, now) {
     return (
         appointment != null
-        && ACTIVE.indexOf(appointment.status) !== -1
+        && appointmentPolicy.ACTIVE.includes(appointment.status)
         && !shouldAutoDecline(appointment, slot, now)
         && clock.isFutureSlot(slot, now)
     );
@@ -90,19 +88,11 @@ function facultyTransitions(appointment, slot, now) {
     if (appointment == null) {
         return [];
     }
-    if (appointment.status === 'pending') {
-        return isRequestOpen(slot, now) ? ['confirmed', 'declined'] : [];
-    }
-    if (appointment.status === 'confirmed') {
-        if (clock.hasEnded(slot, now)) {
-            return ['completed'];
-        }
-        if (clock.isFutureSlot(slot, now)) {
-            return ['cancelled'];
-        }
-        return [];
-    }
-    return [];
+    return appointmentPolicy.facultyTransitions(appointment.status, {
+        requestOpen: isRequestOpen(slot, now),
+        slotEnded: clock.hasEnded(slot, now),
+        slotFuture: clock.isFutureSlot(slot, now)
+    });
 }
 
 function maxPrefixedNumber(items, prefix) {
@@ -121,24 +111,7 @@ function maxPrefixedNumber(items, prefix) {
     return max;
 }
 
-function hasItemId(items, targetId) {
-    var list = items || [];
-    for (var i = 0; i < list.length; i++) {
-        if (list[i] && list[i].id === targetId) {
-            return true;
-        }
-    }
-    return false;
-}
-
-function nextUserId(users, prefix) {
-    return prefix + (maxPrefixedNumber(users, prefix) + 1);
-}
-
-function nextAppointmentId(appointments, requestedId) {
-    if (requestedId && !hasItemId(appointments, requestedId)) {
-        return requestedId;
-    }
+function nextAppointmentId(appointments) {
     return 'a' + (maxPrefixedNumber(appointments, 'a') + 1);
 }
 
@@ -242,27 +215,8 @@ function isValidException(exception) {
         && range.start <= range.end;
 }
 
-function isValidInterval(interval) {
-    if (!interval || !isValidTime(interval.start) || !isValidTime(interval.end)) {
-        return false;
-    }
-    var duration = format.minutesBetween(interval.start, interval.end);
-    return duration > 0 && duration % 30 === 0;
-}
-
-function hasIntervalOverlap(intervals) {
-    for (var i = 0; i < intervals.length; i++) {
-        for (var j = i + 1; j < intervals.length; j++) {
-            if (intervals[i].start < intervals[j].end && intervals[j].start < intervals[i].end) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 function resolveIntervalLocation(interval, row, fallbackLocation) {
-    if (interval && typeof interval.location === 'string') {
+    if (interval && typeof interval.location === 'string' && interval.location.trim()) {
         return interval.location.trim();
     }
     if (row && typeof row.location === 'string' && row.location.trim()) {
@@ -272,25 +226,28 @@ function resolveIntervalLocation(interval, row, fallbackLocation) {
 }
 
 function validateDayRow(row, fallbackLocation) {
-    if (!row || !row.enabled) {
+    if (!row) {
         return '';
     }
     var intervals = intervalsOf(row);
-    if (intervals.length === 0) {
-        return row.day + ': add at least one interval.';
-    }
-    for (var i = 0; i < intervals.length; i++) {
-        if (!isValidInterval(intervals[i])) {
-            return row.day + ': choose a time range in 30-minute intervals.';
+    var result = schedulePolicy.validateScheduleDay(Object.assign({}, row, { intervals: intervals }), {
+        resolveLocation: function (interval) {
+            return resolveIntervalLocation(interval, row, fallbackLocation);
         }
-        if (!resolveIntervalLocation(intervals[i], row, fallbackLocation)) {
-            return row.day + ': enter a room or location for each timeslot.';
-        }
+    });
+    if (result == null) {
+        return '';
     }
-    if (hasIntervalOverlap(intervals)) {
-        return row.day + ': intervals must not overlap.';
-    }
-    return '';
+
+    var messages = {
+        tooManyIntervals: 'use no more than ' + schedulePolicy.MAX_INTERVALS_PER_DAY + ' intervals.',
+        missingIntervals: 'add at least one interval.',
+        invalidInterval: 'choose a time range in 30-minute intervals.',
+        missingLocation: 'enter a room or location for each time slot.',
+        overlap: 'intervals must not overlap.',
+        outOfOrder: 'arrange intervals chronologically without overlap.'
+    };
+    return row.day + ': ' + (messages[result.code] || 'check the intervals.');
 }
 
 function validateWeeklyHours(weekly, fallbackLocation) {
@@ -318,6 +275,12 @@ function validateScheduleInputs(location, weekly, exceptions) {
     var weeklyError = validateWeeklyHours(weekly, location);
     if (weeklyError) {
         return weeklyError;
+    }
+    if (!Array.isArray(exceptions)) {
+        return 'Choose a valid exception date range.';
+    }
+    if (exceptions.length > schedulePolicy.MAX_EXCEPTIONS) {
+        return 'A schedule can include at most ' + schedulePolicy.MAX_EXCEPTIONS + ' exception ranges. Remove extra ranges before publishing.';
     }
     for (var i = 0; i < exceptions.length; i++) {
         if (!isValidException(exceptions[i])) {
@@ -443,7 +406,7 @@ function hasActiveHolder(appointments, slot, now) {
         if (a.slotId !== slot.id) {
             continue;
         }
-        if (a.status === 'confirmed' || (a.status === 'pending' && isRequestOpen(slot, now))) {
+        if (a.status === appointmentPolicy.CONFIRMED || (a.status === appointmentPolicy.PENDING && isRequestOpen(slot, now))) {
             return true;
         }
     }
@@ -458,7 +421,6 @@ const presentation = {
     canManageAppointment: canManageAppointment,
     intervalsOf: intervalsOf,
     facultyTransitions: facultyTransitions,
-    nextUserId: nextUserId,
     nextAppointmentId: nextAppointmentId,
     isValidTime: isValidTime,
     isValidCalendarDate: isValidCalendarDate,
@@ -467,6 +429,7 @@ const presentation = {
     normalizeWeeklyRows: normalizeWeeklyRows,
     exceptionIncludes: exceptionIncludes,
     validateWeeklyHours: validateWeeklyHours,
+    validateScheduleInputs: validateScheduleInputs,
     isValidException: isValidException,
     createSlotIdGenerator: createSlotIdGenerator,
     publishSchedule: publishSchedule,

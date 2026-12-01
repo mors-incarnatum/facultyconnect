@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import PageHead from '../../components/PageHead.jsx';
 import AppointmentSummary from '../../components/AppointmentSummary.jsx';
 import MissingRecord from '../../components/MissingRecord.jsx';
-import { useApp } from '../../hooks/useApp.js';
+import { useFacultyWorkspace } from '../../hooks/useApp.js';
 import { useAppointment } from '../../hooks/useAppointments.js';
 import StatusActions from '../../components/StatusActions.jsx';
 import { ACTIVE } from '../../utils/presentation.js';
@@ -22,7 +22,7 @@ function statusHelperCopy(appointment, isActive) {
 
 function ConsultationDetailsPage() {
     const { id } = useParams();
-    const { loadConsultationDetails } = useApp();
+    const { loadConsultationDetails } = useFacultyWorkspace();
     const { state } = useLocation();
     const appointment = useAppointment();
 
@@ -51,7 +51,7 @@ function ConsultationDetailsPage() {
         <>
             <PageHead
                 title={title}
-                subtitle="Review the student’s topic and update the appointment status."
+                subtitle="Review the student’s topic and update the consultation status."
             />
             <div className="two-col consultation-detail-grid">
                 <AppointmentSummary appointment={safeAppointment} />

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { isFutureSlot } from '../../utils/clock.js';
-import { useApp } from '../../hooks/useApp.js';
+import { useAppointmentData, useAuthState, useClockState, useFacultyDirectory, useStudentWorkspace } from '../../hooks/useApp.js';
 import Avatar from '../../components/Avatar.jsx';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import BookingStepper from '../../components/BookingStepper.jsx';
-import { formatSlotLocation, isRequestOpen, modeLabel, REQUEST_CLOSED_MESSAGE } from '../../utils/presentation.js';
+import { AUTO_DECLINE_HOURS, formatSlotLocation, isRequestOpen, modeLabel, REQUEST_CLOSED_MESSAGE } from '../../utils/presentation.js';
 import { fmtLong, fmtRange } from '../../utils/format.js';
 import { getJson } from '../../utils/api.js';
 import FormErrorSummary from '../../components/FormErrorSummary.jsx';
@@ -38,10 +38,14 @@ function RequestPage() {
     const [params] = useSearchParams();
     const navigate = useNavigate();
     const { state } = useLocation();
+    const { now } = useClockState();
+    const { user } = useAuthState();
+    const { getSlot } = useAppointmentData();
+    const { getFaculty } = useFacultyDirectory();
     const {
-        now, user, getSlot, getFaculty, isAvailable, createAppointment,
-        syncCheckedSlot, syncFacultyAvailability, findClassConflict, allowedFacultyIds,
-    } = useApp();
+        isAvailable, createAppointment, syncCheckedSlot, syncFacultyAvailability,
+        findClassConflict, allowedFacultyIds,
+    } = useStudentWorkspace();
     const slotId = params.get('slot');
     const slot = getSlot(slotId);
     const f = slot ? getFaculty(slot.facultyId) : null;
@@ -55,7 +59,8 @@ function RequestPage() {
     const [checkError, setCheckError] = useState('');
     const [retryCheck, setRetryCheck] = useState(0);
     const [checkedSlotId, setCheckedSlotId] = useState(null);
-    const [slotEligibility, setSlotEligibility] = useState({ isTermFaculty: true, classConflict: null });
+    const [slotEligibility, setSlotEligibility] = useState({ isTermFaculty: true, classConflict: null, studentConflict: false });
+    const [submitAttempt, setSubmitAttempt] = useState(0);
 
     useEffect(function () {
         const controller = new AbortController();
@@ -79,6 +84,7 @@ function RequestPage() {
                 setSlotEligibility({
                     isTermFaculty: res.data.isTermFaculty !== false,
                     classConflict: res.data.classConflict || null,
+                    studentConflict: Boolean(res.data.studentConflict),
                 });
                 syncCheckedSlot(res.data.slot, res.data.holder);
                 const facultyId = res.data.slot.facultyId;
@@ -111,7 +117,9 @@ function RequestPage() {
             return Object.assign({}, prev, { [name]: value });
         });
         setErrors(function (prev) {
-            return Object.assign({}, prev, { [name]: '' });
+            const next = Object.assign({}, prev);
+            delete next[name];
+            return next;
         });
         setSubmitError('');
     }
@@ -119,15 +127,32 @@ function RequestPage() {
     if (checking || checkedSlotId !== slotId || checkError) {
         return (
             <>
-                <PageHead title="Request a consultation" subtitle={checkError || 'Checking availability...'} />
-                {checking && <p className="muted" role="status" aria-busy="true">Checking current slot availability…</p>}
+                <PageHead title="Request a consultation" subtitle={checkError || 'Checking availability…'} />
+                {checking && (
+                    <StatusState
+                        tone="loading"
+                        title="Checking availability"
+                        as="h2"
+                        description="Checking current slot availability…"
+                    />
+                )}
                 {checkError && (
-                    <div className="btn-row">
-                        <button className="btn primary" type="button" onClick={function () { setRetryCheck(function (n) { return n + 1; }); }}>
-                            Try again
-                        </button>
-                        <Link className="btn" to="/student/faculty">Find faculty</Link>
-                    </div>
+                    <StatusState
+                        tone="error"
+                        icon="alert"
+                        eyebrow="Availability check failed"
+                        title="Could not verify slot"
+                        as="h2"
+                        description={checkError}
+                        actions={
+                            <>
+                                <button className="btn primary" type="button" onClick={function () { setRetryCheck(function (n) { return n + 1; }); }}>
+                                    Try again
+                                </button>
+                                <Link className="btn" to="/student/faculty">Find faculty</Link>
+                            </>
+                        }
+                    />
                 )}
             </>
         );
@@ -137,7 +162,15 @@ function RequestPage() {
         return (
             <>
                 <PageHead title="Request a consultation" subtitle="Choose a time first." />
-                <Link className="btn primary" to="/student/faculty">Find faculty →</Link>
+                <StatusState
+                    tone="warning"
+                    icon="clock"
+                    eyebrow="Selection required"
+                    title="No time slot selected"
+                    as="h2"
+                    description="Please choose an available consultation slot before requesting an appointment."
+                    actions={<Link className="btn primary" to="/student/faculty">Find faculty →</Link>}
+                />
             </>
         );
     }
@@ -146,6 +179,9 @@ function RequestPage() {
     const taken = !isAvailable(slot);
     const notTermFaculty = !slotEligibility.isTermFaculty || (user && user.role === 'student' && !allowedFacultyIds.includes(slot.facultyId));
     const classConflict = slotEligibility.classConflict || findClassConflict(slot);
+    const conflictMeeting = classConflict && (classConflict.conflictMeeting || classConflict.meeting || classConflict);
+    const conflictHasRange = Boolean(conflictMeeting && conflictMeeting.start && conflictMeeting.end);
+    const studentConflict = slotEligibility.studentConflict;
     const changeTime = `/student/faculty/calendar?faculty=${slot.facultyId}&slot=${slot.id}`;
     const backTo = (state && state.returnTo) || `/student/faculty/${slot.facultyId}`;
     const draftState = Object.assign({}, state, { draft: form });
@@ -160,6 +196,7 @@ function RequestPage() {
         const formElement = event.currentTarget;
         const nextErrors = validateRequestForm(form);
         if (Object.keys(nextErrors).length > 0) {
+            setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
             requestAnimationFrame(function () {
                 const invalidEl = formElement.querySelector('[aria-invalid="true"]');
@@ -194,10 +231,11 @@ function RequestPage() {
             if (!res.ok) {
                 const serverErrors = normalizeFieldErrors(res.fieldErrors);
                 if (Object.keys(serverErrors).length) {
+                    setSubmitAttempt(function (count) { return count + 1; });
                     setErrors(serverErrors);
                     return;
                 }
-                setSubmitError(res.error || 'Unable to submit consultation request. Please try again.');
+                setSubmitError(res.error || 'Unable to submit consultation request. Try again.');
                 return;
             }
             navigate(`/student/request/submitted/${res.id}`);
@@ -213,7 +251,7 @@ function RequestPage() {
             <div className="two-col request-workspace">
                 <form className="card request-form" onSubmit={handleSubmit} noValidate>
                     <h2>What would you like to discuss?</h2>
-                    <FormErrorSummary errors={errors} />
+                    <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
 
                     {(closed || submitError) && (
                         <div className="form-error" role="alert">
@@ -237,8 +275,14 @@ function RequestPage() {
                     )}
                     {classConflict && !notTermFaculty && !closed && !taken && !submitError && (
                         <div className="form-error" role="alert">
-                            This consultation slot overlaps with your {classConflict.courseCode} ({classConflict.section}) class ({fmtRange(classConflict.start, classConflict.end)}).{' '}
+                            This consultation slot overlaps with your {classConflict.courseCode} ({classConflict.section}) class{conflictHasRange ? ` (${fmtRange(conflictMeeting.start, conflictMeeting.end)})` : ''}.{' '}
                             <Link to={changeTime} state={draftState}>Choose another time</Link>.
+                        </div>
+                    )}
+                    {studentConflict && !notTermFaculty && !closed && !taken && !submitError && (
+                        <div className="form-error" role="alert">
+                            You already have a consultation at this time.{' '}
+                            <Link to="/student/appointments">Review your appointments</Link>.
                         </div>
                     )}
                     <Field
@@ -265,29 +309,30 @@ function RequestPage() {
                         value={form.topic}
                         onChange={handleChange}
                         placeholder="Help understanding recursion"
-                        maxLength={200}
+                        maxLength={160}
                     />
                     <Field
                         name="description"
-                        label="Preparation notes (optional)"
+                        label="Preparation notes"
                         as="textarea"
                         value={form.description}
                         onChange={handleChange}
+                        error={errors.description}
                         placeholder="Share what you have tried and what you would like to cover."
                         maxLength={1000}
                     />
                     <p className="muted small">
-                        Submitting reserves this slot. Your meeting is confirmed after the faculty approves your request, which must happen at least 24 hours before the consultation, or the request is automatically declined.
+                        Submitting holds this slot. Faculty must approve at least {AUTO_DECLINE_HOURS} hours before the consultation. Pending requests are automatically declined.
                     </p>
                     <div className="btn-row">
                         <button
                             className="btn primary"
                             type="submit"
-                            disabled={taken || closed || notTermFaculty || Boolean(classConflict) || submitting}
+                            disabled={taken || closed || notTermFaculty || Boolean(classConflict) || studentConflict || submitting}
                         >
-                            {submitting ? 'Submitting...' : 'Submit request →'}
+                            {submitting ? 'Submitting…' : 'Submit request →'}
                         </button>
-                        <Link className="btn" to={backTo} state={draftState}>Back to Availability</Link>
+                        <Link className="btn" to={backTo} state={draftState}>Back to availability</Link>
                     </div>
                 </form>
                 <aside className="card preview request-preview">

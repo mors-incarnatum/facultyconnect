@@ -1,39 +1,46 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useAuthState, useAppointmentData, useClockState, useFacultyWorkspace } from '../../hooks/useApp.js';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import MissingRecord from '../../components/MissingRecord.jsx';
 import { CAMPUS_OPTIONS } from '../../utils/presentation.js';
 import { addMinutes, minutesBetween } from '../../utils/format.js';
+import { defaultSlotDateTime, slotTime } from '../../utils/clock.js';
 import FormErrorSummary from '../../components/FormErrorSummary.jsx';
 import { isCalendarDate, normalizeFieldErrors, validateText } from '../../utils/validation.js';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function buildInitialForm(slot, today, user) {
+function buildInitialForm(slot, today, user, now) {
     if (slot) {
         return Object.assign({}, slot, {
             location: slot.location || '',
             campus: slot.campus || '',
         });
     }
+    const suggested = defaultSlotDateTime(today, now);
     return {
-        date: today,
-        start: '14:00',
-        end: '14:30',
+        date: suggested.date,
+        start: suggested.start,
+        end: addMinutes(suggested.start, 30),
         mode: 'in-person',
         location: (user && user.office) || '',
         campus: (user && user.campus) || 'Manila',
     };
 }
 
-function validateSlotForm(form, today) {
+function validateSlotForm(form, today, now) {
     const newErrors = {};
     if (!isCalendarDate(form.date)) {
         newErrors.date = 'Enter a valid date.';
     } else if (form.date < today) {
         newErrors.date = 'Choose today or a future date.';
+    }
+
+    if (!newErrors.date && form.date === today && now instanceof Date
+        && !Number.isNaN(now.getTime()) && slotTime(form) <= now.getTime()) {
+        newErrors.start = 'Choose a start time in the future.';
     }
 
     if (!form.start || !TIME_PATTERN.test(form.start)) {
@@ -69,7 +76,16 @@ function inferErrorField(message) {
     if (/start/i.test(message)) {
         return 'start';
     }
-    return 'end';
+    if (/end|duration|30.?minute/i.test(message)) {
+        return 'end';
+    }
+    if (/campus/i.test(message)) {
+        return 'campus';
+    }
+    if (/mode|online|in-person/i.test(message)) {
+        return 'mode';
+    }
+    return '';
 }
 
 function focusInvalidField(formElement) {
@@ -83,21 +99,26 @@ function focusInvalidField(formElement) {
 
 function SlotFormPage() {
     const { id } = useParams();
-    const { today, user, appointments, getSlot, holderOf, saveFacultySlot } = useApp();
+    const { today, now } = useClockState();
+    const { user } = useAuthState();
+    const { appointments, getSlot, holderOf } = useAppointmentData();
+    const { saveFacultySlot } = useFacultyWorkspace();
     const navigate = useNavigate();
     const slot = id ? getSlot(id) : null;
     const [form, setForm] = useState(function () {
-        return buildInitialForm(slot, today, user);
+        return buildInitialForm(slot, today, user, now);
     });
     const [error, setError] = useState('');
     const [errors, setErrors] = useState({});
+    const [submitAttempt, setSubmitAttempt] = useState(0);
     const [submitting, setSubmitting] = useState(false);
+    const formResetKey = `${id || 'new'}:${slot?.id || ''}`;
 
     useEffect(function () {
-        setForm(buildInitialForm(slot, today, user));
+        setForm(buildInitialForm(slot, today, user, now));
         setError('');
         setErrors({});
-    }, [id, slot, today, user]);
+    }, [formResetKey]);
 
     function handleChange(event) {
         const { name, value } = event.target;
@@ -115,7 +136,12 @@ function SlotFormPage() {
             return next;
         });
         setErrors(function (prev) {
-            return Object.assign({}, prev, { [name]: '', end: name === 'start' ? '' : prev.end });
+            const next = Object.assign({}, prev);
+            delete next[name];
+            if (name === 'date') delete next.start;
+            if (name === 'start') delete next.end;
+            if (name === 'mode') delete next.campus;
+            return next;
         });
         setError('');
     }
@@ -126,8 +152,9 @@ function SlotFormPage() {
             return;
         }
         const formElement = event.currentTarget;
-        const nextErrors = validateSlotForm(form, today);
+        const nextErrors = validateSlotForm(form, today, now);
         if (Object.keys(nextErrors).length > 0) {
+            setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
             focusInvalidField(formElement);
             return;
@@ -138,15 +165,22 @@ function SlotFormPage() {
             if (!result.ok) {
                 const serverErrors = normalizeFieldErrors(result.fieldErrors);
                 if (Object.keys(serverErrors).length) {
+                    setSubmitAttempt(function (count) { return count + 1; });
                     setErrors(serverErrors);
                     setError('');
                     focusInvalidField(formElement);
                     return;
                 }
                 const field = inferErrorField(result.error || '');
-                setErrors({ [field]: result.error });
-                setError(result.error);
-                focusInvalidField(formElement);
+                setSubmitAttempt(function (count) { return count + 1; });
+                if (field) {
+                    setErrors({ [field]: result.error });
+                    setError('');
+                    focusInvalidField(formElement);
+                } else {
+                    setErrors({});
+                    setError(result.error || 'Unable to save this time slot. Try again.');
+                }
                 return;
             }
             navigate('/faculty/availability/saved', {
@@ -180,14 +214,14 @@ function SlotFormPage() {
                 <form className="card" onSubmit={handleSubmit} noValidate>
                     <h2 className="section-title">Consultation schedule</h2>
                     {error && <div className="form-error" role="alert">{error}</div>}
-                    <FormErrorSummary errors={errors} />
+                    <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
                     {occupied ? (
                         <div className="notice warn">
                             This slot is reserved. <Link to={`/faculty/consultations/${occupied.id}`}>View appointment</Link>
                         </div>
                     ) : hasHistory ? (
                         <div className="notice warn">
-                            History retained. Slots referenced by past consultation records cannot be edited.
+                            This slot has appointment history and cannot be edited.
                         </div>
                     ) : (
                         <>
@@ -221,11 +255,10 @@ function SlotFormPage() {
                                     onChange={handleChange}
                                 />
                             </div>
-                            <Field name="mode" label="Consultation mode" as="select" value={form.mode} onChange={handleChange}>
+                            <Field name="mode" label="Consultation mode" as="select" value={form.mode} onChange={handleChange} error={errors.mode}>
                                 <option value="in-person">In person</option>
                                 <option value="online">Online</option>
                             </Field>
-                            {errors.mode && <div className="field-error" role="alert">{errors.mode}</div>}
                             <div className="field-row">
                                 <Field
                                     name="location"
@@ -254,7 +287,7 @@ function SlotFormPage() {
                             <p className="muted small">One appointment per slot · 30-minute consultations.</p>
                             <div className="btn-row">
                                 <button className="btn primary" type="submit" disabled={submitting}>
-                                    {submitting ? 'Saving...' : (id ? 'Save changes' : 'Publish availability')}
+                                    {submitting ? 'Saving…' : (id ? 'Save changes' : 'Publish availability')}
                                 </button>
                                 <Link className="btn" to="/faculty/availability/slots">Cancel</Link>
                             </div>

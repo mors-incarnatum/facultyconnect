@@ -1,5 +1,15 @@
 import { fmtShort, fmtTime, minutesBetween, parseDate, toIso } from './format.js';
 import { hasEnded, isFutureSlot, slotTime } from './clock.js';
+import {
+    ACTIVE,
+    AUTO_DECLINE_HOURS,
+    facultyTransitions as getFacultyTransitions,
+    isRequestOpen as isRequestOpenByPolicy,
+    requestDeadline as getRequestDeadline,
+    shouldAutoDecline as shouldAutoDeclineByPolicy,
+    STATUSES,
+} from '../../../shared/appointmentPolicy.mjs';
+import { validateScheduleDay, MAX_INTERVALS_PER_DAY } from '../../../shared/schedulePolicy.mjs';
 
 export const UNIVERSITY = 'De La Salle University';
 export const SEMESTER = 'Term 1, AY 2026–2027';
@@ -9,15 +19,11 @@ export const departments = [
     'Computer Technology',
 ];
 
-export const ACTIVE = ['pending', 'confirmed'];
-export const STATUSES = ['pending', 'confirmed', 'completed', 'declined', 'cancelled'];
+export { ACTIVE, AUTO_DECLINE_HOURS, MAX_INTERVALS_PER_DAY, STATUSES };
 
-export const AUTO_DECLINE_HOURS = 24;
-const HOUR_MS = 60 * 60 * 1000;
-
-export const AUTO_DECLINED_MESSAGE = 'This request was automatically declined because it was not accepted 24 hours before the consultation.';
+export const AUTO_DECLINED_MESSAGE = `This request was automatically declined because it was not accepted ${AUTO_DECLINE_HOURS} hours before the consultation.`;
 export const AUTO_DECLINED_FACULTY_MESSAGE = AUTO_DECLINED_MESSAGE;
-export const REQUEST_CLOSED_MESSAGE = 'Requests for this time closed 24 hours before the consultation, so it can no longer be booked. Choose a later time.';
+export const REQUEST_CLOSED_MESSAGE = `Requests for this time closed ${AUTO_DECLINE_HOURS} hours before the consultation, so it can no longer be booked. Choose a later time.`;
 
 function formatDateTimeClock(date) {
     const hours = String(date.getHours()).padStart(2, '0');
@@ -26,19 +32,19 @@ function formatDateTimeClock(date) {
 }
 
 export function requestDeadline(slot) {
-    return slotTime(slot) - AUTO_DECLINE_HOURS * HOUR_MS;
+    return getRequestDeadline(slotTime(slot));
 }
 
 export function isRequestOpen(slot, now) {
-    return Boolean(slot && now instanceof Date && now.getTime() < requestDeadline(slot));
+    return Boolean(slot && now instanceof Date && isRequestOpenByPolicy(slotTime(slot), now.getTime()));
 }
 
 export function shouldAutoDecline(appointment, slot, now) {
-    return Boolean(
-        appointment
-        && appointment.status === 'pending'
-        && slot
-        && !isRequestOpen(slot, now)
+    return shouldAutoDeclineByPolicy(
+        appointment,
+        slot ? slotTime(slot) : Number.NaN,
+        now instanceof Date ? now.getTime() : Number.NaN,
+        Boolean(slot)
     );
 }
 
@@ -124,18 +130,12 @@ export function formatSlotLocation(slot) {
     return loc ? `${loc} · ${slot.campus}` : slot.campus;
 }
 
-export function defaultWeeklyHours(defaultLocation, secondArg, thirdCampus) {
+export function defaultWeeklyHours(defaultLocation, secondArg) {
     const manilaLocation = typeof defaultLocation === 'string' && defaultLocation.trim() ? defaultLocation.trim() : '';
-    let primaryCampus;
-    let lagunaLocation;
-
-    if (secondArg === 'Manila' || secondArg === 'Laguna' || !secondArg) {
-        primaryCampus = secondArg === 'Laguna' ? 'Laguna' : 'Manila';
-        lagunaLocation = manilaLocation;
-    } else {
-        lagunaLocation = typeof secondArg === 'string' && secondArg.trim() ? secondArg.trim() : manilaLocation;
-        primaryCampus = thirdCampus === 'Laguna' ? 'Laguna' : 'Manila';
-    }
+    const primaryCampus = secondArg === 'Laguna' ? 'Laguna' : 'Manila';
+    const lagunaLocation = secondArg === 'Manila' || secondArg === 'Laguna' || !secondArg
+        ? manilaLocation
+        : (typeof secondArg === 'string' && secondArg.trim() ? secondArg.trim() : manilaLocation);
 
     function row(day, enabled, start, end, location, campus) {
         return {
@@ -177,19 +177,11 @@ export function facultyTransitions(appointment, slot, now) {
     if (!appointment || !slot) {
         return [];
     }
-    if (appointment.status === 'pending') {
-        return isRequestOpen(slot, now) ? ['confirmed', 'declined'] : [];
-    }
-    if (appointment.status === 'confirmed') {
-        if (hasEnded(slot, now)) {
-            return ['completed'];
-        }
-        if (isFutureSlot(slot, now)) {
-            return ['cancelled'];
-        }
-        return [];
-    }
-    return [];
+    return getFacultyTransitions(appointment.status, {
+        requestOpen: isRequestOpen(slot, now),
+        slotEnded: hasEnded(slot, now),
+        slotFuture: isFutureSlot(slot, now),
+    });
 }
 
 function isValidTime(value) {
@@ -262,27 +254,22 @@ function resolveIntervalLocation(interval, row, fallbackLocation) {
 
 function validateDayRow(row, fallbackLocation) {
     if (!row) return '';
-    const intervals = intervalsOf(row);
-    if (intervals.length > 12) {
-        return `${row.day}: use no more than 12 intervals.`;
-    }
-    if (row.enabled && !intervals.length) {
-        return `${row.day}: add at least one interval.`;
-    }
-    let previousIntervalEnd = '';
-    for (let i = 0; i < intervals.length; i++) {
-        if (!isValidInterval(intervals[i])) {
-            return `${row.day}: choose a time range in 30-minute intervals.`;
-        }
-        if (row.enabled && !resolveIntervalLocation(intervals[i], row, fallbackLocation)) {
-            return `${row.day}: enter a room or location for each timeslot.`;
-        }
-        if (previousIntervalEnd && intervals[i].start < previousIntervalEnd) {
-            return `${row.day}: arrange intervals chronologically without overlap.`;
-        }
-        previousIntervalEnd = intervals[i].end;
-    }
-    return '';
+    const normalizedRow = Object.assign({}, row, { intervals: intervalsOf(row) });
+    const result = validateScheduleDay(normalizedRow, {
+        resolveLocation: function (interval, currentRow) {
+            return resolveIntervalLocation(interval, currentRow, fallbackLocation);
+        },
+    });
+    if (!result) return '';
+    const messages = {
+        tooManyIntervals: `use no more than ${MAX_INTERVALS_PER_DAY} intervals.`,
+        missingIntervals: 'add at least one interval.',
+        invalidInterval: 'choose a time range in 30-minute intervals.',
+        missingLocation: 'enter a room or location for each timeslot.',
+        overlap: 'arrange intervals chronologically without overlap.',
+        outOfOrder: 'arrange intervals chronologically without overlap.',
+    };
+    return `${row.day}: ${messages[result.code] || 'check the intervals.'}`;
 }
 
 export function validateWeeklyHours(weekly, fallbackLocation) {

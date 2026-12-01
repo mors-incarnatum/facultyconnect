@@ -1,11 +1,11 @@
-import { AUTO_DECLINED_MESSAGE, formatDeadline } from '../utils/presentation.js';
+import { AUTO_DECLINE_HOURS, AUTO_DECLINED_MESSAGE, formatDeadline } from '../utils/presentation.js';
 
 export default function AppointmentGuidance({ status, autoDeclined = false, slot }) {
     let message = '';
 
     if (status === 'pending') {
         const deadlineText = slot?.date && slot?.start
-            ? ` Faculty must accept by ${formatDeadline(slot)} (24 hours before the consultation), or the request is automatically declined.`
+            ? ` Faculty must accept by ${formatDeadline(slot)} (${AUTO_DECLINE_HOURS} hours before the consultation), or the request is automatically declined.`
             : '';
         message = `Awaiting faculty approval. This time is reserved, but the meeting is not confirmed yet.${deadlineText}`;
     } else if (status === 'confirmed') {

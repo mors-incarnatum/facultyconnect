@@ -3,7 +3,7 @@ import HelpGuide from '../shared/HelpGuide.jsx';
 const STEPS = [
     [
         'Publish your availability',
-        'Set weekly hours, publication horizon (1–16 weeks), and date exceptions in the availability manager, or add a one-off 30-minute slot. Save changes publishes your selected weeks.',
+        'Set weekly hours, choose a schedule period from 1 to 16 weeks, and add date exceptions in the availability manager. You can also add a one-off 30-minute slot. Save changes publishes the selected weeks.',
     ],
     [
         'Review requests',
@@ -11,7 +11,7 @@ const STEPS = [
     ],
     [
         'Manage consultations',
-        'Mark consultations completed or cancelled. The shared appointment status appears in both workspaces.',
+        'Mark consultations completed or cancelled. Both workspaces show the same consultation status.',
     ],
     [
         'Keep occupied slots protected',

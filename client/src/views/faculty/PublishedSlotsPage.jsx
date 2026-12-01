@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { hasEnded, isFutureSlot } from '../../utils/clock.js';
-import { useApp } from '../../hooks/useApp.js';
+import { useAppointmentData } from '../../hooks/useApp.js';
+import { useAuthState, useClockState } from '../../hooks/useApp.js';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import PublishedSlotDay from '../../components/PublishedSlotDay.jsx';
@@ -31,7 +32,9 @@ function groupSlotsByDate(list, activeWeek) {
 }
 
 function PublishedSlotsPage() {
-    const { now, user, slots, holderOf, appointments } = useApp();
+    const { now } = useClockState();
+    const { user } = useAuthState();
+    const { slots, holderOf, appointments } = useAppointmentData();
     const [params, setParams] = useSearchParams();
     const rawFilterDate = params.get('date') || '';
     const filterDate = isCalendarDate(rawFilterDate) ? rawFilterDate : '';
@@ -147,17 +150,20 @@ function PublishedSlotsPage() {
             <section className="card published-slots">
                 <h2>Published time slots</h2>
                 <p className="muted faculty-spaced">
-                    Browse by week and expand a day to manage its slots. Each slot allows one appointment.
+                    Browse by week and expand a day to manage your availability. Each time slot allows one consultation.
                 </p>
                 {!list.length && (
-                    <div className="empty">
-                        <h3>{hasFilters ? 'No matching slots' : 'No published slots'}</h3>
-                        <p className="muted">
-                            {hasFilters
+                    <StatusState
+                        layout="inline"
+                        tone="empty"
+                        icon="clock"
+                        title={hasFilters ? 'No matching slots' : 'No published slots'}
+                        description={
+                            hasFilters
                                 ? 'Try another date or status, or clear the filters.'
-                                : 'Add a time or publish weekly hours to get started.'}
-                        </p>
-                    </div>
+                                : 'Add a time or publish weekly hours to get started.'
+                        }
+                    />
                 )}
                 {weeks.length > 0 && (
                     <>

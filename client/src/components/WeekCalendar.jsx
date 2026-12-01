@@ -7,7 +7,7 @@ import {
     getOpenSlots,
     getPeriodTimes,
 } from '../utils/calendarAgenda.js';
-import { useApp } from '../hooks/useApp.js';
+import { useAppointmentData, useClockState, useFacultyDirectory, useStudentWorkspace } from '../hooks/useApp.js';
 import AgendaView from './calendar/AgendaView.jsx';
 import WeekGridView from './calendar/WeekGridView.jsx';
 
@@ -18,7 +18,10 @@ function buildDays(startIso, count) {
 }
 
 export default function WeekCalendar({ facultyIds, studentId, onPick, pickedSlotId, title, viewActions, className = '' }) {
-    const { today, slots, appointments, getFaculty, getSlot, isAvailable, findClassConflict } = useApp();
+    const { today } = useClockState();
+    const { slots, appointments, getSlot } = useAppointmentData();
+    const { getFaculty } = useFacultyDirectory();
+    const { isAvailable, findClassConflict } = useStudentWorkspace();
     const [weekStart, setWeekStart] = useState(function () { return weekStartOf(today); });
     const [view, setView] = useState(function () {
         return window.matchMedia('(max-width: 700px)').matches ? 'agenda' : 'calendar';

@@ -23,6 +23,7 @@ const FACULTY_DETAIL_PROJECTION = constants.FACULTY_DETAIL_PROJECTION;
 function publicSlot(slot) {
     return {
         id: slot.id,
+        facultyId: slot.facultyId,
         date: slot.date,
         start: slot.start,
         end: slot.end,
@@ -46,16 +47,16 @@ const profileController = {
         validation.validateQuery(['q', 'dept'], [], { q: 100, dept: 120 })
     ], async function (req, res) {
         try {
-            // extract optional search keyword, department filter, and studentId from req.query
+            // Read optional filters from the query string and derive student identity from the signed-in actor.
             var q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
             var dept = typeof req.query.dept === 'string' ? req.query.dept.trim() : '';
             var studentId = req.actor && req.actor.role === 'student' ? req.actor.id : '';
             var query = dept ? { department: dept } : {};
 
-            var allSections = await db.findMany(CourseSection, {}, '-__v', { lean: true });
+            var allSections = await db.findMany(CourseSection, {}, '-_id -__v', { lean: true });
 
             if (studentId) {
-                var student = await db.findOne(Student, { id: studentId }, FACULTY_SUMMARY_PROJECTION, { lean: true });
+                var student = await db.findOne(Student, { id: studentId }, 'id enrolledTerm enrolledSectionIds -_id', { lean: true });
                 if (student != null) {
                     var enrolled = enrollment.getEnrolledSections(student, allSections);
                     var allowedFacultyIds = enrollment.getAllowedFacultyIds(enrolled);
@@ -92,7 +93,7 @@ const profileController = {
 
     /*
         executed when client requests `GET /api/faculty/:id`
-        retrieves a single faculty member's full profile, slots, open availability, and appointments
+        retrieves a faculty member's profile, time slots, open availability, and occupied slot summaries
     */
     getFacultyProfile: validation.withValidation([
         validation.validateIdParam,
@@ -107,8 +108,8 @@ const profileController = {
             if (result != null) {
                 // load faculty member's slots and taught course sections in parallel
                 var related = await Promise.all([
-                    db.findMany(Slot, { facultyId: req.params.id }, '-__v'),
-                    db.findMany(CourseSection, { facultyId: req.params.id }, 'facultyId courseCode courseName', { lean: true })
+                    db.findMany(Slot, { facultyId: req.params.id }, '-_id -__v'),
+                    db.findMany(CourseSection, { facultyId: req.params.id }, 'facultyId courseCode courseName -_id', { lean: true })
                 ]);
                 var slots = related[0];
                 var sections = related[1];
@@ -148,6 +149,6 @@ const profileController = {
 
 /*
     exports the object `profileController` (defined above)
-    when another script exports from this file
+    when another script imports from this file
 */
 module.exports = profileController;

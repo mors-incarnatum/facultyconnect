@@ -5,15 +5,15 @@ const groups = [
     {
         title: 'Client runtime',
         packages: [
-            ['React', '^19.3.1'],
-            ['React DOM', '^19.3.1'],
-            ['React Router DOM', '^7.1.1'],
+            ['react', '^19.3.1'],
+            ['react-dom', '^19.3.1'],
+            ['react-router-dom', '^7.1.1'],
         ],
     },
     {
         title: 'Client build tools',
         packages: [
-            ['Vite', '^8.3.5'],
+            ['vite', '^8.3.5'],
             ['@vitejs/plugin-react', '^6.1.2'],
             ['vite-plugin-singlefile', '^2.3.4'],
         ],
@@ -21,12 +21,11 @@ const groups = [
     {
         title: 'Server runtime',
         packages: [
-            ['Express', '^5.3.0'],
+            ['express', '^5.3.0'],
             ['express-session', '^1.18.2'],
             ['connect-mongo', '^5.1.0'],
             ['bcryptjs', '^3.0.2'],
-            ['Mongoose', '^7.3.4'],
-            ['cors', '^2.8.5'],
+            ['mongoose', '^7.3.4'],
             ['dotenv', '^18.0.10'],
         ],
     },
@@ -46,8 +45,7 @@ export default function AboutPage() {
             <section className="card">
                 <h2>Application dependencies</h2>
                 <p className="muted">
-                    Package names and version ranges below are taken from the root, client, and server package manifests.
-                    The lockfile records the resolved versions used for an install.
+                    These package names and version ranges come from the workspace manifests. The lockfile records the installed versions.
                 </p>
                 <div className="value-grid">
                     {groups.map(function (group) {

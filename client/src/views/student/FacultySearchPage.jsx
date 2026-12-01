@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useAppointmentData, useAuthState, useStudentWorkspace } from '../../hooks/useApp.js';
 import PageHead from '../../components/PageHead.jsx';
 import { useFacultyResults } from '../../hooks/useFacultyResults.js';
 import FacultySearchControls from './components/FacultySearchControls.jsx';
@@ -23,10 +23,12 @@ function collectUpcomingSlots(results, availableSlotsFor) {
 }
 
 export default function FacultySearchPage({ view }) {
-    const { availableSlotsFor, getSlot, selection, setSelection, user, studentEnrolledSections, findClassConflict } = useApp();
+    const { availableSlotsFor, selection, setSelection, studentEnrolledSections, findClassConflict } = useStudentWorkspace();
+    const { getSlot } = useAppointmentData();
+    const { user } = useAuthState();
     const navigate = useNavigate();
     const location = useLocation();
-    const { q, dept, results, loading = false, stale = false, error = '', retrySearch, params, setParams } = useFacultyResults();
+    const { q, dept, results, loading = false, stale = false, error = '', queryError, retrySearch, params, setParams } = useFacultyResults();
     const preview = useRef(null);
     const [filters, setFilters] = useState({ q: q, dept: dept });
     const [sameTime, setSameTime] = useState([]);
@@ -76,6 +78,7 @@ export default function FacultySearchPage({ view }) {
     const selSlot = options.find(function (s) {
         return chosen && s.id === chosen.id;
     }) || options[0] || null;
+    const invalidFilter = Boolean(queryError);
 
     function choose(facultyId, slotId) {
         setSelection({ facultyId: facultyId, slotId: slotId });
@@ -133,7 +136,8 @@ export default function FacultySearchPage({ view }) {
                 resultCount={results.length}
                 loading={loading}
                 error={error}
-                onRetry={retrySearch}
+                onRetry={invalidFilter ? handleClearSearch : retrySearch}
+                retryLabel={invalidFilter ? 'Clear search' : 'Try again'}
                 showToolbar={showToolbar || loading || stale}
                 onChange={handleChange}
                 onSubmit={handleSubmit}
@@ -143,37 +147,58 @@ export default function FacultySearchPage({ view }) {
             <div className={`two-col ${view === 'list' ? 'faculty-directory' : 'calendar-directory'}`}>
                 <div>
                     {loading && results.length === 0 ? (
-                        <div className="card empty" role="status">
-                            <h3>Loading faculty…</h3>
-                            <p className="muted">Fetching matching faculty profiles and schedules.</p>
-                        </div>
+                        <StatusState
+                            tone="loading"
+                            title="Loading faculty"
+                            as="h2"
+                            description="Fetching matching faculty profiles and schedules."
+                        />
                     ) : stale ? (
-                        <div className="empty" aria-live="polite"><h3>Updating faculty directory…</h3><p className="muted">Your previous results are being replaced. Choose a faculty member after the new search finishes.</p></div>
+                        <StatusState
+                            tone="loading"
+                            title="Updating faculty directory…"
+                            as="h2"
+                            description="Your previous results are being replaced. Choose a faculty member after the new search finishes."
+                        />
                     ) : error ? (
-                        <div className="card empty">
-                            <h3>Faculty directory is unavailable</h3>
-                            <p className="muted">Review the message above, then retry or change your filters.</p>
-                            <button type="button" className="btn" onClick={retrySearch}>Try again</button>
-                        </div>
+                        <StatusState
+                            tone="error"
+                            icon="wifi-off"
+                            eyebrow="Connection error"
+                            title="Faculty directory is unavailable"
+                            as="h2"
+                            description="Review the error message, then retry or change your filters."
+                            actions={
+                                <button type="button" className="btn primary" onClick={retrySearch}>
+                                    Try again
+                                </button>
+                            }
+                        />
                     ) : results.length === 0 ? (
-                        <div className="card empty">
-                            <h3>
-                                {studentEnrolledSections.length === 0
+                        <StatusState
+                            tone="empty"
+                            icon="search"
+                            eyebrow="No results"
+                            title={
+                                studentEnrolledSections.length === 0
                                     ? 'No term enrollment on file'
-                                    : 'No faculty match your search'}
-                            </h3>
-                            <p className="muted">
-                                {studentEnrolledSections.length === 0
+                                    : 'No faculty match your search'
+                            }
+                            as="h2"
+                            description={
+                                studentEnrolledSections.length === 0
                                     ? 'Your fixed course sections will appear here when the university enrollment record is available.'
-                                    : 'Only faculty handling your enrolled courses for this term are listed. Try a different keyword or review your term schedule.'}
-                            </p>
-                            <div className="btn-row" style={{ justifyContent: 'center' }}>
-                                <Link className="btn primary" to="/student/courses">View term schedule</Link>
-                                {studentEnrolledSections.length > 0 && (
-                                    <button type="button" className="btn" onClick={handleClearSearch}>Clear search</button>
-                                )}
-                            </div>
-                        </div>
+                                    : 'Only faculty handling your enrolled courses for this term are listed. Try a different keyword or review your term schedule.'
+                            }
+                            actions={
+                                <>
+                                    <Link className="btn primary" to="/student/courses">View term schedule</Link>
+                                    {studentEnrolledSections.length > 0 && (
+                                        <button type="button" className="btn" onClick={handleClearSearch}>Clear search</button>
+                                    )}
+                                </>
+                            }
+                        />
                     ) : view === 'list' ? (
                         <FacultyDirectoryList
                             results={results}

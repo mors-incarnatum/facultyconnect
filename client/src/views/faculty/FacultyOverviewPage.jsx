@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useAuthState, useClockState } from '../../hooks/useApp.js';
 import Avatar from '../../components/Avatar.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
@@ -13,7 +13,8 @@ const FALLBACK_STUDENT = { name: 'Student', program: 'Student' };
 const OVERVIEW_RETURN_STATE = { returnTo: '/faculty' };
 
 function FacultyOverviewPage() {
-    const { now, user } = useApp();
+    const { now } = useClockState();
+    const { user } = useAuthState();
     const records = useFacultyRecords();
     const statusCounts = countByStatus(records);
     const pending = records.filter(function (a) {

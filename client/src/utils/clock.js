@@ -44,3 +44,18 @@ export function localDate(now) {
     }
     return toIso(now);
 }
+
+export function defaultSlotDateTime(today, now) {
+    if (!isValidClock(now)) {
+        return { date: today, start: '09:00' };
+    }
+
+    const next = new Date(now);
+    next.setSeconds(0, 0);
+    next.setMinutes((Math.floor(next.getMinutes() / 30) + 1) * 30);
+
+    return {
+        date: toIso(next),
+        start: `${String(next.getHours()).padStart(2, '0')}:${String(next.getMinutes()).padStart(2, '0')}`,
+    };
+}

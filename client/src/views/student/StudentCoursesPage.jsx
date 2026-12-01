@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useAuthState, useFacultyDirectory, useStudentWorkspace } from '../../hooks/useApp.js';
 import PageHead from '../../components/PageHead.jsx';
-import Avatar from '../../components/Avatar.jsx';
+import StatusState from '../../components/StatusState.jsx';
 import { formatSectionSchedule } from '../../utils/enrollment.js';
 
 export default function StudentCoursesPage() {
-    const { user, studentEnrolledSections, getFaculty } = useApp();
+    const { user } = useAuthState();
+    const { studentEnrolledSections } = useStudentWorkspace();
+    const { getFaculty } = useFacultyDirectory();
     const sections = useMemo(function () {
         return (studentEnrolledSections || []).slice().sort(function (a, b) {
             return (a.courseCode + a.section).localeCompare(b.courseCode + b.section);
@@ -65,10 +67,13 @@ export default function StudentCoursesPage() {
                         </table>
                     </div>
                 ) : (
-                    <div className="empty">
-                        <h3>No term schedule is available yet</h3>
-                        <p className="muted">Your university enrollment record is not available yet. Enrollment is managed by the university; contact the school’s roster administrator to have the current term roster provisioned.</p>
-                    </div>
+                    <StatusState
+                        layout="inline"
+                        tone="empty"
+                        icon="book"
+                        title="No term schedule is available yet"
+                        description="Your university enrollment record is not available yet. Enrollment is managed by the university; contact the school’s roster administrator to have the current term roster provisioned."
+                    />
                 )}
             </section>
 

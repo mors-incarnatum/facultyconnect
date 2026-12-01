@@ -40,7 +40,7 @@ function mergeFacultySlots(prev, nextSlots, facultyId, isFullSnapshot) {
 }
 
 export function useFacultyAvailability({
-    user, session, schedules, setSchedules, setSlots, setAppointments,
+    user, session, schedules, setSchedules, setSlots, setAppointments, markWorkspaceDataChanged,
 }) {
     const draftKey = session && session.role === 'faculty' ? session.id : '';
     const { scheduleDraft, setScheduleDraft } = useScheduleDrafts(draftKey);
@@ -54,6 +54,7 @@ export function useFacultyAvailability({
             return null;
         }
         const nextAppointment = res.data.appointment;
+        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
         setAppointments(function (list) {
             const exists = list.some(function (item) {
                 return item.id === nextAppointment.id;
@@ -66,7 +67,7 @@ export function useFacultyAvailability({
             return list.concat([nextAppointment]);
         });
         return nextAppointment;
-    }, [setAppointments]);
+    }, [setAppointments, markWorkspaceDataChanged]);
 
     const refreshFacultyAvailability = useCallback(async function () {
         const fid = user && user.role === 'faculty' ? user.id : '';
@@ -79,6 +80,7 @@ export function useFacultyAvailability({
                 status: res.status,
             };
         }
+        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
         if (res.data.schedule) {
             const doc = res.data.schedule;
             setSchedules(function (s) {
@@ -99,7 +101,7 @@ export function useFacultyAvailability({
             });
         }
         return { ok: true, schedule: res.data.schedule || null, slots: res.data.slots || [] };
-    }, [user, setSlots, setSchedules]);
+    }, [user, setSlots, setSchedules, markWorkspaceDataChanged]);
 
     const updateFacultyStatus = useCallback(async function (id, status) {
         const res = await postJson(`/faculty/consultations/${encodeURIComponent(id)}/status`, {
@@ -112,6 +114,7 @@ export function useFacultyAvailability({
                 fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
             };
         }
+        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
 
         const updated = res.data.appointment;
         setAppointments(function (list) {
@@ -123,7 +126,7 @@ export function useFacultyAvailability({
             });
         });
         return { ok: true };
-    }, [user, setAppointments]);
+    }, [setAppointments, markWorkspaceDataChanged]);
 
     const saveFacultySlot = useCallback(async function (fields, id) {
         const endpoint = id ? `/faculty/slots/${encodeURIComponent(id)}` : '/faculty/slots';
@@ -143,6 +146,7 @@ export function useFacultyAvailability({
             };
         }
 
+        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
         const savedSlot = res.data.slot;
         setSlots(function (prev) {
             if (id) {
@@ -153,7 +157,7 @@ export function useFacultyAvailability({
             return prev.concat([savedSlot]);
         });
         return { ok: true, id: res.data.id, slot: savedSlot };
-    }, [user, setSlots]);
+    }, [setSlots, markWorkspaceDataChanged]);
 
     const removeFacultySlot = useCallback(async function (id) {
         const res = await postJson(`/faculty/slots/${encodeURIComponent(id)}/remove`, {});
@@ -164,13 +168,14 @@ export function useFacultyAvailability({
             };
         }
 
+        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
         setSlots(function (prev) {
             return prev.filter(function (existing) {
                 return existing.id !== id;
             });
         });
         return { ok: true, slot: res.data.slot };
-    }, [user, setSlots]);
+    }, [setSlots, markWorkspaceDataChanged]);
 
     const saveFacultySchedule = useCallback(async function (schedule) {
         const facultyId = user && user.role === 'faculty' ? user.id : '';
@@ -183,6 +188,7 @@ export function useFacultyAvailability({
             };
         }
 
+        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
         const data = res.data;
         if (Array.isArray(data.slots)) {
             setSlots(function (prev) {
@@ -196,7 +202,7 @@ export function useFacultyAvailability({
         }
         setScheduleDraft(null);
         return { ok: true };
-    }, [user, setSlots, setSchedules, setScheduleDraft]);
+    }, [user, setSlots, setSchedules, setScheduleDraft, markWorkspaceDataChanged]);
 
     const facultySchedule = useMemo(function () {
         if (user && schedules[user.id]) {

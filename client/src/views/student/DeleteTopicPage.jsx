@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useClockState, useStudentWorkspace } from '../../hooks/useApp.js';
 import { useAppointment } from '../../hooks/useAppointments.js';
 import AppointmentNotFound from '../../components/AppointmentNotFound.jsx';
 import { canManageAppointment, topicLine } from '../../utils/presentation.js';
@@ -7,7 +7,8 @@ import AppointmentConfirmCard from '../shared/AppointmentConfirmCard.jsx';
 
 export default function DeleteTopicPage() {
     const a = useAppointment();
-    const { now, deleteTopic } = useApp();
+    const { now } = useClockState();
+    const { deleteTopic } = useStudentWorkspace();
     const navigate = useNavigate();
 
     if (!a || !a.slot || !a.faculty) {

@@ -1,0 +1,240 @@
+/* ==========================================================================
+   FacultyConnect Status States & Feedback Components
+   ================ ========================================================== */
+
+.state-screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px 20px;
+  background: var(--bg);
+}
+
+.state-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.state-brand-mark {
+  width: 30px;
+  height: 30px;
+  background: var(--green);
+  color: var(--bg);
+  border-radius: 7px;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
+}
+
+.state-brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--green);
+  font-family: var(--sans);
+  letter-spacing: -0.01em;
+}
+
+.status-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 40px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.status-state--inline {
+  padding: 32px 20px;
+  border: none;
+  background: transparent;
+}
+
+.state-screen .status-state {
+  width: 100%;
+  max-width: 460px;
+  padding: 40px 36px;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1px 2px rgb(38 51 44 / 4%), 0 12px 32px -16px rgb(38 51 44 / 12%);
+  border: 1px solid var(--line);
+}
+
+.status-state-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+/* Tone styling */
+.status-state--error .status-state-icon {
+  background: var(--red-bg);
+  border: 1px solid #e6c6bf;
+  color: var(--red);
+}
+
+.status-state--warning .status-state-icon {
+  background: var(--amber-bg);
+  border: 1px solid var(--tip-border);
+  color: var(--amber);
+}
+
+.status-state--loading .status-state-icon {
+  background: var(--green-100);
+  border: 1px solid var(--line-strong);
+  color: var(--green);
+}
+
+.status-state--empty .status-state-icon {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  color: var(--green);
+}
+
+.status-state-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.status-state--error .status-state-eyebrow {
+  color: var(--red);
+}
+
+.status-state--warning .status-state-eyebrow {
+  color: var(--amber);
+}
+
+.status-state--loading .status-state-eyebrow,
+.status-state--empty .status-state-eyebrow {
+  color: var(--green-dark);
+}
+
+.status-state-title {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--ink);
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+
+.state-screen .status-state-title {
+  font-size: 26px;
+}
+
+.status-state-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 42ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.status-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  width: 100%;
+}
+
+.status-state-hint {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Spinner */
+.status-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-spinner {
+    animation: status-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* System Banner */
+.system-banner {
+  background: var(--red-bg);
+  border-bottom: 1px solid #e6c6bf;
+  color: var(--red);
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.system-banner-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.system-banner .btn {
+  background: var(--surface);
+  border-color: #e6c6bf;
+  color: var(--red);
+  flex-shrink: 0;
+}
+
+.system-banner .btn:hover {
+  background: var(--surface-subtle);
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+  .state-screen .status-state {
+    padding: 32px 20px;
+  }
+  .status-state {
+    padding: 32px 20px;
+  }
+  .system-banner {
+    padding: 10px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

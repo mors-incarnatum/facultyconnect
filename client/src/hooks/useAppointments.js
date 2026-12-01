@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { useApp } from './useApp.js';
+import { useAppointmentData, useAuthState, useFacultyDirectory, useStudentRecordsState } from './useApp.js';
 
 function slotSortKey(record) {
     if (!record || !record.slot) {
@@ -10,7 +10,9 @@ function slotSortKey(record) {
 }
 
 export function useDetailed() {
-    const { getSlot, getFaculty, getStudent } = useApp();
+    const { getSlot } = useAppointmentData();
+    const { getFaculty } = useFacultyDirectory();
+    const { getStudent } = useStudentRecordsState();
     return useCallback(function (appointment) {
         if (!appointment) {
             return null;
@@ -25,7 +27,8 @@ export function useDetailed() {
 }
 
 export function useFacultyRecords() {
-    const { user, appointments, getSlot } = useApp();
+    const { user } = useAuthState();
+    const { appointments, getSlot } = useAppointmentData();
     const detail = useDetailed();
     return useMemo(function () {
         if (!user || user.role !== 'faculty') {
@@ -47,7 +50,8 @@ export function useFacultyRecords() {
 }
 
 export function useStudentRecords() {
-    const { user, appointments, getSlot } = useApp();
+    const { user } = useAuthState();
+    const { appointments, getSlot } = useAppointmentData();
     const detail = useDetailed();
     return useMemo(function () {
         if (!user || user.role !== 'student') {
@@ -69,7 +73,8 @@ export function useStudentRecords() {
 
 export function useAppointment() {
     const { id } = useParams();
-    const { user, getAppointment, getSlot } = useApp();
+    const { user } = useAuthState();
+    const { getAppointment, getSlot } = useAppointmentData();
     const detail = useDetailed();
     const appointment = getAppointment(id);
     if (!appointment) {

@@ -53,9 +53,12 @@
   text-align: center;
   padding: 48px 24px;
 }
-.empty h3 {
+.empty h1, .empty h2, .empty h3 {
   font-size: 22px;
   margin-bottom: 8px;
+}
+.empty .btn-row {
+  justify-content: center;
 }
 
 @media (min-width: 1101px) {

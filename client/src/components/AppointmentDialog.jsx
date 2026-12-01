@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useApp } from '../hooks/useApp.js';
+import { useClockState, useFeedback, useStudentWorkspace } from '../hooks/useApp.js';
 import { canManageAppointment } from '../utils/presentation.js';
 import Field from './Field.jsx';
 import Modal from './Modal.jsx';
@@ -19,25 +19,23 @@ function submitButtonLabel(editing, submitting) {
     if (submitting) {
         return editing ? 'Saving…' : 'Cancelling…';
     }
-    return editing ? 'Save Changes' : 'Yes, Cancel Consultation';
+    return editing ? 'Save changes' : 'Yes, cancel consultation';
 }
 
 function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
-    const { now, updateTopic, setStatus, setFeedback } = useApp();
+    const { now } = useClockState();
+    const { updateTopic, setStatus } = useStudentWorkspace();
+    const { setFeedback } = useFeedback();
     const [form, setForm] = useState(function () { return initialForm(appointment); });
     const [error, setError] = useState('');
     const [errors, setErrors] = useState({});
+    const [submitAttempt, setSubmitAttempt] = useState(0);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(function () {
         setForm(initialForm(appointment));
         setError('');
         setErrors({});
-        setErrors(function (prev) {
-            const next = Object.assign({}, prev);
-            delete next[name];
-            return next;
-        });
     }, [appointment?.id]);
 
     if (!appointment) {
@@ -52,6 +50,11 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
         const { name, value } = event.target;
         setForm(function (previous) {
             return Object.assign({}, previous, { [name]: value });
+        });
+        setErrors(function (previous) {
+            const next = Object.assign({}, previous);
+            delete next[name];
+            return next;
         });
         setError('');
     }
@@ -68,16 +71,16 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
         if (editing) {
             const nextErrors = {};
             const subjectError = validateText(form.subject, { required: true, max: 120 });
-            const topicError = validateText(form.topic, { required: true, max: 200 });
+            const topicError = validateText(form.topic, { required: true, max: 160 });
             const descriptionError = validateText(form.description, { max: 1000 });
             if (subjectError) nextErrors.subject = subjectError === 'This field is required.' ? 'Enter a subject or course.' : subjectError;
             if (topicError) nextErrors.topic = topicError === 'This field is required.' ? 'Enter a consultation topic.' : topicError;
             if (descriptionError) nextErrors.description = descriptionError;
             if (Object.keys(nextErrors).length) {
+                setSubmitAttempt(function (count) { return count + 1; });
                 setErrors(nextErrors);
                 return;
             }
-            return;
         }
         setSubmitting(true);
         setError('');
@@ -92,6 +95,7 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
             if (!result.ok) {
                 const serverErrors = normalizeFieldErrors(result.fieldErrors);
                 if (Object.keys(serverErrors).length) {
+                    setSubmitAttempt(function (count) { return count + 1; });
                     setErrors(serverErrors);
                     setError('');
                     return;
@@ -99,7 +103,7 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                 setError(result.error);
                 return;
             }
-            setFeedback(editing ? 'Topic updated in-place.' : 'Consultation cancelled. The time is available for other students.');
+            setFeedback(editing ? 'Consultation topic updated.' : 'Consultation cancelled. The time is available for other students.');
             onSaved(mode);
         } finally {
             setSubmitting(false);
@@ -108,17 +112,17 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
 
     return (
         <Modal
-            title={editing ? 'Edit Consultation Topic' : 'Cancel Consultation?'}
+            title={editing ? 'Edit consultation topic' : 'Cancel consultation?'}
             description={
                 editing
-                    ? `Update notes for your upcoming session with ${facultyName}.`
+                    ? `Update details for your upcoming consultation with ${facultyName}.`
                     : 'Are you sure? This frees up the slot for other students. You can request another time afterwards.'
             }
             className={editing ? 'topic-dialog' : 'cancel-dialog'}
             onClose={submitting ? function () {} : onClose}
         >
             <form onSubmit={handleSubmit} noValidate>
-                <FormErrorSummary errors={errors} />
+                <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
                 {error && <p className="form-error" role="alert">{error}</p>}
                 {!editable && (
                     <p className="notice warn">
@@ -129,14 +133,14 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                     <>
                         <Field
                             name="topic"
-                            label="Topic / Discussion Goal"
+                            label="Consultation topic"
                             value={form.topic}
                             onChange={handleChange}
                             autoFocus={editable}
                             disabled={!editable || submitting}
                             required
                             error={errors.topic}
-                            maxLength={200}
+                            maxLength={160}
                         />
                         <Field
                             name="subject"
@@ -149,7 +153,7 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                             maxLength={120}
                         />
                         <details className="additional-notes" open={Boolean(appointment.description)}>
-                            <summary>Preparation notes (optional)</summary>
+                            <summary>Add preparation notes</summary>
                             <Field
                                 name="description"
                                 label="Preparation notes"
@@ -181,7 +185,7 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                         disabled={submitting}
                         autoFocus={!editing || !editable}
                     >
-                        {editing ? 'Cancel' : 'Keep Appointment'}
+                        {editing ? 'Cancel' : 'Keep consultation'}
                     </button>
                     <button
                         type="submit"

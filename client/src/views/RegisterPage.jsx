@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useApp } from '../hooks/useApp.js';
+import { useAuthState } from '../hooks/useApp.js';
 import { departments } from '../utils/presentation.js';
 import Field from '../components/Field.jsx';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
 import FormErrorSummary from '../components/FormErrorSummary.jsx';
 import { validateEmail, utf8ByteLength, normalizeFieldErrors } from '../utils/validation.js';
 
-const DUPLICATE_EMAIL_ERROR = 'An account with that email address already exists.';
 const EMAIL_DEBOUNCE_MS = 250;
 
 function isAllowedReturnPath(path, targetRole) {
@@ -19,7 +18,7 @@ function isAllowedReturnPath(path, targetRole) {
 
 function validateRegistrationForm(form, role) {
     const errors = {};
-    if (!form.name.trim()) errors.name = 'Enter your name.';
+    if (form.name.trim().length < 2) errors.name = 'Enter a name with at least 2 characters.';
     else if (form.name.trim().length > 100) errors.name = 'Name must be 100 characters or fewer.';
     const email = form.email.trim();
     if (!email) errors.email = 'Enter your email address.';
@@ -27,14 +26,14 @@ function validateRegistrationForm(form, role) {
     if (role === 'faculty' && !form.department) errors.department = 'Choose a department.';
     if (!form.password) errors.password = 'Enter a password.';
     else if (form.password.length < 8) errors.password = 'Use a password with at least 8 characters.';
-    else if (utf8ByteLength(form.password) > 72) errors.password = 'Password must be no more than 72 UTF-8 bytes.';
+    else if (utf8ByteLength(form.password) > 72) errors.password = 'Password is too long. Use a shorter password.';
     if (!form.confirm) errors.confirm = 'Confirm your password.';
     else if (form.password !== form.confirm) errors.confirm = 'Passwords do not match.';
     return errors;
 }
 
 function RegisterPage() {
-    const { register, checkEmail, user } = useApp();
+    const { register, checkEmail, user } = useAuthState();
     const navigate = useNavigate();
     const { state } = useLocation();
     const [role, setRole] = useState(state && state.role === 'faculty' ? 'faculty' : 'student');
@@ -47,7 +46,8 @@ function RegisterPage() {
     });
     const [error, setError] = useState('');
     const [errors, setErrors] = useState({});
-    const [emailTaken, setEmailTaken] = useState(false);
+    const [submitAttempt, setSubmitAttempt] = useState(0);
+    const [emailCheckMessage, setEmailCheckMessage] = useState('');
     const [emailChecking, setEmailChecking] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const emailCheckSeq = useRef(0);
@@ -68,15 +68,13 @@ function RegisterPage() {
         }
         const trimmed = rawValue.trim().toLowerCase();
         const seq = ++emailCheckSeq.current;
+        setError('');
+        setEmailCheckMessage('');
         if (!trimmed || !validateEmail(trimmed)) {
-            setEmailTaken(false);
             setEmailChecking(false);
-            if (!trimmed) setError('');
             return;
         }
-        setEmailTaken(false);
         setEmailChecking(true);
-        setError('');
         emailTimerRef.current = setTimeout(async function () {
             emailTimerRef.current = null;
             const res = await checkEmail(trimmed);
@@ -84,12 +82,9 @@ function RegisterPage() {
                 return;
             }
             setEmailChecking(false);
-            if (res && res.exists) {
-                setEmailTaken(true);
-                setError(DUPLICATE_EMAIL_ERROR);
-            } else if (res && res.error) {
-                setError(res.error);
-            }
+            setEmailCheckMessage(res && res.valid
+                ? 'Email format looks valid.'
+                : 'Email format could not be checked. You can still submit your registration.');
         }, EMAIL_DEBOUNCE_MS);
     }
 
@@ -108,9 +103,7 @@ function RegisterPage() {
             scheduleEmailCheck(value);
             return;
         }
-        if (!emailTaken) {
-            setError('');
-        }
+        setError('');
     }
 
     function handleRoleChange(nextRole) {
@@ -120,30 +113,7 @@ function RegisterPage() {
             if (nextRole !== 'faculty') delete next.department;
             return next;
         });
-        if (!emailTaken) {
-            setError('');
-        }
-    }
-
-    async function verifyEmailBeforeSubmit(email) {
-        if (emailTimerRef.current) {
-            clearTimeout(emailTimerRef.current);
-            emailTimerRef.current = null;
-        }
-        const seq = ++emailCheckSeq.current;
-        setEmailChecking(true);
-        try {
-            const res = await checkEmail(email);
-            if (emailCheckSeq.current === seq && res && res.exists) {
-                setEmailTaken(true);
-                return true;
-            }
-            return false;
-        } finally {
-            if (emailCheckSeq.current === seq) {
-                setEmailChecking(false);
-            }
-        }
+        setError('');
     }
 
     async function handleSubmit(event) {
@@ -152,50 +122,38 @@ function RegisterPage() {
             return;
         }
         const validationErrors = validateRegistrationForm(form, role);
-        if (emailTaken) validationErrors.email = DUPLICATE_EMAIL_ERROR;
         if (Object.keys(validationErrors).length) {
+            setSubmitAttempt(function (count) { return count + 1; });
             setErrors(validationErrors);
             setError('');
             return;
         }
 
         const email = form.email.trim().toLowerCase();
+        if (emailTimerRef.current) {
+            clearTimeout(emailTimerRef.current);
+            emailTimerRef.current = null;
+        }
+        emailCheckSeq.current += 1;
+        setEmailChecking(false);
         setSubmitting(true);
         try {
-            if (emailChecking || emailTimerRef.current) {
-                const exists = await verifyEmailBeforeSubmit(email);
-                if (exists) {
-                    setErrors(function (current) { return Object.assign({}, current, { email: DUPLICATE_EMAIL_ERROR }); });
-                    return;
-                }
-            }
-            if (!emailTaken) {
-                const availability = await checkEmail(email);
-                if (availability.error) {
-                    setError(availability.error);
-                    return;
-                }
-                if (availability.exists) {
-                    setEmailTaken(true);
-                    setErrors(function (current) { return Object.assign({}, current, { email: DUPLICATE_EMAIL_ERROR }); });
-                    return;
-                }
-            }
             const res = await register({
                 role: role,
                 name: form.name.trim(),
                 email: email,
-                department: form.department,
+                department: role === 'faculty' ? form.department : '',
                 password: form.password,
                 confirmPassword: form.confirm,
             });
             if (!res.ok) {
                 if (res.fieldErrors && Object.keys(res.fieldErrors).length) {
+                    setSubmitAttempt(function (count) { return count + 1; });
                     setErrors(normalizeFieldErrors(res.fieldErrors));
                     setError('');
                     return;
                 }
-                setError(res.error);
+                    setError(res.error || 'Unable to create your account. Try again.');
                 return;
             }
 
@@ -239,7 +197,7 @@ function RegisterPage() {
                         Faculty
                     </button>
                 </div>
-                <FormErrorSummary errors={errors} />
+                <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
                 {error && <div className="form-error" role="alert">{error}</div>}
                 <Field label="Full name" value={form.name} name="name" onChange={handleChange} placeholder="Alex Dela Cruz" autoComplete="name" error={errors.name} maxLength={100} required />
                 <Field
@@ -252,11 +210,15 @@ function RegisterPage() {
                     autoComplete="email"
                     spellCheck={false}
                     aria-busy={emailChecking}
-                    error={errors.email || (emailTaken ? DUPLICATE_EMAIL_ERROR : undefined)}
+                    error={errors.email}
                     maxLength={254}
                     required
                 />
-                {emailChecking && <p className="muted small" role="status">Checking email availability…</p>}
+                {(emailChecking || emailCheckMessage) && (
+                    <p className="muted small" role="status" aria-live="polite">
+                        {emailChecking ? 'Checking email format…' : emailCheckMessage}
+                    </p>
+                )}
                 {role === 'faculty' && (
                     <Field label="Department" as="select" value={form.department} name="department" onChange={handleChange} error={errors.department} required>
                         {departments.map(function (d) {
@@ -266,7 +228,7 @@ function RegisterPage() {
                 )}
                 <Field label="Password" type="password" value={form.password} name="password" onChange={handleChange} autoComplete="new-password" error={errors.password} required />
                 <Field label="Confirm password" type="password" value={form.confirm} name="confirm" onChange={handleChange} autoComplete="new-password" error={errors.confirm} required />
-                <button className="btn primary block" type="submit" disabled={emailChecking || emailTaken || submitting}>
+                <button className="btn primary block" type="submit" disabled={submitting}>
                     {submitting ? 'Creating account…' : 'Create account'}
                 </button>
                 <p className="hint">After creating your account, sign in to continue.</p>

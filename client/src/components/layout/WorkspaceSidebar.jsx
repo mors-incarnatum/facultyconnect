@@ -121,7 +121,7 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                     Help &amp; support
                 </Link>
                 <button type="button" className="link-btn" onClick={onSignOut} disabled={logoutPending}>
-                    {logoutPending ? 'Signing out…' : 'Log out →'}
+                    {logoutPending ? 'Signing out…' : 'Sign out →'}
                 </button>
                 <p className="session-note">Connected workspace · changes saved to database.</p>
             </div>

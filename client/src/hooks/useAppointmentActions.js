@@ -3,7 +3,7 @@ import { getJson, postJson } from '../utils/api.js';
 import { ACTIVE, isRequestOpen, shouldAutoDecline } from '../utils/presentation.js';
 import { isFutureSlot } from '../utils/clock.js';
 
-export function useAppointmentActions({ user, appointments, setAppointments, slots, now, syncFacultyAvailability, syncCheckedSlot }) {
+export function useAppointmentActions({ user, appointments, setAppointments, slots, now, syncFacultyAvailability, syncCheckedSlot, markWorkspaceDataChanged }) {
     const getSlot = useCallback(function (id) {
         return slots.find(function (slot) {
             return slot.id === id;
@@ -56,9 +56,10 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
                 fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
             };
         }
+        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
         updateAppointmentState(id, res.data.appointment || fallbackFields);
         return { ok: true };
-    }, [updateAppointmentState]);
+    }, [updateAppointmentState, markWorkspaceDataChanged]);
 
     const createAppointment = useCallback(async function ({ slotId, subject, topic, description }) {
         async function refreshAvailability(slot) {
@@ -117,11 +118,12 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
             };
         }
 
+        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
         setAppointments(function (list) {
             return list.concat([res.data.appointment]);
         });
         return { ok: true, id: res.data.id };
-    }, [appointments, getSlot, now, setAppointments, user, syncFacultyAvailability, syncCheckedSlot]);
+    }, [appointments, getSlot, now, setAppointments, user, syncFacultyAvailability, syncCheckedSlot, markWorkspaceDataChanged]);
 
     const updateTopic = useCallback(function (id, fields) {
         return postAppointmentUpdate(id, `/appointments/${encodeURIComponent(id)}/topic`, fields, fields);
@@ -144,7 +146,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
             payload,
             { status: status }
         );
-    }, [postAppointmentUpdate, user]);
+    }, [postAppointmentUpdate]);
 
     return useMemo(function () {
         return {

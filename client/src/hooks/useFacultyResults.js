@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useApp } from './useApp.js';
+import { useAuthState, useFacultyDirectory } from './useApp.js';
 import { getJson } from '../utils/api.js';
 import { departments } from '../utils/presentation.js';
 
 const SEARCH_DEBOUNCE_MS = 200;
 
 export function useFacultyResults() {
-    const { faculty, user } = useApp();
+    const { faculty } = useFacultyDirectory();
+    const { user } = useAuthState();
     const [params, setParams] = useSearchParams();
     const rawQ = params.get('q') || '';
     const rawDept = params.get('dept') || '';

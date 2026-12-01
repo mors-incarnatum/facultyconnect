@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
+import { useClockState } from '../../hooks/useApp.js';
 import { useStudentRecords } from '../../hooks/useAppointments.js';
 import AppointmentDialog from '../../components/AppointmentDialog.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import { isCurrentAppointment, STATUSES } from '../../utils/presentation.js';
 import { cap } from '../../utils/format.js';
-import AppointmentListItem from './components/AppointmentListItem.jsx';
+import StatusState from '../../components/StatusState.jsx';
 import AppointmentDetailCard from './components/AppointmentDetailCard.jsx';
 import { countByStatus } from '../shared/statusCounts.js';
 import { isSafeRecordId } from '../../utils/validation.js';
@@ -38,7 +38,7 @@ export default function AppointmentsPage() {
     const detailHeading = useRef(null);
     const listHeading = useRef(null);
     const returnPosition = useRef(0);
-    const { now } = useApp();
+    const { now } = useClockState();
     const mine = useStudentRecords();
     const [params, setParams] = useSearchParams();
     const [dialog, setDialog] = useState(null);
@@ -65,6 +65,18 @@ export default function AppointmentsPage() {
         } else {
             next.delete(key);
         }
+        setParams(next);
+    }
+
+    function handleClearInvalidFilter() {
+        if (invalidStatus) {
+            setParams({});
+            return;
+        }
+        const next = new URLSearchParams(params);
+        next.delete('id');
+        if (status) next.set('status', status);
+        else next.delete('status');
         setParams(next);
     }
 
@@ -106,7 +118,7 @@ export default function AppointmentsPage() {
             {(invalidStatus || invalidId) && (
                 <div className="form-error" role="alert">
                     {invalidStatus ? 'This status filter is invalid.' : 'This appointment link is invalid.'}{' '}
-                    <button className="btn" type="button" onClick={function () { setParams(invalidStatus ? {} : { status: status }); }}>
+                    <button className="btn" type="button" onClick={handleClearInvalidFilter}>
                         Clear filter
                     </button>
                 </div>
@@ -135,12 +147,16 @@ export default function AppointmentsPage() {
             <div className="two-col appointments-workspace">
                 <div>
                     {list.length === 0 && (
-                        <div className="card empty">
-                            <h3>No appointments here</h3>
-                            <p className="muted">
-                                Try a different filter, or <Link to="/student/faculty">find a faculty member</Link>.
-                            </p>
-                        </div>
+                        <StatusState
+                            tone="empty"
+                            icon="calendar"
+                            title="No appointments here"
+                            description={
+                                <>
+                                    Try a different filter, or <Link to="/student/faculty">find a faculty member</Link>.
+                                </>
+                            }
+                        />
                     )}
                     {list.map(function (a) {
                         return (

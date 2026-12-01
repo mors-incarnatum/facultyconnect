@@ -1,28 +1,34 @@
 import { useEffect, useRef } from 'react';
 
-export default function FormErrorSummary({ errors, title = 'Please review the following fields.' }) {
+export default function FormErrorSummary({ errors, title = 'Please review the following fields.', submitAttempt = 0 }) {
     const ref = useRef(null);
-    const hasErrors = Object.keys(errors || {}).length > 0;
+    const visibleErrors = Object.entries(errors || {}).filter(function ([, message]) {
+        return typeof message === 'string' && message.trim().length > 0;
+    });
+    const hasErrors = visibleErrors.length > 0;
     const hadErrors = useRef(false);
+    const previousSubmitAttempt = useRef(submitAttempt);
 
     useEffect(function () {
-        if (hasErrors && !hadErrors.current && ref.current) ref.current.focus();
+        const submittedAgain = previousSubmitAttempt.current !== submitAttempt;
+        if (hasErrors && (!hadErrors.current || submittedAgain) && ref.current) ref.current.focus();
         hadErrors.current = hasErrors;
-    }, [hasErrors]);
+        previousSubmitAttempt.current = submitAttempt;
+    }, [hasErrors, submitAttempt]);
 
     if (!hasErrors) return null;
     return (
         <div className="form-error" role="alert" tabIndex={-1} ref={ref} aria-label="Form errors">
             <strong>{title}</strong>
             <ul>
-                {Object.entries(errors).map(function ([field, message]) {
+                {visibleErrors.map(function ([field, message]) {
                     return (
                         <li key={field}>
                             <a href={`#${field}`} onClick={function (event) {
+                                event.preventDefault();
                                 const target = document.getElementById(field)
                                     || Array.from(document.querySelectorAll('[name]')).find(function (node) { return node.name === field; });
                                 if (target) {
-                                    event.preventDefault();
                                     target.focus();
                                 }
                             }}>

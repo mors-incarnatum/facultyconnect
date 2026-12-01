@@ -62,7 +62,7 @@
       "department": "Computer Technology",
       "pronouns": "she/her",
       "avatar": "/avatars/andrea-cruz.svg",
-      "motto": "From silicon gates to global packets—understanding the physical heartbeat of computing.",
+      "motto": "From silicon gates to global packets, understanding the physical heartbeat of computing.",
       "specialties": [
         "Computer Architecture",
         "Network Routing & Protocols",
@@ -131,7 +131,7 @@
       "department": "Information Technology",
       "pronouns": "he/him",
       "avatar": "/avatars/rafael-domingo.svg",
-      "motto": "Data always tells a story—if your schemas, indexes, and queries respect its integrity.",
+      "motto": "Data always tells a story when your schemas, indexes, and queries respect its integrity.",
       "specialties": [
         "Database Normalization (3NF/BCNF)",
         "SQL Query Optimization",
@@ -772,14 +772,6 @@
       "courseName": "Advanced Programming and Theory of Programming Languages",
       "section": "S11",
       "facultyId": "f2",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "GK302B",
       "meetings": [
         {
           "day": "Tuesday",
@@ -838,14 +830,6 @@
       "courseName": "Introduction to Intelligent Systems",
       "section": "S11",
       "facultyId": "f3",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "13:00",
-      "end": "14:30",
-      "campus": "Manila",
-      "room": "UH201",
       "meetings": [
         {
           "day": "Tuesday",
@@ -904,14 +888,6 @@
       "courseName": "Introduction to Computer Organization and Architecture 2",
       "section": "S11",
       "facultyId": "f3",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "UH201",
       "meetings": [
         {
           "day": "Tuesday",
@@ -954,13 +930,6 @@
       "courseName": "Innovation and Technology Management",
       "section": "S11",
       "facultyId": "f4",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "13:00",
-      "end": "15:00",
-      "campus": "Manila",
-      "room": "V302",
       "meetings": [
         {
           "day": "Wednesday",
@@ -979,14 +948,6 @@
       "courseName": "Distributed Computing",
       "section": "S11",
       "facultyId": "f3",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "15:00",
-      "end": "16:30",
-      "campus": "Manila",
-      "room": "UH201",
       "meetings": [
         {
           "day": "Tuesday",

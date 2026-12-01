@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UNIVERSITY } from '../utils/presentation.js';
-import { useApp } from '../hooks/useApp.js';
+import { useAuthState } from '../hooks/useApp.js';
 import { getJson } from '../utils/api.js';
-import Avatar from '../components/Avatar.jsx';
+import StatusState from '../components/StatusState.jsx';
 
 export default function HomePage() {
-    const { user } = useApp();
+    const { user } = useAuthState();
     const [featuredFaculty, setFeaturedFaculty] = useState([]);
 
     useEffect(function () {
@@ -47,7 +47,7 @@ export default function HomePage() {
                 </div>
                 <h1>A little guidance.<br />A clearer path.</h1>
                 <p className="lead">
-                    FacultyConnect brings consultation scheduling into one place. Faculty publish their available times, students find the right person and request a slot, and both sides see the same appointment status.
+                    Faculty publish their consultation times. Students find the right person and request a time slot. Everyone can follow the request status in one place.
                 </p>
                 <div className="btn-row" style={{ marginTop: 0 }}>
                     <Link to={user ? `/${user.role}` : '/login'} className="btn primary">
@@ -76,11 +76,16 @@ export default function HomePage() {
                         Connect with professors across Software Technology, Computer Technology, and Information Technology.
                     </p>
                     {featuredFaculty.length === 0 ? (
-                        <div className="card empty">
-                            <p className="muted" style={{ margin: 0 }}>
-                                Sign in or register to explore available CCS faculty members and consultation hours.
-                            </p>
-                        </div>
+                        <StatusState
+                            tone="empty"
+                            icon="user"
+                            title="Faculty directory preview"
+                            description={
+                                user
+                                    ? 'No faculty profiles are available right now.'
+                                    : 'Sign in or create an account to explore faculty profiles and consultation hours.'
+                            }
+                        />
                     ) : (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
                             {featuredFaculty.map(function (f) {

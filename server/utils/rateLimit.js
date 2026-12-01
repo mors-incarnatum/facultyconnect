@@ -1,4 +1,3 @@
-const crypto = require('node:crypto');
 const db = require('../models/db.js');
 const RateLimit = require('../models/RateLimitModel.js');
 
@@ -30,13 +29,7 @@ const policies = Object.freeze({
 });
 
 function hashKey(scope, kind, value) {
-    const secret = process.env.SESSION_SECRET;
-    if (typeof secret !== 'string' || !secret) {
-        throw new Error('Rate-limit key configuration is unavailable.');
-    }
-    return crypto.createHmac('sha256', secret)
-        .update(scope + '\0' + kind + '\0' + value, 'utf8')
-        .digest('hex');
+    return db.deriveRateLimitKey(scope, kind, value);
 }
 
 function getEmail(req) {
@@ -50,7 +43,7 @@ function getEmail(req) {
 function getClientIp(req) {
     if (typeof req.ip === 'string' && req.ip) return req.ip;
     if (req.socket && typeof req.socket.remoteAddress === 'string') return req.socket.remoteAddress;
-    return 'unknown';
+    return null;
 }
 
 function retryAfterSeconds(counter, windowMs, now) {
@@ -78,8 +71,13 @@ function createRateLimiter(policyName) {
 
     return async function rateLimitRequest(req, res, next) {
         const now = new Date();
+        const clientIp = getClientIp(req);
+        if (!clientIp) {
+            res.set('Cache-Control', 'no-store');
+            return res.status(400).send({ ok: false, error: 'A client address is required.' });
+        }
         const keys = [
-            { kind: 'ip', value: getClientIp(req), maximum: policy.ipLimit }
+            { kind: 'ip', value: clientIp, maximum: policy.ipLimit }
         ];
         const email = getEmail(req);
         if (email) keys.push({ kind: 'email', value: email, maximum: policy.emailLimit });

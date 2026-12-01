@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import Avatar from '../../components/Avatar.jsx';
+import StatusState from '../../components/StatusState.jsx';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
@@ -35,7 +35,7 @@ function ConsultationsPage() {
             />
             {invalidStatus && (
                 <div className="form-error" role="alert">
-                    This status filter is invalid. <button className="btn" type="button" onClick={function () { setParams({}); }}>Clear filter</button>
+                    The status filter is invalid. <button className="btn" type="button" onClick={function () { setParams({}); }}>Clear filter</button>
                 </div>
             )}
             <div className="filters">

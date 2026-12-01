@@ -31,6 +31,7 @@ export default function FacultySearchControls({
     loading,
     error,
     onRetry,
+    retryLabel = 'Try again',
     showToolbar,
     onChange,
     onSubmit,
@@ -65,7 +66,7 @@ export default function FacultySearchControls({
             {error && (
                 <div className="form-error" role="alert">
                     {error}
-                    {onRetry && <button className="btn" type="button" onClick={onRetry} style={{ marginLeft: 8 }}>Retry search</button>}
+                    {onRetry && <button className="btn" type="button" onClick={onRetry} style={{ marginLeft: 8 }}>{retryLabel}</button>}
                 </div>
             )}
 
@@ -73,7 +74,7 @@ export default function FacultySearchControls({
                 <div className="toolbar">
                     <strong className="muted small" role="status">
                         {loading
-                            ? 'Searching faculty...'
+                            ? 'Searching faculty…'
                             : `${resultCount} faculty · ${dept || 'All departments'}${q ? ` · “${q}”` : ''}`}
                     </strong>
                     <ViewModeToggle view={view} onSelectView={onSelectView} />

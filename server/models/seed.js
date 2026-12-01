@@ -34,6 +34,8 @@ const format = require('../utils/format.js');
 
 // import presentation helpers from ../utils/presentation.js
 const presentation = require('../utils/presentation.js');
+const { isDuplicateKey } = require('./mongoErrors.js');
+const { fixtureIdentityFilters } = require('./fixtureIdentities.js');
 
 var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -184,6 +186,47 @@ function migrateWeeklyRow(row, lagunaRoomMigration) {
     };
 }
 
+// The five sections that originally stored a duplicated flat meeting window.
+// Keep this one-way migration map separate from the compact fixture payload.
+var LEGACY_MEETING_FLAT_PREIMAGES = {
+    sec18: { days: ['Tuesday', 'Friday'], start: '11:00', end: '12:30', campus: 'Manila', room: 'GK302B' },
+    sec21: { days: ['Tuesday', 'Friday'], start: '13:00', end: '14:30', campus: 'Manila', room: 'UH201' },
+    sec26: { days: ['Tuesday', 'Friday'], start: '11:00', end: '12:30', campus: 'Manila', room: 'UH201' },
+    sec34: { days: ['Wednesday'], start: '13:00', end: '15:00', campus: 'Manila', room: 'V302' },
+    sec35: { days: ['Tuesday', 'Friday'], start: '15:00', end: '16:30', campus: 'Manila', room: 'UH201' }
+};
+
+// One historical database used GK202 on sec18 while already retaining a
+// structured meetings array. It is accepted only for redundant-field cleanup;
+// flat-only conversion remains pinned to the canonical GK302B preimage above.
+var LEGACY_DUAL_MEETING_FLAT_ALIASES = {
+    sec18: [{ days: ['Tuesday', 'Friday'], start: '11:00', end: '12:30', campus: 'Manila', room: 'GK202' }]
+};
+
+function hasLegacyMeetingFlatPreimage(section, expected) {
+    return section
+        && Array.isArray(section.days)
+        && section.days.length === expected.days.length
+        && section.days.every(function (day, index) { return day === expected.days[index]; })
+        && section.start === expected.start
+        && section.end === expected.end
+        && section.campus === expected.campus
+        && section.room === expected.room;
+}
+
+function meetingsLeafFilter(meetings) {
+    var filter = { meetings: { $size: meetings.length } };
+    meetings.forEach(function (meeting, index) {
+        filter['meetings.' + index + '.day'] = meeting.day;
+        filter['meetings.' + index + '.start'] = meeting.start;
+        filter['meetings.' + index + '.end'] = meeting.end;
+        filter['meetings.' + index + '.mode'] = meeting.mode;
+        filter['meetings.' + index + '.campus'] = meeting.campus;
+        filter['meetings.' + index + '.room'] = meeting.room;
+    });
+    return filter;
+}
+
 /*
     defines an object which contains the database seeding functions
 */
@@ -202,11 +245,34 @@ const seed = {
             return { skipped: true };
         }
 
+        // Build the unique indexes before any fixture insert can rely on them.
+        var indexedModels = [User, Faculty, Student, CourseSection, Slot, Appointment, Schedule];
+        for (var modelIndex = 0; modelIndex < indexedModels.length; modelIndex++) {
+            await db.ensureIndexes(indexedModels[modelIndex]);
+        }
+
+        var seedIdentityFilters = fixtureIdentityFilters();
         var existingUsers = await db.findMany(User, {}, 'id email', { lean: true });
         var knownUserIds = new Set(existingUsers.map(function (user) { return user.id; }));
         var knownUserEmails = new Set(existingUsers.map(function (user) {
             return typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
         }));
+
+        async function insertMissingRecords(Model, records) {
+            for (var recordIndex = 0; recordIndex < records.length; recordIndex++) {
+                try {
+                    await db.insertOne(Model, records[recordIndex]);
+                } catch (error) {
+                    var expectedDuplicate = isDuplicateKey(error, 'id')
+                        || isDuplicateKey(error, 'email')
+                        || isDuplicateKey(error, 'facultyId')
+                        || isDuplicateKey(error, '_id');
+                    if (!expectedDuplicate) {
+                        throw error;
+                    }
+                }
+            }
+        }
 
         // Reserve sample identities across both discriminators in the shared users collection.
         async function unclaimedSeedUsers(records, role) {
@@ -232,13 +298,6 @@ const seed = {
             return available;
         }
 
-        var fixtureIds = initialData.initialFaculty.concat(initialData.initialStudents).map(function (record) {
-            return record.id;
-        });
-        if (fixtureIds.length) {
-            await db.updateMany(User, { id: { $in: fixtureIds } }, { $set: { isSeedAccount: true } });
-        }
-
         // Avoid colliding a legacy sample-email migration with any other role's account.
         function emailAvailableForUser(email, userId) {
             var normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -257,7 +316,14 @@ const seed = {
                 var existingFac = existingFaculty.find(function (doc) { return doc.id === seedFaculty.id; });
                 var targetFacEmail = seedFaculty.email.trim().toLowerCase();
                 var facPatch = {};
-                if (existingFac && typeof existingFac.email === 'string' && existingFac.email.startsWith('sample.') && existingFac.email !== targetFacEmail && emailAvailableForUser(targetFacEmail, seedFaculty.id)) {
+                var isHistoricalFacultyIdentity = existingFac
+                    && typeof existingFac.email === 'string'
+                    && seedIdentityFilters.some(function (identity) {
+                        return identity.id === seedFaculty.id
+                            && identity.role === 'faculty'
+                            && identity.email === existingFac.email.trim().toLowerCase();
+                    });
+                if (isHistoricalFacultyIdentity && existingFac.email.trim().toLowerCase() !== targetFacEmail && emailAvailableForUser(targetFacEmail, seedFaculty.id)) {
                     facPatch.email = targetFacEmail;
                 }
                 if (existingFac && Object.keys(facPatch).length > 0) {
@@ -283,8 +349,8 @@ const seed = {
         // Add newly introduced sample faculty without replacing accounts that already use their IDs or emails.
         var missingFaculty = await unclaimedSeedUsers(initialData.initialFaculty, 'faculty');
         if (missingFaculty.length > 0) {
-            await db.insertMany(Faculty, missingFaculty);
-            existingFaculty = existingFaculty.concat(missingFaculty);
+            await insertMissingRecords(Faculty, missingFaculty);
+            existingFaculty = await db.findMany(Faculty, {});
         }
 
         // Upgrade the previous demo enrollment defaults once, without overwriting custom selections.
@@ -342,7 +408,14 @@ const seed = {
                         stuPatch.enrolledTerm = targetTerm;
                     }
                 }
-                if (existing && typeof existing.email === 'string' && existing.email.startsWith('sample.') && existing.email !== targetStuEmail && emailAvailableForUser(targetStuEmail, seedStudent.id)) {
+                var isHistoricalStudentIdentity = existing
+                    && typeof existing.email === 'string'
+                    && seedIdentityFilters.some(function (identity) {
+                        return identity.id === seedStudent.id
+                            && identity.role === 'student'
+                            && identity.email === existing.email.trim().toLowerCase();
+                    });
+                if (isHistoricalStudentIdentity && existing.email.trim().toLowerCase() !== targetStuEmail && emailAvailableForUser(targetStuEmail, seedStudent.id)) {
                     stuPatch.email = targetStuEmail;
                 }
                 if (existing && Object.keys(stuPatch).length > 0) {
@@ -384,8 +457,46 @@ const seed = {
         // Add newly introduced fictional demo students to existing databases without replacing user-managed records.
         var missingStudents = await unclaimedSeedUsers(initialData.initialStudents, 'student');
         if (missingStudents.length > 0) {
-            await db.insertMany(Student, missingStudents);
-            existingStudents = existingStudents.concat(missingStudents);
+            await insertMissingRecords(Student, missingStudents);
+            existingStudents = await db.findMany(Student, {}, '+seedEnrollmentMigrationVersion', { lean: true });
+        }
+
+        // Dependency fixtures must point to a verified discriminator identity,
+        // not merely to a reused application ID with a different email.
+        var verifiedSeedFacultyIds = new Set(existingFaculty.filter(function (existing) {
+            return seedIdentityFilters.some(function (identity) {
+                return identity.role === 'faculty'
+                    && identity.id === existing.id
+                    && typeof existing.email === 'string'
+                    && identity.email === existing.email.trim().toLowerCase();
+            });
+        }).map(function (faculty) { return faculty.id; }));
+        var verifiedSeedStudentIds = new Set(existingStudents.filter(function (existing) {
+            return seedIdentityFilters.some(function (identity) {
+                return identity.role === 'student'
+                    && identity.id === existing.id
+                    && typeof existing.email === 'string'
+                    && identity.email === existing.email.trim().toLowerCase();
+            });
+        }).map(function (student) { return student.id; }));
+
+        // Mark only records that still match a complete fixture identity. An ID
+        // alone is not enough because a user may have been reassigned that ID.
+        if (seedIdentityFilters.length > 0) {
+            await db.updateMany(User, { $or: seedIdentityFilters }, { $set: { isSeedAccount: true } });
+            // Existing demo fixtures already have password hashes; remove only
+            // their obsolete plaintext copy, never a user-managed password.
+            await db.updateMany(
+                User,
+                {
+                    $or: seedIdentityFilters,
+                    isSeedAccount: true,
+                    passwordHash: /^\$2[aby]\$(?:0[4-9]|[12]\d|3[01])\$[./A-Za-z0-9]{53}$/,
+                    pw: { $exists: true }
+                },
+                { $unset: { pw: '' } },
+                { strict: false }
+            );
         }
 
         var LAGUNA_ROOM_MIGRATION = {
@@ -490,19 +601,26 @@ const seed = {
                 return obsoleteExistingSectionIds.indexOf(section.id) === -1;
             });
         }
-        if (existingSections.length === 0 && Array.isArray(initialData.initialCourseSections)) {
-            await db.insertMany(CourseSection, initialData.initialCourseSections);
+        var knownFacultyIds = verifiedSeedFacultyIds;
+        var seededCourseSections = Array.isArray(initialData.initialCourseSections)
+            ? initialData.initialCourseSections.filter(function (section) {
+                return knownFacultyIds.has(section.facultyId);
+            })
+            : [];
+        if (existingSections.length === 0 && seededCourseSections.length > 0) {
+            await insertMissingRecords(CourseSection, seededCourseSections);
         } else {
             // Add new fixed demo offerings without rewriting existing section assignments.
             var knownSectionIds = new Set(existingSections.map(function (section) { return section.id; }));
-            var missingSections = initialData.initialCourseSections.filter(function (section) {
+            var missingSections = seededCourseSections.filter(function (section) {
                 return !knownSectionIds.has(section.id);
             });
             if (missingSections.length > 0) {
-                await db.insertMany(CourseSection, missingSections);
+                await insertMissingRecords(CourseSection, missingSections);
             }
-            // Update only verified seeded offerings that now define meeting-level locations.
-            var sectionsWithMeetings = initialData.initialCourseSections.filter(function (section) {
+            // Convert only the verified legacy flat preimage to meeting-level
+            // data. Existing structured meetings may be faculty-managed custom data.
+            var sectionsWithMeetings = seededCourseSections.filter(function (section) {
                 return Array.isArray(section.meetings) && section.meetings.length > 0;
             });
             for (var meetingSectionIndex = 0; meetingSectionIndex < sectionsWithMeetings.length; meetingSectionIndex++) {
@@ -511,24 +629,61 @@ const seed = {
                     return section.id === seededMeetingSection.id
                         && section.term === seededMeetingSection.term
                         && section.courseCode === seededMeetingSection.courseCode
-                        && section.section === seededMeetingSection.section;
+                        && section.section === seededMeetingSection.section
+                        && section.facultyId === seededMeetingSection.facultyId;
                 });
-                if (matchingExistingSection) {
-                    await db.updateOne(CourseSection, {
+                var legacyPreimage = LEGACY_MEETING_FLAT_PREIMAGES[seededMeetingSection.id];
+                var dualPreimages = [legacyPreimage].concat(LEGACY_DUAL_MEETING_FLAT_ALIASES[seededMeetingSection.id] || []);
+                var existingHasStructuredMeetings = matchingExistingSection
+                    && Array.isArray(matchingExistingSection.meetings)
+                    && matchingExistingSection.meetings.length > 0;
+                var matchedFlatPreimage = dualPreimages.find(function (preimage) {
+                    return hasLegacyMeetingFlatPreimage(matchingExistingSection, preimage);
+                });
+                var isKnownLegacyPreimage = matchingExistingSection
+                    && legacyPreimage
+                    && hasLegacyMeetingFlatPreimage(matchingExistingSection, legacyPreimage);
+                if (isKnownLegacyPreimage || (existingHasStructuredMeetings && matchedFlatPreimage)) {
+                    // Only the canonical flat shape can be converted into a new
+                    // meetings array. Alternate historical aliases are cleanup-
+                    // only and retain the stored structured meetings.
+                    var conversionPreimage = existingHasStructuredMeetings ? matchedFlatPreimage : legacyPreimage;
+                    var conversionFilter = {
                         id: seededMeetingSection.id,
                         term: seededMeetingSection.term,
                         courseCode: seededMeetingSection.courseCode,
-                        section: seededMeetingSection.section
-                    }, {
-                        $set: {
-                            days: seededMeetingSection.days,
-                            start: seededMeetingSection.start,
-                            end: seededMeetingSection.end,
-                            campus: seededMeetingSection.campus,
-                            room: seededMeetingSection.room,
-                            meetings: seededMeetingSection.meetings
+                        section: seededMeetingSection.section,
+                        facultyId: seededMeetingSection.facultyId,
+                        days: conversionPreimage.days,
+                        start: conversionPreimage.start,
+                        end: conversionPreimage.end,
+                        campus: conversionPreimage.campus,
+                        room: conversionPreimage.room
+                    };
+                    if (existingHasStructuredMeetings) {
+                        // Keep the stored meeting array (including faculty edits),
+                        // but CAS against its current leaf values before removing
+                        // only the verified redundant flat preimage.
+                        Object.assign(conversionFilter, meetingsLeafFilter(matchingExistingSection.meetings));
+                    } else if (!Array.isArray(matchingExistingSection.meetings)) {
+                        conversionFilter.meetings = { $exists: false };
+                    } else {
+                        // An explicitly empty structured array is faculty-managed data.
+                        continue;
+                    }
+                    var conversionUpdate = {
+                        $unset: {
+                            days: '',
+                            start: '',
+                            end: '',
+                            campus: '',
+                            room: ''
                         }
-                    });
+                    };
+                    if (!existingHasStructuredMeetings) {
+                        conversionUpdate.$set = { meetings: seededMeetingSection.meetings };
+                    }
+                    await db.updateOne(CourseSection, conversionFilter, conversionUpdate);
                 }
             }
             for (var oldRoom in LAGUNA_ROOM_MIGRATION) {
@@ -539,24 +694,34 @@ const seed = {
         }
 
         var existingSlots = await db.findMany(Slot, {});
-        if (existingSlots.length === 0) {
-            var today = format.toIso(new Date());
-            var slotDocs = initialData.initialSlots.map(function (slot) {
-                return {
-                    id: slot.id,
-                    facultyId: slot.facultyId,
-                    date: resolveSeedSlotDate(today, slot),
-                    start: slot.start,
-                    end: slot.end,
-                    mode: slot.mode,
-                    location: slot.location,
-                    campus: slot.mode === 'online' ? '' : (slot.campus || 'Manila'),
-                    source: slot.source || 'manual'
-                };
-            });
-
-            await db.insertMany(Slot, slotDocs);
-        } else {
+        // A populated slots collection may represent intentional faculty
+        // deletions. Without a durable seed marker, only bootstrap an empty
+        // collection so startup never resurrects removed demo slots.
+        var shouldBootstrapSlots = existingSlots.length === 0;
+        var knownSlotIds = new Set(existingSlots.map(function (slot) { return slot.id; }));
+        var today = format.toIso(new Date());
+        var slotDocs = initialData.initialSlots.filter(function (slot) {
+            return shouldBootstrapSlots
+                && knownFacultyIds.has(slot.facultyId)
+                && !knownSlotIds.has(slot.id);
+        }).map(function (slot) {
+            return {
+                id: slot.id,
+                facultyId: slot.facultyId,
+                date: resolveSeedSlotDate(today, slot),
+                start: slot.start,
+                end: slot.end,
+                mode: slot.mode,
+                location: slot.location,
+                campus: slot.mode === 'online' ? '' : (slot.campus || 'Manila'),
+                source: slot.source || 'manual'
+            };
+        });
+        if (slotDocs.length > 0) {
+            await insertMissingRecords(Slot, slotDocs);
+            existingSlots = await db.findMany(Slot, {});
+        }
+        if (existingSlots.length > 0) {
             for (var oldSlotLoc in LAGUNA_ROOM_MIGRATION) {
                 if (Object.prototype.hasOwnProperty.call(LAGUNA_ROOM_MIGRATION, oldSlotLoc)) {
                     await db.updateMany(Slot, { location: oldSlotLoc }, { $set: { location: LAGUNA_ROOM_MIGRATION[oldSlotLoc] } });
@@ -565,21 +730,41 @@ const seed = {
         }
 
         var existingAppointments = await db.findMany(Appointment, {});
-        if (existingAppointments.length === 0) {
-            var appointmentDocs = initialData.initialAppointments.map(function (a) {
-                return {
-                    id: a.id,
-                    studentId: a.studentId,
-                    slotId: a.slotId,
-                    status: a.status,
-                    subject: a.subject,
-                    topic: a.topic != null ? a.topic : null,
-                    description: a.description != null ? a.description : null,
-                    autoDeclined: Boolean(a.autoDeclined)
-                };
-            });
-
-            await db.insertMany(Appointment, appointmentDocs);
+        var knownStudentIds = verifiedSeedStudentIds;
+        var expectedSeedSlots = new Map(slotDocs.map(function (slot) { return [slot.id, slot]; }));
+        knownSlotIds = new Set(existingSlots.filter(function (slot) {
+            var expected = expectedSeedSlots.get(slot.id);
+            return expected
+                && slot.facultyId === expected.facultyId
+                && slot.date === expected.date
+                && slot.start === expected.start
+                && slot.end === expected.end
+                && slot.mode === expected.mode;
+        }).map(function (slot) { return slot.id; }));
+        var knownAppointmentIds = new Set(existingAppointments.map(function (appointment) { return appointment.id; }));
+        // Appointments are coupled to the slot bootstrap. Do not repopulate an
+        // empty appointments collection when slots were already populated by an
+        // unknown/manual source.
+        var appointmentDocs = initialData.initialAppointments.filter(function (appointment) {
+            return shouldBootstrapSlots
+                && existingAppointments.length === 0
+                && knownStudentIds.has(appointment.studentId)
+                && knownSlotIds.has(appointment.slotId)
+                && !knownAppointmentIds.has(appointment.id);
+        }).map(function (a) {
+            return {
+                id: a.id,
+                studentId: a.studentId,
+                slotId: a.slotId,
+                status: a.status,
+                subject: a.subject,
+                topic: a.topic != null ? a.topic : null,
+                description: a.description != null ? a.description : null,
+                autoDeclined: Boolean(a.autoDeclined)
+            };
+        });
+        if (appointmentDocs.length > 0) {
+            await insertMissingRecords(Appointment, appointmentDocs);
         }
 
         var LAGUNA_ROOMS = {
@@ -592,21 +777,7 @@ const seed = {
         };
 
         var existingSchedules = await db.findMany(Schedule, {}, null, { lean: true });
-        var eligibleSeedFacultyIds = new Set();
-        initialData.initialFaculty.forEach(function (faculty) {
-            var expectedEmail = typeof faculty.email === 'string' ? faculty.email.trim().toLowerCase() : '';
-            var matchingFaculty = existingFaculty.find(function (existing) {
-                return existing.id === faculty.id
-                    && typeof existing.email === 'string'
-                    && (
-                        existing.email.trim().toLowerCase() === expectedEmail
-                        || existing.email.trim().toLowerCase().startsWith('sample.')
-                    );
-            });
-            if (matchingFaculty) {
-                eligibleSeedFacultyIds.add(faculty.id);
-            }
-        });
+        var eligibleSeedFacultyIds = verifiedSeedFacultyIds;
         if (existingSchedules.length === 0) {
             var scheduleDocs = initialData.initialFaculty.filter(function (faculty) {
                 return eligibleSeedFacultyIds.has(faculty.id);
@@ -624,10 +795,11 @@ const seed = {
             });
 
             if (scheduleDocs.length > 0) {
-                await db.insertMany(Schedule, scheduleDocs);
+                await insertMissingRecords(Schedule, scheduleDocs);
             }
-            // Keep the snapshot current so the missing-schedule backfill below does not duplicate inserts.
-            existingSchedules = scheduleDocs;
+            // Keep the snapshot authoritative so a resumed/concurrent seed does
+            // not attempt to create the same faculty schedule again.
+            existingSchedules = await db.findMany(Schedule, {}, null, { lean: true });
         } else {
             for (var sc = 0; sc < existingSchedules.length; sc++) {
                 var sched = existingSchedules[sc];
@@ -671,7 +843,7 @@ const seed = {
             };
         });
         if (missingSchedules.length > 0) {
-            await db.insertMany(Schedule, missingSchedules);
+            await insertMissingRecords(Schedule, missingSchedules);
         }
 
         // persist auto-declined status for any seeded pending appointments past deadline

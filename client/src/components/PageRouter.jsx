@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes, useParams } from 'react-router-dom';
 import Shell from './layout/Shell.jsx';
 import Index from '../views/HomePage.jsx';
 import About from '../views/AboutPage.jsx';
@@ -30,6 +30,7 @@ import EditTopic from '../views/student/EditTopicPage.jsx';
 import RequestSubmitted from '../views/student/RequestSubmittedPage.jsx';
 import TopicDeleted from '../views/student/TopicDeletedPage.jsx';
 import TopicUpdated from '../views/student/TopicUpdatedPage.jsx';
+import ErrorPage from '../views/ErrorPage.jsx';
 
 export default function PageRouter() {
     return (
@@ -57,6 +58,7 @@ export default function PageRouter() {
                 <Route path="appointments/:id/cancelled" element={<AppointmentCancelled />} />
                 <Route path="booking-conflict" element={<BookingConflict />} />
                 <Route path="help" element={<Help />} />
+                <Route path="*" element={<ErrorPage status={404} />} />
             </Route>
 
             <Route path="/faculty" element={<Shell role="faculty" />}>
@@ -72,8 +74,16 @@ export default function PageRouter() {
                 <Route path="availability/saved" element={<AvailabilityOutcome />} />
                 <Route path="availability/removed" element={<AvailabilityOutcome removed />} />
                 <Route path="help" element={<FacultyHelp />} />
+                <Route path="*" element={<ErrorPage status={404} />} />
             </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/error/:status" element={<ErrorRoute />} />
+            <Route path="/error/offline" element={<ErrorPage status={503} variant="offline" />} />
+            <Route path="*" element={<ErrorPage status={404} />} />
         </Routes>
     );
+}
+
+function ErrorRoute() {
+    const { status } = useParams();
+    return <ErrorPage status={status} />;
 }

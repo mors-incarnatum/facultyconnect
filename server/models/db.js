@@ -1,5 +1,6 @@
 // import module mongoose
 const mongoose = require('mongoose');
+const crypto = require('node:crypto');
 
 // FacultyConnect MongoDB database connection URL
 const url = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/facultyconnect';
@@ -13,6 +14,13 @@ const database = {
     connect: async function () {
         await mongoose.connect(url, process.env.NODE_ENV === 'test' ? { dbName: 'facultyconnect_test' } : {});
         console.log('Connected to MongoDB database: ' + mongoose.connection.name);
+    },
+
+    /*
+        closes the active connection when a one-shot database command finishes
+    */
+    disconnect: async function () {
+        await mongoose.disconnect();
     },
 
     /*
@@ -121,6 +129,9 @@ const database = {
                 };
             } catch (err) {
                 if (!err || err.code !== 11000 || attempt === 2) throw err;
+                await new Promise(function (resolve) {
+                    setTimeout(resolve, 10 * (attempt + 1));
+                });
             }
         }
 
@@ -161,6 +172,26 @@ const database = {
     */
     deleteMany: async function (model, conditions) {
         return await model.deleteMany(conditions);
+    },
+
+    /*
+        derives an application-specific key from the session secret for rate-limit identifiers
+    */
+    deriveRateLimitKey: function (scope, kind, value) {
+        const secret = process.env.SESSION_SECRET;
+        if (typeof secret !== 'string' || !secret) {
+            throw new Error('Rate-limit key configuration is unavailable.');
+        }
+        const key = Buffer.from(crypto.hkdfSync(
+            'sha256',
+            Buffer.from(secret, 'utf8'),
+            Buffer.from('facultyconnect-rate-limit-v1', 'utf8'),
+            Buffer.from('rate-limit-record-key', 'utf8'),
+            32
+        ));
+        return crypto.createHmac('sha256', key)
+            .update(scope + '\0' + kind + '\0' + value, 'utf8')
+            .digest('hex');
     }
 
 };

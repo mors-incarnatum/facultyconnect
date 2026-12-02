@@ -6,6 +6,7 @@ export default function FacultyDirectoryList({
     results,
     selFaculty,
     availableSlotsFor,
+    canBookFaculty,
     onPickFaculty,
 }) {
     return (
@@ -15,47 +16,43 @@ export default function FacultyDirectoryList({
                 <span>Next available</span>
             </div>
             {results.map(function (f) {
-                const next = availableSlotsFor(f.id)[0];
+                const canConsult = canBookFaculty(f);
+                const next = canConsult ? availableSlotsFor(f.id)[0] : null;
                 const selected = Boolean(selFaculty && selFaculty.id === f.id);
                 const specialties = Array.isArray(f.specialties) ? f.specialties : [];
                 return (
                     <button
                         key={f.id}
                         type="button"
-                        className={`row ${selected ? 'selected' : ''}`}
+                        className={`row faculty-result ${selected ? 'selected' : ''}`}
                         onClick={function () { onPickFaculty(f); }}
                         aria-pressed={selected}
                     >
-                        <span className="who">
+                        <span className="who faculty-result__who">
                             <Avatar person={f} />
-                            <span style={{ minWidth: 0 }}>
-                                <strong>
-                                    {f.name}
+                            <span className="faculty-result__details">
+                                <strong className="faculty-result__name">
+                                    <span className="faculty-result__name-text">{f.name}</span>
                                     {f.pronouns && (
-                                        <span className="profile-pronouns" style={{ marginLeft: 6 }}>
+                                        <span className="profile-pronouns faculty-result__pronouns">
                                             {f.pronouns}
                                         </span>
                                     )}
                                 </strong>
-                                <span className="muted small">{f.department}</span>
+                                <span className="muted small faculty-result__department">{f.department}</span>
+                                <span className="profile-tag faculty-result__access">
+                                    {f.offersGeneralConsultations === true ? 'Open to all students' : canConsult ? 'Your course faculty' : 'Course students only'}
+                                </span>
                                 {specialties.length > 0 && (
                                     <span
-                                        className="muted small"
-                                        style={{
-                                            display: 'block',
-                                            fontSize: 11,
-                                            opacity: 0.85,
-                                            whiteSpace: 'nowrap',
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                        }}
+                                        className="muted small faculty-result__specialties"
                                     >
                                         {specialties.slice(0, 2).join(' · ')}
                                     </span>
                                 )}
                             </span>
                         </span>
-                        <span className="when">
+                        <span className="when faculty-result__when">
                             {next ? (
                                 <>
                                     <strong>{fmtShort(next.date)} · {fmtTime(next.start)}</strong>
@@ -64,7 +61,7 @@ export default function FacultyDirectoryList({
                                     </span>
                                 </>
                             ) : (
-                                <span className="muted small">No open times</span>
+                                <span className="muted small">{canConsult ? 'No open times' : 'Course access required'}</span>
                             )}
                         </span>
                     </button>

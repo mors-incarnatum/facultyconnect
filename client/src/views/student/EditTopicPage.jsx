@@ -76,7 +76,9 @@ function EditTopicPage() {
         if (submitting) {
             return;
         }
+        const isCourseSpecific = a.consultationType === 'course-specific';
         const nextErrors = validateTopicForm(form);
+        if (isCourseSpecific) delete nextErrors.subject;
         if (Object.keys(nextErrors).length > 0) {
             setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
@@ -87,7 +89,7 @@ function EditTopicPage() {
         setError('');
         try {
             const result = await updateTopic(a.id, {
-                subject: form.subject.trim(),
+                ...(isCourseSpecific ? {} : { subject: form.subject.trim() }),
                 topic: form.topic.trim(),
                 description: form.description.trim(),
             });
@@ -129,7 +131,12 @@ function EditTopicPage() {
                     </h2>
                     {error && <div className="form-error" role="alert">{error}</div>}
                     <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
-                    <Field
+                    {a.consultationType === 'course-specific' ? (
+                        <div className="field">
+                            <strong>Course</strong>
+                            <div className="muted">{a.subject}</div>
+                        </div>
+                    ) : <Field
                         name="subject"
                         label="Subject / course"
                         required
@@ -137,7 +144,7 @@ function EditTopicPage() {
                         value={form.subject}
                         onChange={handleChange}
                         maxLength={120}
-                    />
+                    />}
                     <Field
                         name="topic"
                         label="Consultation topic"

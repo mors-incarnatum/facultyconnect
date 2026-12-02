@@ -1,5 +1,5 @@
-// import module `database` from `../models/db.js`
-const db = require('../models/db.js');
+// import module `database` from `../config/db.js`
+const db = require('../config/db.js');
 
 // import Faculty, Student, Slot, Appointment, and Schedule Mongoose models from `../models/`
 const Faculty = require('../models/FacultyModel.js');
@@ -11,12 +11,15 @@ const Slot = require('../models/SlotModel.js');
 const CourseSection = require('../models/CourseSectionModel.js');
 
 const Appointment = require('../models/AppointmentModel.js');
-const { declineExpiredAppointments, findAppointments } = require('../models/appointmentExpiry.js');
-const { findFacultyAppointment } = require('../models/appointmentRelations.js');
+const {
+    declineExpiredAppointments,
+    findAppointments,
+    findFacultyAppointment
+} = require('../services/appointmentService.js');
 
 const Schedule = require('../models/ScheduleModel.js');
-const schedulePublication = require('../models/schedulePublication.js');
-const constants = require('../models/constants.js');
+const schedulePublication = require('../services/schedulePublicationService.js');
+const projections = require('../utils/projections.js');
 
 const clock = require('../utils/clock.js');
 
@@ -25,7 +28,7 @@ const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
-const { isDuplicateKey } = require('../models/mongoErrors.js');
+const { isDuplicateKey } = require('../utils/mongoErrors.js');
 
 // maximum retry attempts when a generated slot ID collides concurrently
 const MAX_ID_RETRIES = 3;
@@ -185,7 +188,7 @@ const facultyController = {
         try {
             var facultyId = req.actor.id;
 
-            var faculty = await db.findOne(Faculty, { id: facultyId }, constants.USER_SUMMARY_PROJECTION);
+            var faculty = await db.findOne(Faculty, { id: facultyId }, projections.USER_SUMMARY_PROJECTION);
             if (faculty == null) {
                 return res.status(404).send({ ok: false, error: 'Faculty account not found.' });
             }
@@ -212,7 +215,7 @@ const facultyController = {
             }
             var studentIds = Object.keys(studentIdSet);
             var students = studentIds.length
-                ? await db.findMany(Student, { id: { $in: studentIds } }, constants.STUDENT_SUMMARY_PROJECTION)
+                ? await db.findMany(Student, { id: { $in: studentIds } }, projections.STUDENT_SUMMARY_PROJECTION)
                 : [];
 
             var schedule = scheduleDoc ? {

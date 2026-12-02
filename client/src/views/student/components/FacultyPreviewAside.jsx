@@ -3,7 +3,7 @@ import Avatar from '../../../components/Avatar.jsx';
 import { formatSlotLocation, modeLabel } from '../../../utils/presentation.js';
 import { fmtLong, fmtRange, fmtShort } from '../../../utils/format.js';
 
-function CalendarSelectionBar({ selFaculty, selSlot, onward, previewRef, conflict }) {
+function CalendarSelectionBar({ selFaculty, selSlot, onward, previewRef, conflict, canConsult }) {
     return (
         <aside className="selected-slot-summary" ref={previewRef} aria-label="Selected consultation time">
             <div>
@@ -18,7 +18,7 @@ function CalendarSelectionBar({ selFaculty, selSlot, onward, previewRef, conflic
                     </p>
                 )}
             </div>
-            {selSlot && !conflict && (
+            {selSlot && !conflict && canConsult && (
                 <Link
                     className="btn primary"
                     aria-label="Continue to request consultation"
@@ -31,6 +31,7 @@ function CalendarSelectionBar({ selFaculty, selSlot, onward, previewRef, conflic
             {selSlot && conflict && (
                 <span className="badge class-conflict-badge">Class conflict</span>
             )}
+            <Link to={`/student/faculty/${selFaculty.id}`} state={onward}>View full profile →</Link>
         </aside>
     );
 }
@@ -43,6 +44,7 @@ export default function FacultyPreviewAside({
     onward,
     previewRef,
     findClassConflict,
+    canConsult = true,
     onPickSlot,
 }) {
     if (!selFaculty) {
@@ -59,6 +61,7 @@ export default function FacultyPreviewAside({
                 onward={onward}
                 previewRef={previewRef}
                 conflict={selConflict}
+                canConsult={canConsult}
             />
         );
     }
@@ -136,7 +139,7 @@ export default function FacultyPreviewAside({
                         <p className="class-conflict-note" role="status" style={{ marginBottom: 12 }}>
                             Overlaps with your {selConflict.courseCode} ({selConflict.section}) class ({fmtRange(selConflict.start, selConflict.end)}). Pick another time below.
                         </p>
-                    ) : (
+                    ) : canConsult ? (
                         <Link
                             className="btn primary block"
                             to={`/student/request?slot=${selSlot.id}`}
@@ -144,6 +147,12 @@ export default function FacultyPreviewAside({
                         >
                             Request consultation →
                         </Link>
+                    ) : (
+                        <p className="notice" role="status">
+                            {selFaculty.offersGeneralConsultations === true
+                                ? 'This faculty member accepts general consultation requests. Choose a time from the calendar.'
+                                : 'Only students enrolled in this faculty member’s courses can request a consultation.'}
+                        </p>
                     )}
                     <div style={{ marginTop: 18 }}>
                         <strong>Other available times</strong>
@@ -166,7 +175,13 @@ export default function FacultyPreviewAside({
                     </div>
                 </>
             ) : (
-                <div className="notice warn">No open consultation times at the moment.</div>
+                <div className="notice warn">
+                    {canConsult
+                        ? 'No open consultation times at the moment.'
+                        : selFaculty.offersGeneralConsultations === true
+                            ? 'No open consultation times at the moment.'
+                            : 'Only students enrolled in this faculty member’s courses can request a consultation.'}
+                </div>
             )}
             <hr className="divider" />
             <p className="muted small">

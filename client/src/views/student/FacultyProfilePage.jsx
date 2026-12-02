@@ -21,7 +21,7 @@ function resolveBackTarget(state, currentPath) {
 export default function FacultyProfilePage() {
     const { id } = useParams();
     const location = useLocation();
-    const { syncFacultyAvailability, allowedFacultyIds, findClassConflict } = useStudentWorkspace();
+    const { syncFacultyAvailability, bookableFacultyIds, findClassConflict } = useStudentWorkspace();
     const [profileData, setProfileData] = useState(null);
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [profileError, setProfileError] = useState('');
@@ -139,7 +139,7 @@ export default function FacultyProfilePage() {
                     slots={slots}
                     requestState={requestState}
                     findClassConflict={findClassConflict}
-                    canConsult={allowedFacultyIds.includes(f.id)}
+                    canConsult={bookableFacultyIds.includes(f.id) || f.offersGeneralConsultations === true}
                 />
             </div>
         </>

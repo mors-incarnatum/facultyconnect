@@ -1,11 +1,11 @@
-const db = require('../models/db.js');
+const db = require('../config/db.js');
 const User = require('../models/UserModel.js');
 const Student = require('../models/StudentModel.js');
 const Faculty = require('../models/FacultyModel.js');
 const CourseSection = require('../models/CourseSectionModel.js');
-const constants = require('../models/constants.js');
+const projections = require('../utils/projections.js');
 const credentials = require('../utils/credentials.js');
-const courseSectionSync = require('../models/courseSectionSync.js');
+const courseSectionSync = require('../services/courseSectionService.js');
 const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
@@ -41,7 +41,7 @@ const accountController = {
         res.set('Cache-Control', 'no-store');
         try {
             const Model = modelForRole(req.actor.role);
-            const user = await db.findOne(Model, { id: req.actor.id }, constants.USER_SUMMARY_PROJECTION, { lean: true });
+            const user = await db.findOne(Model, { id: req.actor.id }, projections.USER_SUMMARY_PROJECTION, { lean: true });
             if (!user) {
                 return res.status(404).send({ ok: false, error: 'Account not found.' });
             }
@@ -53,6 +53,7 @@ const accountController = {
                     ? await db.findMany(CourseSection, { id: { $in: sectionIds } }, '-_id -__v', { lean: true })
                     : [];
             } else {
+                user.offersGeneralConsultations = user.offersGeneralConsultations === true;
                 courseSections = await db.findMany(CourseSection, { facultyId: req.actor.id }, '-_id -__v', { lean: true });
             }
 
@@ -70,7 +71,7 @@ const accountController = {
     postUpdateProfile: validation.withValidation(function (req) {
         const role = req.actor && req.actor.role === 'faculty' ? 'faculty' : 'student';
         const allowed = role === 'faculty'
-            ? ['name', 'pronouns', 'avatar', 'office', 'bio', 'specialties', 'education', 'motto', 'consultationStyle', 'consultationTip']
+            ? ['name', 'pronouns', 'avatar', 'office', 'bio', 'specialties', 'education', 'motto', 'consultationStyle', 'consultationTip', 'offersGeneralConsultations']
             : ['name', 'pronouns', 'avatar'];
         const limits = role === 'faculty'
             ? {
@@ -83,7 +84,8 @@ const accountController = {
                 education: 240,
                 motto: 200,
                 consultationStyle: 240,
-                consultationTip: 400
+                consultationTip: 400,
+                offersGeneralConsultations: 'boolean'
             }
             : { name: 100, pronouns: 40, avatar: 200 };
         return [validation.validateBody(allowed, ['name'], limits, validation.profileUpdateCheck(role))];
@@ -122,13 +124,21 @@ const accountController = {
                 patch.motto = typeof body.motto === 'string' ? body.motto.trim() : '';
                 patch.consultationStyle = typeof body.consultationStyle === 'string' ? body.consultationStyle.trim() : '';
                 patch.consultationTip = typeof body.consultationTip === 'string' ? body.consultationTip.trim() : '';
+                if (body.offersGeneralConsultations !== undefined) patch.offersGeneralConsultations = body.offersGeneralConsultations;
                 if (Array.isArray(body.specialties)) {
                     patch.specialties = body.specialties.map(function (item) { return item.trim(); }).filter(Boolean);
                 }
             }
 
+            if (role === 'faculty') {
+                return await serializeSlotWrite(['faculty:' + req.actor.id], async function () {
+                    await db.updateOne(Model, { id: req.actor.id }, { $set: patch });
+                    const updated = await db.findOne(Model, { id: req.actor.id }, projections.USER_SUMMARY_PROJECTION, { lean: true });
+                    return res.send({ ok: true, user: updated });
+                });
+            }
             await db.updateOne(Model, { id: req.actor.id }, { $set: patch });
-            const updated = await db.findOne(Model, { id: req.actor.id }, constants.USER_SUMMARY_PROJECTION, { lean: true });
+            const updated = await db.findOne(Model, { id: req.actor.id }, projections.USER_SUMMARY_PROJECTION, { lean: true });
             return res.send({ ok: true, user: updated });
         } catch (err) {
             return httpErrors.respondError(res, err, 'Unable to save profile details.');
@@ -158,7 +168,7 @@ const accountController = {
                 'sections:' + classPolicy.CURRENT_TERM
             ], async function () {
                 if (role === 'student') {
-                    const student = await db.findOne(Student, { id: actorId }, constants.USER_SUMMARY_PROJECTION, { lean: true });
+                    const student = await db.findOne(Student, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
                     if (!student) {
                         return res.status(404).send({ ok: false, error: 'Student account not found.' });
                     }
@@ -192,7 +202,7 @@ const accountController = {
                         }
                     });
 
-                    const updated = await db.findOne(Student, { id: actorId }, constants.USER_SUMMARY_PROJECTION, { lean: true });
+                    const updated = await db.findOne(Student, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
                     const sections = syncResult.sectionIds.length
                         ? await db.findMany(CourseSection, { id: { $in: syncResult.sectionIds } }, '-_id -__v', { lean: true })
                         : [];
@@ -205,7 +215,7 @@ const accountController = {
                     });
                 }
 
-                const faculty = await db.findOne(Faculty, { id: actorId }, constants.USER_SUMMARY_PROJECTION, { lean: true });
+                const faculty = await db.findOne(Faculty, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
                 if (!faculty) {
                     return res.status(404).send({ ok: false, error: 'Faculty account not found.' });
                 }
@@ -231,7 +241,7 @@ const accountController = {
                     }
                 });
 
-                const updated = await db.findOne(Faculty, { id: actorId }, constants.USER_SUMMARY_PROJECTION, { lean: true });
+                const updated = await db.findOne(Faculty, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
                 const sections = await db.findMany(CourseSection, { facultyId: actorId }, '-_id -__v', { lean: true });
 
                 return res.send({

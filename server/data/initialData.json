@@ -1,11 +1,4 @@
 {
-  "UNIVERSITY": "De La Salle University",
-  "SEMESTER": "Term 1, AY 2026–2027",
-  "departments": [
-    "Software Technology",
-    "Information Technology",
-    "Computer Technology"
-  ],
   "initialFaculty": [
     {
       "id": "f1",

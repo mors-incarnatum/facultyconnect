@@ -20,7 +20,7 @@ const facultyController = require('../controllers/facultyController.js');
 const accountController = require('../controllers/accountController.js');
 
 /* import session authentication middleware */
-const auth = require('../models/sessionAuth.js');
+const auth = require('../middleware/sessionAuth.js');
 
 const app = express();
 
@@ -65,9 +65,8 @@ app.post('/account/password',
 app.post('/logout',
     controller.postLogout);
 
-/* Search the faculty directory with optional session context. */
+/* Search the public faculty directory. */
 app.get('/faculty',
-    auth.optionalAuth,
     profileController.getFacultySearch);
 /* Load the authenticated faculty member's workspace data. */
 app.get('/faculty/workspace',

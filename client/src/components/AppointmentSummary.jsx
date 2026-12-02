@@ -8,7 +8,7 @@ function AppointmentSummary({ appointment, children }) {
         return null;
     }
 
-    const { status, student, slot, subject, topic, description } = appointment;
+    const { status, student, slot, subject, topic, description, consultationType } = appointment;
     const studentName = student?.name || 'Student';
     const studentMeta = [student?.email, student?.yearLevel].filter(Boolean).join(' · ');
     const notesText = description || (!topic ? 'No topic added.' : null);
@@ -38,6 +38,11 @@ function AppointmentSummary({ appointment, children }) {
             {slot && (
                 <p className="muted faculty-spaced">
                     {modeLabel(slot)}{(appointment.joinLocation || slot.location) ? ` · ${formatSlotLocation(Object.assign({}, slot, { location: appointment.joinLocation || slot.location }))}` : ''}
+                </p>
+            )}
+            {consultationType && (
+                <p className="muted small" style={{ marginBottom: 4 }}>
+                    {consultationType === 'course-specific' ? 'Course-specific consultation' : 'General consultation'}
                 </p>
             )}
             <strong>{subject}{topic ? ` · ${topic}` : ''}</strong>

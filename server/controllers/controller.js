@@ -1,7 +1,7 @@
-const db = require('../models/db.js');
+const db = require('../config/db.js');
 const User = require('../models/UserModel.js');
 const credentials = require('../utils/credentials.js');
-const sessionAuth = require('../models/sessionAuth.js');
+const sessionAuth = require('../middleware/sessionAuth.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
 

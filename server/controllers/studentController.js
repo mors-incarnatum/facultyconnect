@@ -1,5 +1,5 @@
-// import module `database` from `../models/db.js`
-const db = require('../models/db.js');
+// import module `database` from `../config/db.js`
+const db = require('../config/db.js');
 
 // import Faculty, Student, CourseSection, Slot, and Appointment Mongoose models from `../models/`
 const Faculty = require('../models/FacultyModel.js');
@@ -11,9 +11,13 @@ const CourseSection = require('../models/CourseSectionModel.js');
 const Slot = require('../models/SlotModel.js');
 
 const Appointment = require('../models/AppointmentModel.js');
-const constants = require('../models/constants.js');
-const { findAppointments, findStudentAppointments, declineExpiredAppointments } = require('../models/appointmentExpiry.js');
-const { findStudentAppointment } = require('../models/appointmentRelations.js');
+const projections = require('../utils/projections.js');
+const {
+    findAppointments,
+    findStudentAppointments,
+    declineExpiredAppointments,
+    findStudentAppointment
+} = require('../services/appointmentService.js');
 
 const clock = require('../utils/clock.js');
 
@@ -22,7 +26,7 @@ const enrollment = require('../utils/enrollment.js');
 const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
-const { isDuplicateKey } = require('../models/mongoErrors.js');
+const { isDuplicateKey } = require('../utils/mongoErrors.js');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 
 // maximum retry attempts when a generated appointment ID collides concurrently
@@ -151,7 +155,7 @@ async function updateManagedAppointment(req, res, config, lockedScope) {
             return res.status(409).send({ ok: false, error: config.unavailableError });
         }
 
-        var updateResult = config.buildUpdate(body);
+        var updateResult = config.buildUpdate(body, appointment);
         if (updateResult.error) {
             return res.status(400).send({ ok: false, error: updateResult.error });
         }
@@ -197,6 +201,8 @@ function parseAppointmentBody(rawBody) {
     var body = rawBody || {};
     return {
         slotId: typeof body.slotId === 'string' ? body.slotId.trim() : '',
+        consultationType: typeof body.consultationType === 'string' ? body.consultationType.trim() : '',
+        courseSectionId: typeof body.courseSectionId === 'string' ? body.courseSectionId.trim() : '',
         subject: typeof body.subject === 'string' ? body.subject.trim() : '',
         topic: typeof body.topic === 'string' ? body.topic.trim() : '',
         description: body.description != null ? String(body.description).trim() : ''
@@ -208,7 +214,16 @@ async function createStudentAppointment(req, res) {
     if (!fields.slotId) {
         return res.status(400).send({ ok: false, reason: 'closed', error: 'Select a valid consultation slot.' });
     }
-    if (!fields.subject) {
+    if (!['course-specific', 'general'].includes(fields.consultationType)) {
+        return res.status(400).send({ ok: false, reason: 'invalid_type', error: 'Choose a consultation type.' });
+    }
+    if (fields.consultationType === 'course-specific' && !fields.courseSectionId) {
+        return res.status(400).send({ ok: false, reason: 'invalid_course', error: 'Choose one of your enrolled courses.' });
+    }
+    if (fields.consultationType === 'general' && fields.courseSectionId) {
+        return res.status(400).send({ ok: false, reason: 'invalid_course', error: 'General consultations cannot include a course section.' });
+    }
+    if (fields.consultationType === 'general' && !fields.subject) {
         return res.status(400).send({ ok: false, error: 'Enter a subject or course for your consultation.' });
     }
     if (!fields.topic) {
@@ -248,17 +263,28 @@ async function createStudentAppointment(req, res) {
                     return res.status(409).send({ ok: false, reason: 'closed', error: 'This consultation time slot is no longer available.' });
                 }
 
-                // Enforce the enrolled faculty and class schedule against current records.
+                // Recheck consultation eligibility and class conflicts against current records.
                 var allSections = await db.findMany(CourseSection, {}, '-__v');
                 var enrolled = enrollment.getEnrolledSections(student, allSections);
-                var allowedFacultyIds = enrollment.getAllowedFacultyIds(enrolled);
-                if (allowedFacultyIds.indexOf(slot.facultyId) === -1) {
+                var faculty = fields.consultationType === 'general'
+                    ? await db.findOne(Faculty, { id: slot.facultyId, offersGeneralConsultations: true }, 'id')
+                    : null;
+                var selectedSection = fields.courseSectionId
+                    ? enrolled.find(function (section) {
+                        return section.id === fields.courseSectionId && section.facultyId === slot.facultyId;
+                    })
+                    : null;
+                if (!selectedSection && !faculty) {
                     return res.status(403).send({
                         ok: false,
-                        reason: 'not_term_faculty',
-                        error: 'You can only request consultations with faculty teaching your enrolled courses for this term.'
+                        reason: 'not_eligible',
+                        error: fields.consultationType === 'general'
+                            ? 'This faculty member does not currently offer general consultations.'
+                            : 'Choose a course section you are currently enrolled in with this faculty member.'
                     });
                 }
+
+                fields.subject = selectedSection ? selectedSection.courseCode : fields.subject;
 
                 var classConflict = enrollment.findClassScheduleConflict(slot, enrolled);
                 if (classConflict != null) {
@@ -288,6 +314,8 @@ async function createStudentAppointment(req, res) {
                     studentId: studentId,
                     slotId: fields.slotId,
                     status: appointmentPolicy.PENDING,
+                    consultationType: fields.consultationType,
+                    ...(selectedSection ? { courseSectionId: selectedSection.id } : {}),
                     subject: fields.subject,
                     topic: fields.topic,
                     description: fields.description,
@@ -344,6 +372,8 @@ const studentController = {
 
             var enrolled = enrollment.getEnrolledSections(student, courseSections);
             var allowedFacultyIds = enrollment.getAllowedFacultyIds(enrolled);
+            var optInFaculty = await db.findMany(Faculty, { offersGeneralConsultations: true }, 'id', { lean: true });
+            var eligibleFacultyIds = Array.from(new Set(allowedFacultyIds.concat(optInFaculty.map(function (item) { return item.id; }))));
 
             var mySlotIdSet = {};
             for (var i = 0; i < myAppointments.length; i++) {
@@ -354,15 +384,15 @@ const studentController = {
             var mySlotIds = Object.keys(mySlotIdSet);
 
             var slots = [];
-            if (allowedFacultyIds.length && mySlotIds.length) {
+            if (eligibleFacultyIds.length && mySlotIds.length) {
                 slots = await db.findMany(Slot, {
                     $or: [
-                        { facultyId: { $in: allowedFacultyIds } },
+                        { facultyId: { $in: eligibleFacultyIds } },
                         { id: { $in: mySlotIds } }
                     ]
                 }, '-_id -__v');
-            } else if (allowedFacultyIds.length) {
-                slots = await db.findMany(Slot, { facultyId: { $in: allowedFacultyIds } }, '-_id -__v');
+            } else if (eligibleFacultyIds.length) {
+                slots = await db.findMany(Slot, { facultyId: { $in: eligibleFacultyIds } }, '-_id -__v');
             } else if (mySlotIds.length) {
                 slots = await db.findMany(Slot, { id: { $in: mySlotIds } }, '-_id -__v');
             }
@@ -389,19 +419,15 @@ const studentController = {
             for (var f1 = 0; f1 < allowedFacultyIds.length; f1++) {
                 facultyIdSet[allowedFacultyIds[f1]] = true;
             }
+            for (var f0 = 0; f0 < optInFaculty.length; f0++) facultyIdSet[optInFaculty[f0].id] = true;
             for (var f2 = 0; f2 < slots.length; f2++) {
                 if (slots[f2].facultyId) {
                     facultyIdSet[slots[f2].facultyId] = true;
                 }
             }
-            for (var f3 = 0; f3 < courseSections.length; f3++) {
-                if (courseSections[f3].facultyId) {
-                    facultyIdSet[courseSections[f3].facultyId] = true;
-                }
-            }
             var facultyIds = Object.keys(facultyIdSet);
             var facultyDocs = facultyIds.length
-                ? await db.findMany(Faculty, { id: { $in: facultyIds } }, constants.PUBLIC_FACULTY_PROJECTION, { lean: true })
+                ? await db.findMany(Faculty, { id: { $in: facultyIds } }, projections.PUBLIC_FACULTY_PROJECTION, { lean: true })
                 : [];
             var faculty = enrollment.attachFacultyTeachingFields(facultyDocs, courseSections);
 
@@ -473,9 +499,9 @@ const studentController = {
             var slotId = typeof req.query.slotId === 'string' ? req.query.slotId.trim() : '';
             var studentId = req.actor.id;
 
-            var slot = await db.findOne(Slot, { id: slotId }, '-_id -__v');
+            var slot = await db.findOne(Slot, { id: slotId }, '-_id -__v', { lean: true });
             if (slot == null) {
-                return res.send({ available: false, slot: null, holder: null, studentConflict: false, isTermFaculty: true, classConflict: null });
+                return res.send({ available: false, slot: null, holder: null, studentConflict: false, isTermFaculty: true, classConflict: null, consultationTypes: [], eligibleCourseSections: [] });
             }
 
             var now = new Date();
@@ -484,14 +510,23 @@ const studentController = {
 
             var isTermFaculty = true;
             var classConflict = null;
+            var eligibleCourseSections = [];
             var student = await db.findOne(Student, { id: studentId }, 'id enrolledTerm enrolledSectionIds -_id');
             if (student != null) {
                 var allSections = await db.findMany(CourseSection, {}, '-_id -__v');
                 var enrolled = enrollment.getEnrolledSections(student, allSections);
-                var allowedFacultyIds = enrollment.getAllowedFacultyIds(enrolled);
-                isTermFaculty = allowedFacultyIds.indexOf(slot.facultyId) !== -1;
+                eligibleCourseSections = enrolled.filter(function (section) {
+                    return section.facultyId === slot.facultyId;
+                }).map(function (section) {
+                    return { id: section.id, courseCode: section.courseCode, courseName: section.courseName, section: section.section };
+                });
+                isTermFaculty = eligibleCourseSections.length > 0;
                 classConflict = enrollment.findClassScheduleConflict(slot, enrolled);
             }
+            var faculty = await db.findOne(Faculty, { id: slot.facultyId }, 'id offersGeneralConsultations');
+            var consultationTypes = [];
+            if (eligibleCourseSections.length) consultationTypes.push('course-specific');
+            if (faculty && faculty.offersGeneralConsultations === true) consultationTypes.push('general');
 
             var available = Boolean(
                 clock.isFutureSlot(slot, now)
@@ -507,7 +542,9 @@ const studentController = {
                 holder: holder ? { slotId: holder.slotId, occupied: true } : null,
                 studentConflict: Boolean(conflictAppt),
                 isTermFaculty: isTermFaculty,
-                classConflict: classConflict
+                classConflict: classConflict,
+                consultationTypes: consultationTypes,
+                eligibleCourseSections: eligibleCourseSections
             });
         } catch (err) {
             return httpErrors.respondError(res, err, 'Unable to check slot availability.');
@@ -520,9 +557,9 @@ const studentController = {
     */
     postCreateAppointment: validation.withValidation([
         validation.validateBody(
-            ['slotId', 'subject', 'topic', 'description'],
-            ['slotId', 'subject', 'topic'],
-            { slotId: 80, subject: 120, topic: 160, description: 1000 },
+            ['slotId', 'consultationType', 'courseSectionId', 'subject', 'topic', 'description'],
+            ['slotId', 'consultationType', 'topic'],
+            { slotId: 80, consultationType: 20, courseSectionId: 80, subject: 120, topic: 160, description: 1000 },
             validation.appointmentCreateCheck
         )
     ], function (req, res) {
@@ -537,7 +574,7 @@ const studentController = {
         validation.validateIdParam,
         validation.validateBody(
             ['subject', 'topic', 'description'],
-            ['subject', 'topic'],
+            ['topic'],
             { subject: 120, topic: 160, description: 1000 },
             validation.topicUpdateCheck
         )
@@ -545,10 +582,12 @@ const studentController = {
         return updateManagedAppointment(req, res, {
                 unavailableError: 'Topics can only be changed before a pending or confirmed consultation starts.',
                 serverError: 'Unable to update consultation topic.',
-                buildUpdate: function (body) {
+                buildUpdate: function (body, appointment) {
                     var subject = typeof body.subject === 'string' ? body.subject.trim() : '';
                     var topic = typeof body.topic === 'string' ? body.topic.trim() : '';
-                    if (!subject || !topic) return { error: 'Subject and topic are required.' };
+                    if (!topic) return { error: 'A topic is required.' };
+                    if (appointment.consultationType === 'course-specific') subject = appointment.subject;
+                    else if (!subject) return { error: 'A subject is required.' };
                     return { fields: { subject: subject, topic: topic, description: body.description != null ? String(body.description).trim() : '' } };
                 }
         });

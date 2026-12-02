@@ -1,8 +1,8 @@
 // import module `mongoose`
 var mongoose = require('mongoose');
 
-// import shared enums, regexes, and range validators from ./constants.js
-var constants = require('./constants.js');
+// import shared enums, regexes, and range validators from ./schemaConstants.js
+var constants = require('./schemaConstants.js');
 
 // defines the sub-schema for an individual consultation interval within a day
 var IntervalSchema = new mongoose.Schema({

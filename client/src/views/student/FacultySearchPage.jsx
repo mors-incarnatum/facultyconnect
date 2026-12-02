@@ -24,7 +24,7 @@ function collectUpcomingSlots(results, availableSlotsFor) {
 }
 
 export default function FacultySearchPage({ view }) {
-    const { availableSlotsFor, selection, setSelection, studentEnrolledSections, findClassConflict } = useStudentWorkspace();
+    const { availableSlotsFor, selection, setSelection, bookableFacultyIds, findClassConflict } = useStudentWorkspace();
     const { getSlot } = useAppointmentData();
     const { user } = useAuthState();
     const navigate = useNavigate();
@@ -73,7 +73,10 @@ export default function FacultySearchPage({ view }) {
     const selFaculty = results.find(function (f) {
         return f.id === selectedFacultyParam;
     }) || results[0] || null;
-    const options = selFaculty ? availableSlotsFor(selFaculty.id) : [];
+    function canBookFaculty(faculty) {
+        return Boolean(faculty && (bookableFacultyIds.includes(faculty.id) || faculty.offersGeneralConsultations === true));
+    }
+    const options = selFaculty && canBookFaculty(selFaculty) ? availableSlotsFor(selFaculty.id) : [];
     const rawSlotParam = params.get('slot') || '';
     const chosen = getSlot(!rawSlotParam || isSafeRecordId(rawSlotParam) ? (rawSlotParam || selection.slotId) : null);
     const selSlot = options.find(function (s) {
@@ -116,7 +119,8 @@ export default function FacultySearchPage({ view }) {
     const onward = Object.assign({}, location.state, {
         returnTo: location.pathname + location.search,
     });
-    const upNext = view === 'calendar' ? collectUpcomingSlots(results, availableSlotsFor) : [];
+    const bookableResults = results.filter(canBookFaculty);
+    const upNext = view === 'calendar' ? collectUpcomingSlots(bookableResults, availableSlotsFor) : [];
     const showToolbar = view === 'list' || results.length === 0;
 
     return (
@@ -181,22 +185,16 @@ export default function FacultySearchPage({ view }) {
                             icon="search"
                             eyebrow="No results"
                             title={
-                                studentEnrolledSections.length === 0
-                                    ? 'No term enrollment on file'
-                                    : 'No faculty match your search'
+                                'No faculty match your search'
                             }
                             as="h2"
                             description={
-                                studentEnrolledSections.length === 0
-                                    ? 'Your fixed course sections will appear here when the university enrollment record is available.'
-                                    : 'Only faculty handling your enrolled courses for this term are listed. Try a different keyword or review your term schedule.'
+                                'Try a different keyword or department, or clear your filters to browse the full faculty directory.'
                             }
                             actions={
                                 <>
                                     <Link className="btn primary" to="/student/courses">View term schedule</Link>
-                                    {studentEnrolledSections.length > 0 && (
-                                        <button type="button" className="btn" onClick={handleClearSearch}>Clear search</button>
-                                    )}
+                                    <button type="button" className="btn" onClick={handleClearSearch}>Clear search</button>
                                 </>
                             }
                         />
@@ -205,11 +203,12 @@ export default function FacultySearchPage({ view }) {
                             results={results}
                             selFaculty={selFaculty}
                             availableSlotsFor={availableSlotsFor}
+                            canBookFaculty={canBookFaculty}
                             onPickFaculty={pickFaculty}
                         />
                     ) : (
                         <FacultyCalendarPane
-                            results={results}
+                            results={bookableResults}
                             userId={user && user.id}
                             selSlot={selSlot}
                             sameTime={sameTime}
@@ -230,6 +229,7 @@ export default function FacultySearchPage({ view }) {
                         onward={onward}
                         previewRef={preview}
                         findClassConflict={findClassConflict}
+                        canConsult={selFaculty ? canBookFaculty(selFaculty) : false}
                         onPickSlot={pickSlot}
                     />
                 )}

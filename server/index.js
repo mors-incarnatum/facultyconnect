@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
 dotenv.config({ path: path.resolve(__dirname, '.env') });
@@ -5,13 +6,15 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 const express = require('express');
 const session = require('express-session');
 const routes = require('./routes/routes.js');
-const db = require('./models/db.js');
-const seed = require('./models/seed.js');
-const sessionStoreConfig = require('./models/sessionStore.js');
-const { declineExpiredAppointments } = require('./models/appointmentExpiry.js');
+const db = require('./config/db.js');
+const seed = require('./data/seed.js');
+const sessionStoreConfig = require('./config/sessionStore.js');
+const { declineExpiredAppointments } = require('./services/appointmentService.js');
 const httpErrors = require('./utils/httpErrors.js');
 
 const app = express();
+const clientDistDir = path.resolve(__dirname, '..', 'client', 'dist');
+const clientDistIndex = path.join(clientDistDir, 'index.html');
 const configuredPort = Number(process.env.PORT);
 const port = Number.isInteger(configuredPort) && configuredPort >= 1 && configuredPort <= 65535
     ? configuredPort
@@ -30,8 +33,21 @@ function configureTrustProxy() {
     app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 }
 
+function configureStaticClient() {
+    if (!fs.existsSync(clientDistIndex)) {
+        return;
+    }
+    app.use(express.static(clientDistDir, { index: 'index.html' }));
+    app.use(function (req, res, next) {
+        if (req.method !== 'GET' || req.path === '/api' || req.path.startsWith('/api/') || path.extname(req.path)) {
+            return next();
+        }
+        return res.sendFile(clientDistIndex);
+    });
+}
+
 function configureSession(secret, store) {
-    app.use(session({
+    app.use('/api', session({
         name: 'fc.sid',
         secret: secret,
         store: store,
@@ -49,6 +65,9 @@ function configureSession(secret, store) {
     app.use('/api', routes);
     app.use('/api', function (req, res) {
         res.status(404).send({ ok: false, error: 'Route not found.' });
+    });
+    app.use(function (req, res) {
+        res.status(404).send('Not found.');
     });
     app.use(function (err, req, res, next) {
         if (res.headersSent) return next(err);
@@ -73,6 +92,7 @@ async function main() {
 
         const store = sessionStoreConfig.createSessionStore();
         await store.collectionP;
+        configureStaticClient();
         configureSession(secret, store);
 
         // Consultation start times have minute precision; each sweep completes before scheduling another.

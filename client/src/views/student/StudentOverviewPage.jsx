@@ -25,13 +25,17 @@ export default function StudentOverviewPage() {
     const { now } = useClockState();
     const { user } = useAuthState();
     const { getFaculty } = useFacultyDirectory();
-    const { allowedFacultyIds, studentEnrolledSections, findClassConflict, isAvailable } = useStudentWorkspace();
+    const { bookableFacultyIds, studentEnrolledSections, findClassConflict, isAvailable } = useStudentWorkspace();
     const greeting = greetingForHour(now.getHours());
     const mine = useStudentRecords();
     const { pathname, search } = useLocation();
     const [slotChoices, setSlotChoices] = useState([]);
     const statusCounts = countByStatus(mine);
     const firstName = ((user && user.name) || '').trim().split(/\s+/)[0] || 'Student';
+
+    const calendarFacultyIds = Array.from(new Set(bookableFacultyIds.concat(
+        mine.map(function (appointment) { return appointment.slot && appointment.slot.facultyId; }).filter(Boolean)
+    )));
 
     const upcoming = mine
         .filter(function (a) {
@@ -109,7 +113,8 @@ export default function StudentOverviewPage() {
                     <h2 className="section-title">Your week at a glance</h2>
                     <WeekCalendar
                         className="overview-calendar"
-                        facultyIds={allowedFacultyIds}
+                        facultyIds={calendarFacultyIds}
+                        bookableFacultyIds={bookableFacultyIds}
                         studentId={user && user.id}
                         onPick={setSlotChoices}
                     />

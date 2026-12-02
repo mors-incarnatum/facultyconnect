@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAuthState, useFacultyDirectory } from './useApp.js';
+import { useFacultyDirectory } from './useApp.js';
 import { getJson } from '../utils/api.js';
 import { departments } from '../utils/presentation.js';
 
@@ -8,7 +8,6 @@ const SEARCH_DEBOUNCE_MS = 200;
 
 export function useFacultyResults() {
     const { faculty } = useFacultyDirectory();
-    const { user } = useAuthState();
     const [params, setParams] = useSearchParams();
     const rawQ = params.get('q') || '';
     const rawDept = params.get('dept') || '';
@@ -19,15 +18,12 @@ export function useFacultyResults() {
         : /[\u0000-\u001f\u007f]/.test(rawQ)
             ? 'Remove control characters from the search.'
             : (rawDept && !departments.includes(rawDept) ? 'Choose a valid department filter.' : '');
-    const enrollmentKey = user && user.role === 'student'
-        ? `${user.enrolledTerm || ''}:${(user.enrolledSectionIds || []).join(',')}`
-        : '';
     const [results, setResults] = useState(faculty);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [settledRequestKey, setSettledRequestKey] = useState('');
     const [retryCount, setRetryCount] = useState(0);
-    const queryKey = JSON.stringify([q.trim(), dept, enrollmentKey]);
+    const queryKey = JSON.stringify([q.trim(), dept]);
     const [queryGeneration, setQueryGeneration] = useState(function () {
         return { key: queryKey, value: 0 };
     });
@@ -38,7 +34,7 @@ export function useFacultyResults() {
     }
     const requestKey = JSON.stringify([queryKey, generation, retryCount]);
     const stale = settledRequestKey !== requestKey;
-    const prevRef = useRef({ initialized: false, dept: dept, enrollmentKey: enrollmentKey });
+    const prevRef = useRef({ initialized: false, dept: dept });
 
     useEffect(function () {
         const controller = new AbortController();
@@ -51,8 +47,7 @@ export function useFacultyResults() {
         }
         const isInitial = !prevRef.current.initialized;
         const deptChanged = prevRef.current.dept !== dept;
-        const enrollmentChanged = prevRef.current.enrollmentKey !== enrollmentKey;
-        prevRef.current = { initialized: true, dept: dept, enrollmentKey: enrollmentKey };
+        prevRef.current = { initialized: true, dept: dept };
         setError('');
 
         const queryObj = {};
@@ -81,7 +76,7 @@ export function useFacultyResults() {
             setLoading(false);
         }
 
-        const delay = isInitial || deptChanged || enrollmentChanged ? 0 : SEARCH_DEBOUNCE_MS;
+        const delay = isInitial || deptChanged ? 0 : SEARCH_DEBOUNCE_MS;
         const timer = delay > 0 ? setTimeout(searchFaculty, delay) : null;
         if (delay === 0) {
             searchFaculty();
@@ -93,7 +88,7 @@ export function useFacultyResults() {
             }
             controller.abort();
         };
-    }, [q, dept, enrollmentKey, requestKey, queryError]);
+    }, [q, dept, requestKey, queryError]);
 
     function retrySearch() {
         setRetryCount(function (current) { return current + 1; });

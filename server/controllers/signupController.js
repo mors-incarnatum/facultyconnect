@@ -1,4 +1,4 @@
-const db = require('../models/db.js');
+const db = require('../config/db.js');
 const User = require('../models/UserModel.js');
 const Faculty = require('../models/FacultyModel.js');
 const Student = require('../models/StudentModel.js');
@@ -6,8 +6,8 @@ const Schedule = require('../models/ScheduleModel.js');
 const { randomUUID } = require('node:crypto');
 const presentation = require('../utils/presentation.js');
 const credentials = require('../utils/credentials.js');
-const sessionAuth = require('../models/sessionAuth.js');
-const courseSectionSync = require('../models/courseSectionSync.js');
+const sessionAuth = require('../middleware/sessionAuth.js');
+const courseSectionSync = require('../services/courseSectionService.js');
 const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');

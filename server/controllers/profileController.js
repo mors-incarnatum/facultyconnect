@@ -1,24 +1,22 @@
-// import module `database` from `../models/db.js`
-const db = require('../models/db.js');
+// import module `database` from `../config/db.js`
+const db = require('../config/db.js');
 
-// import Faculty, Student, CourseSection, and Slot Mongoose models from `../models/`
+// import Faculty, CourseSection, and Slot Mongoose models from `../models/`
 const Faculty = require('../models/FacultyModel.js');
-
-const Student = require('../models/StudentModel.js');
 
 const CourseSection = require('../models/CourseSectionModel.js');
 
 const Slot = require('../models/SlotModel.js');
-const constants = require('../models/constants.js');
-const { findAppointments } = require('../models/appointmentExpiry.js');
+const projections = require('../utils/projections.js');
+const { findAppointments } = require('../services/appointmentService.js');
 const presentation = require('../utils/presentation.js');
 const enrollment = require('../utils/enrollment.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
 
 // summary vs. detail projections for faculty listings and full profile views
-const FACULTY_SUMMARY_PROJECTION = constants.PUBLIC_FACULTY_PROJECTION;
-const FACULTY_DETAIL_PROJECTION = constants.FACULTY_DETAIL_PROJECTION;
+const FACULTY_SUMMARY_PROJECTION = projections.PUBLIC_FACULTY_PROJECTION;
+const FACULTY_DETAIL_PROJECTION = projections.FACULTY_DETAIL_PROJECTION;
 
 function publicSlot(slot) {
     return {
@@ -42,31 +40,17 @@ const profileController = {
 
     /*
         executed when client requests `GET /api/faculty`
-        searches by optional text and department filters, with enrollment personalization from the current student session
+        searches the full faculty directory by optional text and department filters
     */
     getFacultySearch: validation.withValidation([
         validation.validateQuery(['q', 'dept'], [], { q: 100, dept: 120 })
     ], async function (req, res) {
         try {
-            // Read optional filters from the query string and derive student identity from the signed-in actor.
             var q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
             var dept = typeof req.query.dept === 'string' ? req.query.dept.trim() : '';
-            var studentId = req.actor && req.actor.role === 'student' ? req.actor.id : '';
             var query = dept ? { department: dept } : {};
 
             var allSections = await db.findMany(CourseSection, {}, '-_id -__v', { lean: true });
-
-            if (studentId) {
-                var student = await db.findOne(Student, { id: studentId }, 'id enrolledTerm enrolledSectionIds -_id', { lean: true });
-                if (student != null) {
-                    var enrolled = enrollment.getEnrolledSections(student, allSections);
-                    var allowedFacultyIds = enrollment.getAllowedFacultyIds(enrolled);
-                    if (!allowedFacultyIds.length) {
-                        return res.send([]);
-                    }
-                    query.id = { $in: allowedFacultyIds };
-                }
-            }
 
             // fetch matching faculty summaries and attach derived courses/subjects from CourseSection
             var facultyDocs = await db.findMany(Faculty, query, FACULTY_SUMMARY_PROJECTION, { lean: true });

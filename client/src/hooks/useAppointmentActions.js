@@ -61,7 +61,7 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
         return { ok: true };
     }, [updateAppointmentState, markWorkspaceDataChanged]);
 
-    const createAppointment = useCallback(async function ({ slotId, subject, topic, description }) {
+    const createAppointment = useCallback(async function ({ slotId, consultationType, courseSectionId, subject, topic, description }) {
         async function refreshAvailability(slot) {
             if (!slot) return false;
             const profile = await getJson(`/faculty/${encodeURIComponent(slot.facultyId)}`);
@@ -95,12 +95,13 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
 
         const res = await postJson('/appointments', {
             slotId: slotId,
-            subject: subject,
+            consultationType: consultationType,
+            ...(consultationType === 'course-specific' ? { courseSectionId: courseSectionId } : { subject: subject }),
             topic: topic,
             description: description,
         });
         if (!res.ok || !res.data || !res.data.ok) {
-            const reason = res.ok && res.data && ['conflict', 'closed'].includes(res.data.reason)
+            const reason = res.data && ['conflict', 'closed'].includes(res.data.reason)
                 ? res.data.reason : 'error';
             if (reason === 'conflict' || reason === 'closed') {
                 const slot = getSlot(slotId);
@@ -126,8 +127,11 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
     }, [appointments, getSlot, now, setAppointments, user, syncFacultyAvailability, syncCheckedSlot, markWorkspaceDataChanged]);
 
     const updateTopic = useCallback(function (id, fields) {
-        return postAppointmentUpdate(id, `/appointments/${encodeURIComponent(id)}/topic`, fields, fields);
-    }, [postAppointmentUpdate]);
+        const appointment = getAppointment(id);
+        const payload = Object.assign({}, fields);
+        if (appointment && appointment.consultationType === 'course-specific') delete payload.subject;
+        return postAppointmentUpdate(id, `/appointments/${encodeURIComponent(id)}/topic`, payload, payload);
+    }, [getAppointment, postAppointmentUpdate]);
 
     const deleteTopic = useCallback(function (id) {
         return postAppointmentUpdate(

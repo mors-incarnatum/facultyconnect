@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { isFutureSlot } from '../../utils/clock.js';
-import { useAppointmentData, useAuthState, useClockState, useFacultyDirectory, useStudentWorkspace } from '../../hooks/useApp.js';
+import { useAppointmentData, useClockState, useFacultyDirectory, useStudentWorkspace } from '../../hooks/useApp.js';
 import Avatar from '../../components/Avatar.jsx';
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
@@ -19,19 +19,22 @@ function createInitialDraft(state) {
             subject: state.draft.subject || '',
             topic: state.draft.topic || '',
             description: state.draft.description || '',
+            consultationType: state.draft.consultationType || '',
+            courseSectionId: state.draft.courseSectionId || '',
         };
     }
-    return { subject: '', topic: '', description: '' };
+    return { subject: '', topic: '', description: '', consultationType: '', courseSectionId: '' };
 }
 
-function validateRequestForm(form) {
+function validateRequestForm(form, consultationType) {
     const newErrors = {};
-    const subjectError = validateText(form.subject, { required: true, max: 120 });
+    const subjectError = consultationType === 'general' ? validateText(form.subject, { required: true, max: 120 }) : '';
     const topicError = validateText(form.topic, { required: true, max: 160 });
     const descriptionError = validateText(form.description, { max: 1000 });
     if (subjectError) newErrors.subject = subjectError === 'This field is required.' ? 'Enter the subject or course for this consultation.' : subjectError;
     if (topicError) newErrors.topic = topicError === 'This field is required.' ? 'Enter a topic so your faculty member can prepare.' : topicError;
     if (descriptionError) newErrors.description = descriptionError;
+    if (consultationType === 'course-specific' && !form.courseSectionId) newErrors.courseSectionId = 'Choose an enrolled course section.';
     return newErrors;
 }
 
@@ -40,12 +43,11 @@ function RequestPage() {
     const navigate = useNavigate();
     const { state } = useLocation();
     const { now } = useClockState();
-    const { user } = useAuthState();
     const { getSlot } = useAppointmentData();
     const { getFaculty } = useFacultyDirectory();
     const {
         isAvailable, createAppointment, syncCheckedSlot, syncFacultyAvailability,
-        findClassConflict, allowedFacultyIds,
+        findClassConflict,
     } = useStudentWorkspace();
     const slotId = params.get('slot');
     const slot = getSlot(slotId);
@@ -60,7 +62,7 @@ function RequestPage() {
     const [checkError, setCheckError] = useState('');
     const [retryCheck, setRetryCheck] = useState(0);
     const [checkedSlotId, setCheckedSlotId] = useState(null);
-    const [slotEligibility, setSlotEligibility] = useState({ isTermFaculty: true, classConflict: null, studentConflict: false });
+    const [slotEligibility, setSlotEligibility] = useState({ classConflict: null, studentConflict: false, consultationTypes: [], eligibleCourseSections: [] });
     const [submitAttempt, setSubmitAttempt] = useState(0);
 
     useEffect(function () {
@@ -83,9 +85,19 @@ function RequestPage() {
                 setCheckError('This time is no longer available.');
             } else {
                 setSlotEligibility({
-                    isTermFaculty: res.data.isTermFaculty !== false,
                     classConflict: res.data.classConflict || null,
                     studentConflict: Boolean(res.data.studentConflict),
+                    consultationTypes: Array.isArray(res.data.consultationTypes) ? res.data.consultationTypes : [],
+                    eligibleCourseSections: Array.isArray(res.data.eligibleCourseSections) ? res.data.eligibleCourseSections : [],
+                });
+                const allowedTypes = Array.isArray(res.data.consultationTypes) ? res.data.consultationTypes : [];
+                const sections = Array.isArray(res.data.eligibleCourseSections) ? res.data.eligibleCourseSections : [];
+                setForm(function (prev) {
+                    const consultationType = allowedTypes.includes(prev.consultationType)
+                        ? prev.consultationType : (allowedTypes.length === 1 ? allowedTypes[0] : '');
+                    const courseSectionId = sections.some(function (section) { return section.id === prev.courseSectionId; })
+                        ? prev.courseSectionId : (sections.length === 1 ? sections[0].id : '');
+                    return Object.assign({}, prev, { consultationType: consultationType, courseSectionId: courseSectionId });
                 });
                 syncCheckedSlot(res.data.slot, res.data.holder);
                 const facultyId = res.data.slot.facultyId;
@@ -120,6 +132,10 @@ function RequestPage() {
         setErrors(function (prev) {
             const next = Object.assign({}, prev);
             delete next[name];
+            if (name === 'consultationType') {
+                delete next.subject;
+                delete next.courseSectionId;
+            }
             return next;
         });
         setSubmitError('');
@@ -178,7 +194,8 @@ function RequestPage() {
 
     const closed = !isFutureSlot(slot, now) || !isRequestOpen(slot, now);
     const taken = !isAvailable(slot);
-    const notTermFaculty = !slotEligibility.isTermFaculty || (user && user.role === 'student' && !allowedFacultyIds.includes(slot.facultyId));
+    const canSelectType = slotEligibility.consultationTypes.length > 0;
+    const hasValidType = slotEligibility.consultationTypes.includes(form.consultationType);
     const classConflict = slotEligibility.classConflict || findClassConflict(slot);
     const conflictMeeting = classConflict && (classConflict.conflictMeeting || classConflict.meeting || classConflict);
     const conflictHasRange = Boolean(conflictMeeting && conflictMeeting.start && conflictMeeting.end);
@@ -186,7 +203,6 @@ function RequestPage() {
     const changeTime = `/student/faculty/calendar?faculty=${slot.facultyId}&slot=${slot.id}`;
     const backTo = (state && state.returnTo) || `/student/faculty/${slot.facultyId}`;
     const draftState = Object.assign({}, state, { draft: form });
-    const courses = Array.isArray(f.courses) ? f.courses : [];
     const facultyMeta = [f.rank, f.department].filter(Boolean).join(' · ');
 
     async function handleSubmit(event) {
@@ -195,7 +211,7 @@ function RequestPage() {
             return;
         }
         const formElement = event.currentTarget;
-        const nextErrors = validateRequestForm(form);
+        const nextErrors = validateRequestForm(form, form.consultationType);
         if (Object.keys(nextErrors).length > 0) {
             setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
@@ -211,13 +227,17 @@ function RequestPage() {
             setSubmitError(REQUEST_CLOSED_MESSAGE);
             return;
         }
+        if (!hasValidType) return;
 
         setSubmitting(true);
         setSubmitError('');
         try {
             const res = await createAppointment({
                 slotId: slot.id,
-                subject: form.subject.trim(),
+                consultationType: form.consultationType,
+                ...(form.consultationType === 'course-specific'
+                    ? { courseSectionId: form.courseSectionId }
+                    : { subject: form.subject.trim() }),
                 topic: form.topic.trim(),
                 description: form.description.trim(),
             });
@@ -268,40 +288,52 @@ function RequestPage() {
                             <Link to={changeTime} state={draftState}>Choose another time</Link>; your topic will be kept.
                         </div>
                     )}
-                    {notTermFaculty && !closed && !taken && !submitError && (
+                    {!canSelectType && !closed && !taken && !submitError && (
                         <div className="form-error" role="alert">
-                            You can only request consultations with faculty teaching your enrolled courses for this term.{' '}
-                            <Link to="/student/courses">Review your term schedule</Link>.
+                            There are no consultation types you can request with this faculty member.{' '}
+                            <Link to="/student/faculty">Find another faculty member</Link>.
                         </div>
                     )}
-                    {classConflict && !notTermFaculty && !closed && !taken && !submitError && (
+                    {slotEligibility.consultationTypes.length > 1 && (
+                        <Field as="select" name="consultationType" label="Consultation type" required value={form.consultationType} onChange={handleChange}>
+                            <option value="">Choose a consultation type</option>
+                            <option value="course-specific">Course-specific</option>
+                            <option value="general">General consultation</option>
+                        </Field>
+                    )}
+                    {slotEligibility.consultationTypes.length === 1 && (
+                        <p className="muted small">Consultation type: <strong>{slotEligibility.consultationTypes[0] === 'course-specific' ? 'Course-specific' : 'General consultation'}</strong></p>
+                    )}
+                    {form.consultationType === 'course-specific' && (
+                        <Field as="select" name="courseSectionId" label="Course and section" required value={form.courseSectionId} onChange={handleChange} error={errors.courseSectionId}>
+                            <option value="">Choose an enrolled course section</option>
+                            {slotEligibility.eligibleCourseSections.map(function (section) {
+                                return <option key={section.id} value={section.id}>{section.courseCode} · {section.courseName} — {section.section}</option>;
+                            })}
+                        </Field>
+                    )}
+                    {classConflict && !closed && !taken && !submitError && (
                         <div className="form-error" role="alert">
                             This consultation slot overlaps with your {classConflict.courseCode} ({classConflict.section}) class{conflictHasRange ? ` (${fmtRange(conflictMeeting.start, conflictMeeting.end)})` : ''}.{' '}
                             <Link to={changeTime} state={draftState}>Choose another time</Link>.
                         </div>
                     )}
-                    {studentConflict && !notTermFaculty && !closed && !taken && !submitError && (
+                    {studentConflict && !closed && !taken && !submitError && (
                         <div className="form-error" role="alert">
                             You already have a consultation at this time.{' '}
                             <Link to="/student/appointments">Review your appointments</Link>.
                         </div>
                     )}
-                    <Field
+                    {form.consultationType === 'general' && <Field
                         name="subject"
                         required
                         error={errors.subject}
-                        label="Subject / course"
+                        label="Subject"
                         value={form.subject}
                         onChange={handleChange}
-                        list="courses"
-                        placeholder="CCDSALG · Data Structures and Algorithms"
+                        placeholder="Academic guidance"
                         maxLength={120}
-                    />
-                    <datalist id="courses">
-                        {courses.map(function (c) {
-                            return <option key={c} value={c} />;
-                        })}
-                    </datalist>
+                    />}
                     <Field
                         name="topic"
                         required
@@ -329,7 +361,7 @@ function RequestPage() {
                         <button
                             className="btn primary"
                             type="submit"
-                            disabled={taken || closed || notTermFaculty || Boolean(classConflict) || studentConflict || submitting}
+                            disabled={taken || closed || Boolean(classConflict) || studentConflict || submitting || !hasValidType}
                         >
                             {submitting ? 'Submitting…' : 'Submit request →'}
                         </button>

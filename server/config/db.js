@@ -2,7 +2,7 @@
 const mongoose = require('mongoose');
 
 // FacultyConnect MongoDB database connection URL
-const url = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/facultyconnect';
+const url = process.env.MONGODB_URI;
 
 // defines an object which contains necessary database functions
 const database = {

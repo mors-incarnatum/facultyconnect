@@ -1,13 +1,13 @@
 // Shared weekly schedule publication workflow.
-const db = require('./db.js');
-const Faculty = require('./FacultyModel.js');
-const Slot = require('./SlotModel.js');
-const Appointment = require('./AppointmentModel.js');
-const Schedule = require('./ScheduleModel.js');
+const db = require('../config/db.js');
+const Faculty = require('../models/FacultyModel.js');
+const Slot = require('../models/SlotModel.js');
+const Appointment = require('../models/AppointmentModel.js');
+const Schedule = require('../models/ScheduleModel.js');
 const format = require('../utils/format.js');
 const presentation = require('../utils/presentation.js');
-const { declineExpiredAppointments } = require('./appointmentExpiry.js');
-const { isDuplicateKey } = require('./mongoErrors.js');
+const { declineExpiredAppointments } = require('./appointmentService.js');
+const { isDuplicateKey } = require('../utils/mongoErrors.js');
 
 const MAX_ID_RETRIES = 3;
 

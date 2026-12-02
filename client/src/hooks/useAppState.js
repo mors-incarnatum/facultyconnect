@@ -405,6 +405,13 @@ export function useAppState() {
         return getAllowedFacultyIds(studentEnrolledSections);
     }, [studentEnrolledSections]);
 
+    const bookableFacultyIds = useMemo(function () {
+        const optedInFacultyIds = faculty
+            .filter(function (record) { return record.offersGeneralConsultations === true; })
+            .map(function (record) { return record.id; });
+        return Array.from(new Set(allowedFacultyIds.concat(optedInFacultyIds)));
+    }, [faculty, allowedFacultyIds]);
+
     const findClassConflict = useCallback(function (slot) {
         return findClassScheduleConflict(slot, studentEnrolledSections);
     }, [studentEnrolledSections]);
@@ -490,6 +497,7 @@ export function useAppState() {
             courseSections: courseSections,
             studentEnrolledSections: studentEnrolledSections,
             allowedFacultyIds: allowedFacultyIds,
+            bookableFacultyIds: bookableFacultyIds,
             findClassConflict: findClassConflict,
             syncFacultyAvailability: syncFacultyAvailability,
             syncCheckedSlot: syncCheckedSlot,
@@ -502,7 +510,7 @@ export function useAppState() {
             deleteTopic: appointmentActions.deleteTopic,
             setStatus: appointmentActions.setStatus,
         };
-    }, [courseSections, studentEnrolledSections, allowedFacultyIds, findClassConflict,
+    }, [courseSections, studentEnrolledSections, allowedFacultyIds, bookableFacultyIds, findClassConflict,
         syncFacultyAvailability, syncCheckedSlot, selection, appointmentActions.isAvailable,
         appointmentActions.availableSlotsFor, appointmentActions.createAppointment,
         appointmentActions.updateTopic, appointmentActions.deleteTopic, appointmentActions.setStatus]);

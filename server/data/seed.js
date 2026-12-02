@@ -1,17 +1,14 @@
-// import module db from ./db.js
-const db = require('./db.js');
+// import module db from ../config/db.js
+const db = require('../config/db.js');
 
-// import Mongoose models from ./
-const User = require('./UserModel.js');
-const Faculty = require('./FacultyModel.js');
-const Student = require('./StudentModel.js');
-const Slot = require('./SlotModel.js');
-const Appointment = require('./AppointmentModel.js');
-const Schedule = require('./ScheduleModel.js');
-const CourseSection = require('./CourseSectionModel.js');
-
-// import module declineExpiredAppointments from ./appointmentExpiry.js
-const { declineExpiredAppointments } = require('./appointmentExpiry.js');
+// import Mongoose models from ../models/
+const User = require('../models/UserModel.js');
+const Faculty = require('../models/FacultyModel.js');
+const Student = require('../models/StudentModel.js');
+const Slot = require('../models/SlotModel.js');
+const Appointment = require('../models/AppointmentModel.js');
+const Schedule = require('../models/ScheduleModel.js');
+const CourseSection = require('../models/CourseSectionModel.js');
 
 // import initial sample records from ./initialData.json
 const initialData = require('./initialData.json');
@@ -148,8 +145,6 @@ async function prepareSeedUsers(records, role) {
 
 const seed = {
 
-    defaultWeeklyHours: presentation.defaultWeeklyHours,
-
     seedIfEmpty: async function () {
         var existingFaculty = await db.findMany(Faculty, {}, 'id', { limit: 1, lean: true });
         if (existingFaculty.length === 0) {
@@ -239,8 +234,6 @@ const seed = {
                 await db.updateOne(User, { _id: legacy._id }, { $set: { passwordHash: passwordHash }, $unset: { pw: '' } }, { strict: false });
             }
         }
-
-        await declineExpiredAppointments();
     }
 
 };

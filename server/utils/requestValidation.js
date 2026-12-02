@@ -1,15 +1,15 @@
-const constants = require('../models/constants.js');
+const schemaConstants = require('../models/schemaConstants.js');
 const schedulePolicy = require('../../shared/schedulePolicy.mjs');
 const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
-const DAYS = constants.DAYS;
-const CAMPUSES = constants.OPTIONAL_CAMPUSES;
-const SCHEDULE_WEEKS = constants.SCHEDULE_WEEKS;
-const STATUSES = constants.APPOINTMENT_STATUSES;
-const EMAIL_PATTERN = constants.EMAIL_PATTERN;
-const ID_PATTERN = constants.ID_PATTERN;
-const DATE_PATTERN = constants.DATE_REGEX;
-const TIME_PATTERN = constants.TIME_REGEX;
+const DAYS = schemaConstants.DAYS;
+const CAMPUSES = schemaConstants.OPTIONAL_CAMPUSES;
+const SCHEDULE_WEEKS = [1, 2, 3, 4, 6, 8, 12, 16];
+const STATUSES = schemaConstants.APPOINTMENT_STATUSES;
+const EMAIL_PATTERN = /^(?=.{3,254}$)(?!.*[\x00-\x20\x7f])(?:[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$/;
+const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
+const DATE_PATTERN = schemaConstants.DATE_REGEX;
+const TIME_PATTERN = schemaConstants.TIME_REGEX;
 
 function isPlainObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -330,6 +330,9 @@ function profileUpdateCheck(role) {
             fields.avatar = 'Choose a valid avatar option.';
         }
         if (role === 'faculty') {
+            if (body.offersGeneralConsultations !== undefined && typeof body.offersGeneralConsultations !== 'boolean') {
+                fields.offersGeneralConsultations = 'Choose whether to offer general consultations.';
+            }
             if (body.office !== undefined && (typeof body.office !== 'string' || body.office.trim().length > 120)) {
                 fields.office = 'Office location must be 120 characters or fewer.';
             }
@@ -415,7 +418,18 @@ function passwordChangeCheck(body) {
 function appointmentCreateCheck(body) {
     const fields = {};
     if (typeof body.slotId !== 'string' || !ID_PATTERN.test(body.slotId)) fields.slotId = 'Select a valid consultation slot.';
-    if (typeof body.subject !== 'string' || body.subject.trim().length < 1 || body.subject.trim().length > 120) {
+    if (!['course-specific', 'general'].includes(body.consultationType)) {
+        fields.consultationType = 'Choose a valid consultation type.';
+    }
+    if (body.consultationType === 'course-specific'
+        && (typeof body.courseSectionId !== 'string' || !ID_PATTERN.test(body.courseSectionId))) {
+        fields.courseSectionId = 'Choose one of your enrolled courses.';
+    }
+    if (body.consultationType === 'general'
+        && (typeof body.courseSectionId !== 'undefined' && body.courseSectionId !== '')) {
+        fields.courseSectionId = 'General consultations cannot include a course section.';
+    }
+    if (body.consultationType === 'general' && (typeof body.subject !== 'string' || body.subject.trim().length < 1 || body.subject.trim().length > 120)) {
         fields.subject = 'Enter a subject or course.';
     }
     if (typeof body.topic !== 'string' || body.topic.trim().length < 1 || body.topic.trim().length > 160) {
@@ -482,7 +496,7 @@ function slotIdQueryCheck(query) {
 
 function topicUpdateCheck(body) {
     const fields = {};
-    if (typeof body.subject !== 'string' || !body.subject.trim()) fields.subject = 'Enter a subject or course.';
+    if (body.subject !== undefined && (typeof body.subject !== 'string' || !body.subject.trim() || body.subject.trim().length > 120)) fields.subject = 'Enter a subject or course.';
     if (typeof body.topic !== 'string' || !body.topic.trim() || body.topic.trim().length > 160) {
         fields.topic = 'Enter a topic no longer than 160 characters.';
     }

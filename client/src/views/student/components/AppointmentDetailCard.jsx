@@ -58,6 +58,11 @@ export default function AppointmentDetailCard({
                 <p className="muted">Schedule details are unavailable for this appointment.</p>
             )}
             <hr className="divider" />
+            {sel.consultationType && (
+                <p className="muted small" style={{ marginTop: 0 }}>
+                    {sel.consultationType === 'course-specific' ? 'Course-specific consultation' : 'General consultation'}
+                </p>
+            )}
             <strong>{sel.subject}{sel.topic ? ` · ${sel.topic}` : ''}</strong>
             {sel.topic ? (
                 hasDescription && <p className="muted" style={{ marginTop: 8 }}>{sel.description}</p>

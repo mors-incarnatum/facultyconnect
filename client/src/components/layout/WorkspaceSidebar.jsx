@@ -122,6 +122,9 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                 <Link to={`/${role}/help`} aria-current={pathname === `/${role}/help` ? 'page' : undefined}>
                     Help &amp; support
                 </Link>
+                <Link to="/about">
+                    About &amp; libraries
+                </Link>
                 <button type="button" className="link-btn" onClick={onSignOut} disabled={logoutPending}>
                     {logoutPending ? 'Signing out…' : 'Sign out →'}
                 </button>

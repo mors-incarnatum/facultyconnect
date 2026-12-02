@@ -10,6 +10,7 @@ import {
 import { useAppointmentData, useClockState, useFacultyDirectory, useStudentWorkspace } from '../hooks/useApp.js';
 import AgendaView from './calendar/AgendaView.jsx';
 import WeekGridView from './calendar/WeekGridView.jsx';
+import { ACTIVE } from '../utils/presentation.js';
 
 function buildDays(startIso, count) {
     return Array.from({ length: count }, function (_, index) {
@@ -17,11 +18,12 @@ function buildDays(startIso, count) {
     });
 }
 
-export default function WeekCalendar({ facultyIds, studentId, onPick, pickedSlotId, title, viewActions, className = '' }) {
+export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId, onPick, pickedSlotId, title, viewActions, className = '' }) {
     const { today } = useClockState();
     const { slots, appointments, getSlot } = useAppointmentData();
     const { getFaculty } = useFacultyDirectory();
     const { isAvailable, findClassConflict } = useStudentWorkspace();
+    const slotFacultyIds = bookableFacultyIds || facultyIds;
     const [weekStart, setWeekStart] = useState(function () { return weekStartOf(today); });
     const [view, setView] = useState(function () {
         return window.matchMedia('(max-width: 700px)').matches ? 'agenda' : 'calendar';
@@ -32,8 +34,8 @@ export default function WeekCalendar({ facultyIds, studentId, onPick, pickedSlot
     const initialized = useRef(false);
 
     const openSlots = useMemo(function () {
-        return getOpenSlots(slots, facultyIds, isAvailable, getFaculty);
-    }, [slots, facultyIds, isAvailable, getFaculty]);
+        return getOpenSlots(slots, slotFacultyIds, isAvailable, getFaculty);
+    }, [slots, slotFacultyIds, isAvailable, getFaculty]);
 
     const pickedSlot = pickedSlotId ? getSlot(pickedSlotId) : null;
 
@@ -66,17 +68,30 @@ export default function WeekCalendar({ facultyIds, studentId, onPick, pickedSlot
         return buildDays(weekStart, includeWeekend ? 7 : 5);
     }, [weekStart, includeWeekend]);
 
+    const visibleSlots = useMemo(function () {
+        if (!bookableFacultyIds) return slots;
+        const bookableSet = new Set(bookableFacultyIds);
+        const ownActiveSlotIds = new Set((appointments || [])
+            .filter(function (appointment) {
+                return Boolean(studentId && appointment.studentId === studentId && ACTIVE.includes(appointment.status));
+            })
+            .map(function (appointment) { return appointment.slotId; }));
+        return (slots || []).filter(function (slot) {
+            return bookableSet.has(slot.facultyId) || ownActiveSlotIds.has(slot.id);
+        });
+    }, [slots, appointments, bookableFacultyIds, studentId]);
+
     const cells = useMemo(function () {
-        return buildWeekGridCells(slots, appointments, facultyIds, days, studentId, isAvailable);
-    }, [slots, appointments, facultyIds, days, studentId, isAvailable]);
+        return buildWeekGridCells(visibleSlots, appointments, facultyIds, days, studentId, isAvailable);
+    }, [visibleSlots, appointments, facultyIds, days, studentId, isAvailable]);
 
     const periodCounts = useMemo(function () {
         return countOpenByPeriod(openSlots, days);
     }, [openSlots, days]);
 
     const times = useMemo(function () {
-        return getPeriodTimes(slots, facultyIds, days, period);
-    }, [slots, facultyIds, days, period]);
+        return getPeriodTimes(visibleSlots, facultyIds, days, period);
+    }, [visibleSlots, facultyIds, days, period]);
 
     function stepWeek(nextStart) {
         const nextEnd = addDays(nextStart, 6);

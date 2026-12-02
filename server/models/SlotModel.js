@@ -1,8 +1,8 @@
 // import module `mongoose`
 var mongoose = require('mongoose');
 
-// import shared enums, regexes, and time range validator from ./constants.js
-var constants = require('./constants.js');
+// import shared enums, regexes, and time range validator from ./schemaConstants.js
+var constants = require('./schemaConstants.js');
 
 // defines the schema for collection `slots`
 var SlotSchema = new mongoose.Schema({

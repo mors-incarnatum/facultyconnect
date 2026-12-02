@@ -1,8 +1,8 @@
 // import module `mongoose`
 var mongoose = require('mongoose');
 
-// import shared enums, regexes, and time range validator from ./constants.js
-var constants = require('./constants.js');
+// import shared enums, regexes, and time range validator from ./schemaConstants.js
+var constants = require('./schemaConstants.js');
 
 // Preserve the old compact-row conveniences without adding flat fields to
 // meeting-only records. Mongoose evaluates these defaults with the document as

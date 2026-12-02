@@ -33,6 +33,13 @@ const groups = [
         title: 'Workspace development tool',
         packages: [['concurrently', '^10.0.6']],
     },
+    {
+        title: 'External stylesheets & fonts',
+        packages: [
+            ['Google Fonts (Inter)', '400, 500, 600'],
+            ['Google Fonts (Lora)', '400, 500'],
+        ],
+    },
 ];
 
 export default function AboutPage() {
@@ -45,7 +52,7 @@ export default function AboutPage() {
             <section className="card">
                 <h2>Application dependencies</h2>
                 <p className="muted">
-                    These package names and version ranges come from the workspace manifests. The lockfile records the installed versions.
+                    These NPM packages (with workspace manifest version ranges) and external third-party libraries/fonts power FacultyConnect. The lockfile records the installed versions.
                 </p>
                 <div className="value-grid">
                     {groups.map(function (group) {

@@ -1,8 +1,8 @@
 // import module `mongoose`
 var mongoose = require('mongoose');
 
-// import shared appointment statuses from ./constants.js
-var constants = require('./constants.js');
+// import shared appointment statuses from ./schemaConstants.js
+var constants = require('./schemaConstants.js');
 var appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 
 // defines the schema for collection `appointments`
@@ -19,6 +19,16 @@ var AppointmentSchema = new mongoose.Schema({
     slotId: {
         type: String,
         required: true
+    },
+    consultationType: {
+        type: String,
+        enum: ['course-specific', 'general'],
+        default: undefined
+    },
+    courseSectionId: {
+        type: String,
+        default: undefined,
+        trim: true
     },
     status: {
         type: String,

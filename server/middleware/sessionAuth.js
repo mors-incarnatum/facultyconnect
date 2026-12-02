@@ -1,7 +1,6 @@
-const db = require('./db.js');
-const User = require('./UserModel.js');
-
-const USER_PROJECTION = 'id role name email pronouns avatar';
+const db = require('../config/db.js');
+const User = require('../models/UserModel.js');
+const projections = require('../utils/projections.js');
 
 function safeUser(user) {
     const result = {};
@@ -30,7 +29,7 @@ async function loadCurrentActor(req) {
         return null;
     }
 
-    const user = await db.findOne(User, { _id: req.session.actorId }, USER_PROJECTION);
+    const user = await db.findOne(User, { _id: req.session.actorId }, projections.AUTH_USER_PROJECTION);
     if (!user || !user.id || !['student', 'faculty'].includes(user.role)) {
         await destroySession(req);
         return null;

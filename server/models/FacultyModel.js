@@ -4,8 +4,8 @@ var mongoose = require('mongoose');
 // import base model `User` from ./UserModel.js
 var User = require('./UserModel.js');
 
-// import shared campus options from ./constants.js
-var constants = require('./constants.js');
+// import shared campus options from ./schemaConstants.js
+var constants = require('./schemaConstants.js');
 
 // defines the discriminator schema for faculty users in collection `users`
 var FacultySchema = new mongoose.Schema({
@@ -57,6 +57,10 @@ var FacultySchema = new mongoose.Schema({
         type: String,
         default: '',
         trim: true
+    },
+    offersGeneralConsultations: {
+        type: Boolean,
+        default: false
     }
 });
 

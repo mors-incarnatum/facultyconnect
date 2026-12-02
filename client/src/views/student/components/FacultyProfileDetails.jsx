@@ -65,6 +65,12 @@ export default function FacultyProfileDetails({ faculty }) {
                 </div>
             )}
 
+            <div className="notice" role="status">
+                {f.offersGeneralConsultations === true
+                    ? 'Accepts consultation requests from students outside current courses.'
+                    : 'Consultations are available to students currently enrolled in this faculty member’s courses.'}
+            </div>
+
             <hr className="divider" style={{ margin: '4px 0' }} />
 
             <dl className="kv">

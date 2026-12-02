@@ -114,6 +114,7 @@ function attachFacultyTeachingFields(facultyList, courseSections) {
         var derived = byFaculty[plain.id];
         plain.courses = derived ? derived.courses : [];
         plain.subjects = derived ? derived.subjects : [];
+        plain.offersGeneralConsultations = plain.offersGeneralConsultations === true;
         return plain;
     });
 }

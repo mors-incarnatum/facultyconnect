@@ -44,6 +44,7 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
 
     const editing = mode === 'edit';
     const editable = canManageAppointment(appointment, appointment.slot, now);
+    const isCourseSpecific = appointment.consultationType === 'course-specific';
     const facultyName = appointment.faculty?.name || 'your faculty member';
 
     function handleChange(event) {
@@ -70,7 +71,7 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
         }
         if (editing) {
             const nextErrors = {};
-            const subjectError = validateText(form.subject, { required: true, max: 120 });
+            const subjectError = isCourseSpecific ? '' : validateText(form.subject, { required: true, max: 120 });
             const topicError = validateText(form.topic, { required: true, max: 160 });
             const descriptionError = validateText(form.description, { max: 1000 });
             if (subjectError) nextErrors.subject = subjectError === 'This field is required.' ? 'Enter a subject or course.' : subjectError;
@@ -87,7 +88,7 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
         try {
             const result = editing
                 ? await updateTopic(appointment.id, {
-                    subject: form.subject.trim(),
+                    ...(isCourseSpecific ? {} : { subject: form.subject.trim() }),
                     topic: form.topic.trim(),
                     description: form.description.trim(),
                 })
@@ -142,16 +143,23 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
                             error={errors.topic}
                             maxLength={160}
                         />
-                        <Field
-                            name="subject"
-                            label="Subject / course"
-                            value={form.subject}
-                            onChange={handleChange}
-                            disabled={!editable || submitting}
-                            required
-                            error={errors.subject}
-                            maxLength={120}
-                        />
+                        {isCourseSpecific ? (
+                            <div className="field">
+                                <strong>Course</strong>
+                                <div className="muted">{appointment.subject}</div>
+                            </div>
+                        ) : (
+                            <Field
+                                name="subject"
+                                label="Subject / course"
+                                value={form.subject}
+                                onChange={handleChange}
+                                disabled={!editable || submitting}
+                                required
+                                error={errors.subject}
+                                maxLength={120}
+                            />
+                        )}
                         <details className="additional-notes" open={Boolean(appointment.description)}>
                             <summary>Add preparation notes</summary>
                             <Field

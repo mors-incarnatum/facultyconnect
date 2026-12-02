@@ -1,13 +1,6 @@
-// import module db from ./db.js
-const db = require('./db.js');
-
-// import module Appointment from ./AppointmentModel.js
-const Appointment = require('./AppointmentModel.js');
-
-// import module Slot from ./SlotModel.js
-const Slot = require('./SlotModel.js');
-
-// import module presentation from ../utils/presentation.js
+const db = require('../config/db.js');
+const Appointment = require('../models/AppointmentModel.js');
+const Slot = require('../models/SlotModel.js');
 const presentation = require('../utils/presentation.js');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 
@@ -79,5 +72,26 @@ async function findStudentAppointments(filter, status, knownSlots) {
     });
 }
 
-// exports the appointment expiry helpers for startup sweeps and read queries
-module.exports = { declineExpiredAppointments, findAppointments, findStudentAppointments };
+async function findStudentAppointment(id, studentId) {
+    const appointment = await db.findOne(Appointment, { id: id, studentId: studentId });
+    if (appointment == null) return null;
+
+    const slot = await db.findOne(Slot, { id: appointment.slotId });
+    return { appointment: appointment, slot: slot };
+}
+
+async function findFacultyAppointment(id, facultyId) {
+    const appointment = await db.findOne(Appointment, { id: id });
+    if (appointment == null) return null;
+
+    const slot = await db.findOne(Slot, { id: appointment.slotId, facultyId: facultyId });
+    return slot == null ? null : { appointment: appointment, slot: slot };
+}
+
+module.exports = {
+    declineExpiredAppointments: declineExpiredAppointments,
+    findAppointments: findAppointments,
+    findStudentAppointments: findStudentAppointments,
+    findStudentAppointment: findStudentAppointment,
+    findFacultyAppointment: findFacultyAppointment
+};

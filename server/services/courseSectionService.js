@@ -1,8 +1,8 @@
 const { randomUUID } = require('node:crypto');
-const db = require('./db.js');
-const CourseSection = require('./CourseSectionModel.js');
-const Student = require('./StudentModel.js');
-const { isDuplicateKey } = require('./mongoErrors.js');
+const db = require('../config/db.js');
+const CourseSection = require('../models/CourseSectionModel.js');
+const Student = require('../models/StudentModel.js');
+const { isDuplicateKey } = require('../utils/mongoErrors.js');
 const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 
 const MAX_ID_RETRIES = 3;

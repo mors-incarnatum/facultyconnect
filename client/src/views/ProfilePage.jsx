@@ -47,6 +47,7 @@ function buildPersonalForm(user) {
         motto: user?.motto || '',
         consultationStyle: user?.consultationStyle || '',
         consultationTip: user?.consultationTip || '',
+        offersGeneralConsultations: user?.offersGeneralConsultations === true,
     };
 }
 
@@ -246,9 +247,9 @@ export default function ProfilePage() {
     }
 
     function handlePersonalChange(event) {
-        const { name, value } = event.target;
+        const { name, value, checked, type } = event.target;
         setPersonalForm(function (prev) {
-            return Object.assign({}, prev, { [name]: value });
+            return Object.assign({}, prev, { [name]: type === 'checkbox' ? checked : value });
         });
         setPersonalErrors(function (prev) {
             if (!prev[name]) return prev;
@@ -297,6 +298,7 @@ export default function ProfilePage() {
                 motto: personalForm.motto.trim(),
                 consultationStyle: personalForm.consultationStyle.trim(),
                 consultationTip: personalForm.consultationTip.trim(),
+                offersGeneralConsultations: personalForm.offersGeneralConsultations,
             };
 
         setSavingPersonal(true);
@@ -751,6 +753,22 @@ export default function ProfilePage() {
                                         maxLength={400}
                                         error={personalErrors.consultationTip}
                                     />
+                                    <div className="class-field-wide">
+                                        <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
+                                            <input
+                                                type="checkbox"
+                                                name="offersGeneralConsultations"
+                                                checked={personalForm.offersGeneralConsultations}
+                                                onChange={handlePersonalChange}
+                                            />
+                                            <span>
+                                                <strong>Accept consultation requests from any student</strong>
+                                                <span className="muted small" style={{ display: 'block', marginTop: 4 }}>
+                                                    When enabled, students outside your current courses can request an open consultation time.
+                                                </span>
+                                            </span>
+                                        </label>
+                                    </div>
                                 </div>
                             </>
                         )}

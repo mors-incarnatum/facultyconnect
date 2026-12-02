@@ -38,7 +38,7 @@ export default function StudentCoursesPage() {
         <>
             <PageHead
                 title="My enrolled courses"
-                subtitle="Your course sections and class schedules are set by the university enrollment record for this term."
+                subtitle="Your enrolled course sections and class schedules for this term. Manage your self-entered classes in My profile."
             />
             <section className="card">
                 <div className="section-heading-row">
@@ -72,15 +72,15 @@ export default function StudentCoursesPage() {
                         layout="inline"
                         tone="empty"
                         icon="book"
-                        title="No term schedule is available yet"
-                        description="Your university enrollment record is not available yet. Enrollment is managed by the university; contact the school’s roster administrator to have the current term roster provisioned."
+                        title="No classes added yet"
+                        description="Add your enrolled classes in My profile to track your schedule and match with term faculty."
                     />
                 )}
             </section>
 
             <section className="card" style={{ marginTop: 20 }}>
                 <h2>Faculty for your enrolled courses</h2>
-                {!facultyRows.length ? <p className="muted">Faculty mappings will appear when the term enrollment record is available. Contact the school’s roster administrator if the institutional roster needs updating; this page cannot edit enrollment.</p> : (
+                {!facultyRows.length ? <p className="muted">Faculty mappings will appear once your courses match a faculty member’s teaching load for this term.</p> : (
                     <div className="mapped-faculty-list">
                         {facultyRows.map(function (row) {
                             return (
@@ -99,6 +99,7 @@ export default function StudentCoursesPage() {
                 )}
                 <div className="btn-row" style={{ marginTop: 16 }}>
                     <Link className="btn primary" to="/student/faculty">Find my faculty →</Link>
+                    <Link className="btn" to="/student/profile?tab=academic">Edit enrollment</Link>
                 </div>
             </section>
         </>

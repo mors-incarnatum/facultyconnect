@@ -219,6 +219,9 @@ export function useAppState() {
                 return Object.assign({}, current, { [data.faculty.id]: data.schedule });
             });
         }
+        if (Array.isArray(data.courseSections)) {
+            setCourseSections(data.courseSections);
+        }
     }, [setFaculty, setStudents]);
 
     const refreshWorkspace = useCallback(async function (overrideUser, overrideRole, options) {
@@ -406,6 +409,26 @@ export function useAppState() {
         return findClassScheduleConflict(slot, studentEnrolledSections);
     }, [studentEnrolledSections]);
 
+    const updateProfile = useCallback(async function (payload) {
+        const result = await accounts.updateProfile(payload);
+        if (result.ok) {
+            markWorkspaceDataChanged();
+        }
+        return result;
+    }, [accounts.updateProfile, markWorkspaceDataChanged]);
+
+    const updateAcademic = useCallback(async function (payload) {
+        const result = await accounts.updateAcademic(payload);
+        if (result.ok) {
+            if (Array.isArray(result.courseSections)) {
+                setCourseSections(result.courseSections);
+            }
+            markWorkspaceDataChanged();
+            await refreshWorkspace(null, null, { force: true });
+        }
+        return result;
+    }, [accounts.updateAcademic, markWorkspaceDataChanged, refreshWorkspace]);
+
     const authContext = useMemo(function () {
         return {
             user: user,
@@ -417,9 +440,14 @@ export function useAppState() {
             register: accounts.register,
             checkEmail: accounts.checkEmail,
             restoreSession: accounts.restoreSession,
+            fetchProfile: accounts.fetchProfile,
+            updateProfile: updateProfile,
+            updateAcademic: updateAcademic,
+            changePassword: accounts.changePassword,
         };
     }, [user, session, accounts.ready, accounts.sessionError, accounts.signIn,
-        accounts.signOut, accounts.register, accounts.checkEmail, accounts.restoreSession]);
+        accounts.signOut, accounts.register, accounts.checkEmail, accounts.restoreSession,
+        accounts.fetchProfile, updateProfile, updateAcademic, accounts.changePassword]);
 
     const facultyRecordsContext = useMemo(function () {
         return { faculty: faculty, setFaculty: setFaculty, getFaculty: getFaculty };
@@ -481,6 +509,7 @@ export function useAppState() {
 
     const facultyWorkspaceContext = useMemo(function () {
         return {
+            courseSections: courseSections,
             schedules: availability.schedules,
             setSchedules: availability.setSchedules,
             scheduleDraft: availability.scheduleDraft,
@@ -493,7 +522,7 @@ export function useAppState() {
             removeFacultySlot: availability.removeFacultySlot,
             saveFacultySchedule: availability.saveFacultySchedule,
         };
-    }, [availability.schedules, availability.setSchedules, availability.scheduleDraft,
+    }, [courseSections, availability.schedules, availability.setSchedules, availability.scheduleDraft,
         availability.setScheduleDraft, availability.facultySchedule, availability.loadConsultationDetails,
         availability.refreshFacultyAvailability, availability.updateFacultyStatus,
         availability.saveFacultySlot, availability.removeFacultySlot, availability.saveFacultySchedule]);

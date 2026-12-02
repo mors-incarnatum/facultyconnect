@@ -16,6 +16,9 @@ const studentController = require('../controllers/studentController.js');
 /* import module `facultyController` from `../controllers/facultyController.js` */
 const facultyController = require('../controllers/facultyController.js');
 
+/* import module `accountController` from `../controllers/accountController.js` */
+const accountController = require('../controllers/accountController.js');
+
 /* import session authentication middleware */
 const auth = require('../models/sessionAuth.js');
 
@@ -42,6 +45,22 @@ app.get('/getCheckEmail',
 app.get('/users/:id',
     auth.requireAuth(),
     controller.getUserById);
+/* Load the signed-in user's full profile and linked class sections. */
+app.get('/account/profile',
+    auth.requireAuth(),
+    accountController.getProfile);
+/* Update the signed-in user's personal or directory profile details. */
+app.post('/account/profile',
+    auth.requireAuth(),
+    accountController.postUpdateProfile);
+/* Update the signed-in user's academic details and class schedule. */
+app.post('/account/academic',
+    auth.requireAuth(),
+    accountController.postUpdateAcademic);
+/* Change the signed-in user's password after verifying the current password. */
+app.post('/account/password',
+    auth.requireAuth(),
+    accountController.postChangePassword);
 /* End the current session. */
 app.post('/logout',
     controller.postLogout);

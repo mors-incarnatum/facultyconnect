@@ -5,6 +5,7 @@ import About from '../views/AboutPage.jsx';
 import Login from '../views/LoginPage.jsx';
 import Register from '../views/RegisterPage.jsx';
 import RegisterSuccess from '../views/RegisterSuccessPage.jsx';
+import Profile from '../views/ProfilePage.jsx';
 import Overview from '../views/student/StudentOverviewPage.jsx';
 import StudentCourses from '../views/student/StudentCoursesPage.jsx';
 import FacultySearch from '../views/student/FacultySearchPage.jsx';
@@ -44,6 +45,7 @@ export default function PageRouter() {
             <Route path="/student" element={<Shell role="student" />}>
                 <Route index element={<Overview />} />
                 <Route path="courses" element={<StudentCourses />} />
+                <Route path="profile" element={<Profile />} />
                 <Route path="faculty" element={<FacultySearch view="list" />} />
                 <Route path="faculty/calendar" element={<FacultySearch view="calendar" />} />
                 <Route path="faculty/:id" element={<FacultyProfile />} />
@@ -63,6 +65,7 @@ export default function PageRouter() {
 
             <Route path="/faculty" element={<Shell role="faculty" />}>
                 <Route index element={<FacultyOverview />} />
+                <Route path="profile" element={<Profile />} />
                 <Route path="consultations" element={<Consultations />} />
                 <Route path="consultations/:id" element={<ConsultationDetails />} />
                 <Route path="consultations/:id/updated" element={<ConsultationUpdated />} />

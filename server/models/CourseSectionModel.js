@@ -52,7 +52,7 @@ var CourseSectionSchema = new mongoose.Schema({
     },
     facultyId: {
         type: String,
-        required: true
+        default: ''
     },
     days: {
         type: [String],

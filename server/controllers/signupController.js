@@ -7,8 +7,11 @@ const { randomUUID } = require('node:crypto');
 const presentation = require('../utils/presentation.js');
 const credentials = require('../utils/credentials.js');
 const sessionAuth = require('../models/sessionAuth.js');
+const courseSectionSync = require('../models/courseSectionSync.js');
+const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
+const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 
 const MAX_ID_RETRIES = 3;
 
@@ -24,11 +27,31 @@ function parseAccountData(rawBody) {
         name: typeof body.name === 'string' ? body.name.trim() : '',
         email: typeof body.email === 'string' ? body.email.trim().toLowerCase() : '',
         department: typeof body.department === 'string' ? body.department.trim() : '',
+        campus: typeof body.campus === 'string' && body.campus.trim() ? body.campus.trim() : 'Manila',
+        program: typeof body.program === 'string' && body.program.trim() ? body.program.trim() : 'Undeclared',
+        yearLevel: typeof body.yearLevel === 'string' ? body.yearLevel.trim() : '',
+        classes: Array.isArray(body.classes) ? body.classes : [],
         password: typeof body.password === 'string' ? body.password : ''
     };
 }
 
 async function createFacultyAccount(accountData) {
+    if (accountData.classes.length) {
+        const conflict = await courseSectionSync.checkFacultyClassConflicts({
+            facultyId: '',
+            term: classPolicy.CURRENT_TERM,
+            classes: accountData.classes
+        });
+        if (!conflict.ok) {
+            return {
+                conflict: true,
+                status: conflict.status || 409,
+                error: conflict.error,
+                fieldErrors: { classes: conflict.error }
+            };
+        }
+    }
+
     const facultyId = 'f-' + randomUUID();
     const passwordHash = await credentials.hashPassword(accountData.password);
     const faculty = await db.insertOne(Faculty, {
@@ -41,21 +64,43 @@ async function createFacultyAccount(accountData) {
         department: accountData.department,
         specialties: [],
         office: 'To be announced',
-        campus: 'Manila',
+        campus: accountData.campus,
         bio: 'Profile details coming soon.'
     });
 
     if (!faculty) return null;
+    let scheduleCreated = false;
     try {
         const schedule = await db.insertOne(Schedule, {
             facultyId: facultyId,
-            weekly: presentation.defaultWeeklyHours('To be announced', 'Manila'),
+            weekly: presentation.defaultWeeklyHours('To be announced', accountData.campus),
             exceptions: [],
             location: 'To be announced',
-            campus: 'Manila',
+            campus: accountData.campus,
             weeks: 4
         });
         if (!schedule) throw new Error('Schedule initialization failed.');
+        scheduleCreated = true;
+
+        if (accountData.classes.length) {
+            const syncResult = await courseSectionSync.syncFacultyClasses({
+                facultyId: facultyId,
+                term: classPolicy.CURRENT_TERM,
+                classes: accountData.classes,
+                preservedSectionIds: []
+            });
+            if (!syncResult.ok) {
+                await db.deleteOne(Schedule, { facultyId: facultyId });
+                await db.deleteOne(Faculty, { id: facultyId });
+                return {
+                    conflict: true,
+                    status: syncResult.status || 409,
+                    error: syncResult.error,
+                    fieldErrors: syncResult.fieldErrors || { classes: syncResult.error }
+                };
+            }
+        }
+
         return {
             user: sessionAuth.safeUser(faculty),
             schedule: {
@@ -67,21 +112,54 @@ async function createFacultyAccount(accountData) {
             }
         };
     } catch (err) {
+        if (scheduleCreated) {
+            await db.deleteOne(Schedule, { facultyId: facultyId });
+        }
         await db.deleteOne(Faculty, { id: facultyId });
         throw err;
     }
 }
 
 async function createStudentAccount(accountData) {
+    const studentId = 's-' + randomUUID();
     const student = await db.insertOne(Student, {
-        id: 's-' + randomUUID(),
+        id: studentId,
         role: 'student',
         name: accountData.name,
         email: accountData.email,
         passwordHash: await credentials.hashPassword(accountData.password),
-        program: 'Undeclared'
+        program: accountData.program,
+        yearLevel: accountData.yearLevel,
+        enrolledTerm: classPolicy.CURRENT_TERM,
+        enrolledSectionIds: []
     });
-    return student ? { user: sessionAuth.safeUser(student) } : null;
+    if (!student) return null;
+
+    try {
+        if (accountData.classes.length) {
+            const syncResult = await courseSectionSync.syncStudentClasses({
+                studentId: studentId,
+                term: classPolicy.CURRENT_TERM,
+                classes: accountData.classes,
+                preservedSectionIds: [],
+                previousSectionIds: []
+            });
+            if (!syncResult.ok) {
+                await db.deleteOne(Student, { id: studentId });
+                return {
+                    conflict: true,
+                    status: syncResult.status || 400,
+                    error: syncResult.error,
+                    fieldErrors: syncResult.fieldErrors || { classes: syncResult.error }
+                };
+            }
+            await db.updateOne(Student, { id: studentId }, { $set: { enrolledSectionIds: syncResult.sectionIds } });
+        }
+        return { user: sessionAuth.safeUser(student) };
+    } catch (err) {
+        await db.deleteOne(Student, { id: studentId });
+        throw err;
+    }
 }
 
 const ACCOUNT_CREATORS = new Map([
@@ -105,9 +183,20 @@ const signupController = {
     /* validates the registration request and creates a student or faculty account */
     postRegister: validation.withValidation([
         validation.validateBody(
-            ['role', 'name', 'email', 'department', 'password', 'confirmPassword'],
+            ['role', 'name', 'email', 'department', 'campus', 'program', 'yearLevel', 'classes', 'password', 'confirmPassword'],
             ['role', 'name', 'email', 'password', 'confirmPassword'],
-            { role: 16, name: 100, email: 254, department: 120, password: 256, confirmPassword: 256 },
+            {
+                role: 16,
+                name: 100,
+                email: 254,
+                department: 120,
+                campus: 20,
+                program: 120,
+                yearLevel: 40,
+                classes: 'array',
+                password: 256,
+                confirmPassword: 256
+            },
             validation.registrationCheck
         )
     ], async function (req, res) {
@@ -127,9 +216,22 @@ const signupController = {
                 return res.status(409).send({ ok: false, error: 'An account with that email address already exists.' });
             }
 
-            const account = await createAccountWithRetry(createAccount, accountData);
+            const runCreate = function () {
+                return createAccountWithRetry(createAccount, accountData);
+            };
+            const account = accountData.classes.length
+                ? await serializeSlotWrite(['sections:' + classPolicy.CURRENT_TERM], runCreate)
+                : await runCreate();
+
             if (!account) {
                 return res.status(500).send({ ok: false, error: 'Unable to create account right now.' });
+            }
+            if (account.conflict) {
+                return res.status(account.status || 409).send({
+                    ok: false,
+                    error: account.error,
+                    fieldErrors: account.fieldErrors || {}
+                });
             }
             return res.status(201).send(Object.assign({ ok: true }, account));
         } catch (err) {

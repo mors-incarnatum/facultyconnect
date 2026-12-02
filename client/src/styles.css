@@ -6,6 +6,7 @@
 @import "./styles/states.css";
 
 @import "./styles/auth.css";
+@import "./styles/account.css";
 @import "./styles/landing.css";
 @import "./styles/appointments.css";
 @import "./styles/calendar.css";

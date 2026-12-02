@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthState, useClockState, useFacultyWorkspace, useFeedback } from '../../hooks/useApp.js';
-import { intervalsOf, validateWeeklyHours, isValidException, CAMPUS_OPTIONS } from '../../utils/presentation.js';
+import { intervalsOf, validateWeeklyHours, isValidException, CAMPUS_OPTIONS, defaultWeeklyHours } from '../../utils/presentation.js';
 import PageHead from '../../components/PageHead.jsx';
 import AvailabilityTabs from '../../components/AvailabilityTabs.jsx';
 import { fmtShort, addDays, addMinutes, minutesBetween } from '../../utils/format.js';
@@ -133,10 +133,17 @@ function AvailabilityPage() {
         changeDraft(Object.assign({}, draft, {
             weekly: draft.weekly.map(function (row, index) {
                 if (index !== dayIndex) return row;
+                let intervals = fields.intervals !== undefined ? fields.intervals : intervalsOf(row);
+                if (fields.enabled === true && !row.enabled && intervals.length === 0) {
+                    const defaultRow = defaultWeeklyHours(defaultLocation, defaultCampus).find(function (item) {
+                        return item.day === row.day;
+                    });
+                    intervals = intervalsOf(defaultRow);
+                }
                 return {
                     day: row.day,
                     enabled: fields.enabled !== undefined ? fields.enabled : row.enabled,
-                    intervals: fields.intervals !== undefined ? fields.intervals : intervalsOf(row),
+                    intervals: intervals,
                 };
             }),
         }));

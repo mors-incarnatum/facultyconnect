@@ -330,7 +330,7 @@ const studentController = {
         try {
             var studentId = req.actor.id;
 
-            var student = await db.findOne(Student, { id: studentId }, 'id role name pronouns avatar program yearLevel enrolledTerm enrolledSectionIds -_id');
+            var student = await db.findOne(Student, { id: studentId }, 'id role name email pronouns avatar program yearLevel enrolledTerm enrolledSectionIds -_id');
             if (student == null) {
                 return res.status(404).send({ ok: false, error: 'Student account not found.' });
             }

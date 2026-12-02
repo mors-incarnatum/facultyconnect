@@ -1,5 +1,6 @@
 const constants = require('../models/constants.js');
 const schedulePolicy = require('../../shared/schedulePolicy.mjs');
+const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 const DAYS = constants.DAYS;
 const CAMPUSES = constants.OPTIONAL_CAMPUSES;
@@ -272,12 +273,141 @@ function registrationCheck(body) {
     if (typeof body.confirmPassword !== 'string' || body.confirmPassword !== body.password) {
         fields.confirmPassword = 'Passwords must match.';
     }
-    if (body.role === 'faculty'
-        && (typeof body.department !== 'string' || body.department.trim().length < 2 || body.department.trim().length > 120)) {
-        fields.department = 'Enter a department between 2 and 120 characters.';
+    if (body.role === 'faculty') {
+        if (typeof body.department !== 'string' || !classPolicy.DEPARTMENTS.includes(body.department.trim())) {
+            fields.department = 'Choose a valid department.';
+        }
+        if (body.campus !== undefined && body.campus !== '' && (typeof body.campus !== 'string' || !classPolicy.CAMPUSES.includes(body.campus.trim()))) {
+            fields.campus = 'Choose Manila or Laguna.';
+        }
+        if (body.program !== undefined && body.program !== '') {
+            fields.program = 'Program is only available for student accounts.';
+        }
+        if (body.yearLevel !== undefined && body.yearLevel !== '') {
+            fields.yearLevel = 'Year level is only available for student accounts.';
+        }
     }
-    if (body.role === 'student' && body.department !== undefined && body.department !== '') {
-        fields.department = 'Department is only available for faculty accounts.';
+    if (body.role === 'student') {
+        if (body.department !== undefined && body.department !== '') {
+            fields.department = 'Department is only available for faculty accounts.';
+        }
+        if (body.campus !== undefined && body.campus !== '') {
+            fields.campus = 'Campus is only available for faculty accounts.';
+        }
+        if (body.program !== undefined && (typeof body.program !== 'string' || body.program.trim().length > 120)) {
+            fields.program = 'Enter a program name of 120 characters or fewer.';
+        }
+        if (body.yearLevel !== undefined && body.yearLevel !== '' && (typeof body.yearLevel !== 'string' || !classPolicy.YEAR_LEVELS.includes(body.yearLevel.trim()))) {
+            fields.yearLevel = 'Choose a valid year level.';
+        }
+    }
+    if (body.classes !== undefined) {
+        const classError = classPolicy.validateClassRows(body.classes);
+        if (classError) {
+            fields.classes = classError;
+        }
+    }
+    return Object.keys(fields).length ? fields : null;
+}
+
+function isAllowedAvatarValue(value) {
+    if (value === undefined || value === '') return true;
+    if (typeof value !== 'string') return false;
+    if (classPolicy.AVATAR_PRESETS.includes(value)) return true;
+    return /^\/avatars\/[A-Za-z0-9._-]+$/.test(value);
+}
+
+function profileUpdateCheck(role) {
+    return function (body) {
+        const fields = {};
+        if (typeof body.name !== 'string' || body.name.trim().length < 2 || body.name.trim().length > 100) {
+            fields.name = 'Enter a name between 2 and 100 characters.';
+        }
+        if (body.pronouns !== undefined && (typeof body.pronouns !== 'string' || body.pronouns.trim().length > 40)) {
+            fields.pronouns = 'Pronouns must be 40 characters or fewer.';
+        }
+        if (!isAllowedAvatarValue(body.avatar)) {
+            fields.avatar = 'Choose a valid avatar option.';
+        }
+        if (role === 'faculty') {
+            if (body.office !== undefined && (typeof body.office !== 'string' || body.office.trim().length > 120)) {
+                fields.office = 'Office location must be 120 characters or fewer.';
+            }
+            if (body.bio !== undefined && (typeof body.bio !== 'string' || body.bio.trim().length > 600)) {
+                fields.bio = 'Bio must be 600 characters or fewer.';
+            }
+            if (body.education !== undefined && (typeof body.education !== 'string' || body.education.trim().length > 240)) {
+                fields.education = 'Education must be 240 characters or fewer.';
+            }
+            if (body.motto !== undefined && (typeof body.motto !== 'string' || body.motto.trim().length > 200)) {
+                fields.motto = 'Motto must be 200 characters or fewer.';
+            }
+            if (body.consultationStyle !== undefined && (typeof body.consultationStyle !== 'string' || body.consultationStyle.trim().length > 240)) {
+                fields.consultationStyle = 'Consultation style must be 240 characters or fewer.';
+            }
+            if (body.consultationTip !== undefined && (typeof body.consultationTip !== 'string' || body.consultationTip.trim().length > 400)) {
+                fields.consultationTip = 'Consultation tip must be 400 characters or fewer.';
+            }
+            if (body.specialties !== undefined) {
+                if (!Array.isArray(body.specialties) || body.specialties.length > 12
+                    || body.specialties.some(function (item) { return typeof item !== 'string' || !item.trim() || item.trim().length > 60; })) {
+                    fields.specialties = 'Enter up to 12 specialties, each 60 characters or fewer.';
+                }
+            }
+        }
+        return Object.keys(fields).length ? fields : null;
+    };
+}
+
+function academicUpdateCheck(role) {
+    return function (body) {
+        const fields = {};
+        if (role === 'student') {
+            if (body.program !== undefined && (typeof body.program !== 'string' || body.program.trim().length > 120)) {
+                fields.program = 'Enter a program name of 120 characters or fewer.';
+            }
+            if (body.yearLevel !== undefined && body.yearLevel !== ''
+                && (typeof body.yearLevel !== 'string' || !classPolicy.YEAR_LEVELS.includes(body.yearLevel.trim()))) {
+                fields.yearLevel = 'Choose a valid year level.';
+            }
+        } else if (role === 'faculty') {
+            if (typeof body.department !== 'string' || !classPolicy.DEPARTMENTS.includes(body.department.trim())) {
+                fields.department = 'Choose a valid department.';
+            }
+            if (typeof body.campus !== 'string' || !classPolicy.CAMPUSES.includes(body.campus.trim())) {
+                fields.campus = 'Choose Manila or Laguna.';
+            }
+        }
+        if (body.classes !== undefined) {
+            const classError = classPolicy.validateClassRows(body.classes);
+            if (classError) {
+                fields.classes = classError;
+            }
+        }
+        if (body.preservedSectionIds !== undefined) {
+            if (!Array.isArray(body.preservedSectionIds) || body.preservedSectionIds.length > 30
+                || body.preservedSectionIds.some(function (id) { return typeof id !== 'string' || !ID_PATTERN.test(id); })) {
+                fields.preservedSectionIds = 'Use valid section IDs.';
+            }
+        }
+        return Object.keys(fields).length ? fields : null;
+    };
+}
+
+function passwordChangeCheck(body) {
+    const fields = {};
+    if (typeof body.currentPassword !== 'string' || !body.currentPassword || Buffer.byteLength(body.currentPassword, 'utf8') > 1024) {
+        fields.currentPassword = 'Enter your current password.';
+    }
+    if (typeof body.newPassword !== 'string' || body.newPassword.length < 8) {
+        fields.newPassword = 'Use at least 8 characters for your new password.';
+    } else if (Buffer.byteLength(body.newPassword, 'utf8') > 72) {
+        fields.newPassword = 'New password is too long. Use a shorter password.';
+    } else if (typeof body.currentPassword === 'string' && body.newPassword === body.currentPassword) {
+        fields.newPassword = 'Choose a new password different from your current password.';
+    }
+    if (typeof body.confirmPassword !== 'string' || body.confirmPassword !== body.newPassword) {
+        fields.confirmPassword = 'Passwords must match.';
     }
     return Object.keys(fields).length ? fields : null;
 }
@@ -372,6 +502,9 @@ module.exports = {
     emailCheck: emailCheck,
     loginCheck: loginCheck,
     registrationCheck: registrationCheck,
+    profileUpdateCheck: profileUpdateCheck,
+    academicUpdateCheck: academicUpdateCheck,
+    passwordChangeCheck: passwordChangeCheck,
     slotCheck: slotCheck,
     statusCheck: statusCheck,
     statusQueryCheck: statusQueryCheck,

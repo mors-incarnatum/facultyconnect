@@ -155,17 +155,81 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
         };
     }, [clearIdentity]);
 
-    const register = useCallback(async function ({ role, name, email, department, password, confirmPassword }) {
-        const res = await postJson('/register', {
-            role: role,
-            name: name,
-            email: email,
-            department: department,
-            password: password,
-            confirmPassword: confirmPassword,
-        });
+    const register = useCallback(async function (payload) {
+        const res = await postJson('/register', payload);
         if (!res.ok || !res.data || !res.data.ok) return failure(res, 'Unable to create account.');
         return { ok: true, user: res.data.user };
+    }, []);
+
+    const updateActor = useCallback(function (updatedUser) {
+        if (!updatedUser || !updatedUser.id) return;
+        const safeActor = {
+            id: updatedUser.id,
+            role: updatedUser.role,
+            name: updatedUser.name,
+            email: updatedUser.email,
+            pronouns: updatedUser.pronouns || '',
+            avatar: updatedUser.avatar || '',
+        };
+        setSession(function (current) {
+            if (!current || current.id !== updatedUser.id) return current;
+            return Object.assign({}, current, { actor: Object.assign({}, current.actor, safeActor) });
+        });
+        if (updatedUser.role === 'student') {
+            setStudents(function (list) {
+                const rest = list.filter(function (item) { return item.id !== updatedUser.id; });
+                return rest.concat(updatedUser);
+            });
+        } else if (updatedUser.role === 'faculty') {
+            setFaculty(function (list) {
+                const rest = list.filter(function (item) { return item.id !== updatedUser.id; });
+                return rest.concat(updatedUser);
+            });
+        }
+    }, []);
+
+    const fetchProfile = useCallback(async function () {
+        const res = await getJson('/account/profile', { cache: 'no-store' });
+        if (!res.ok || !res.data || !res.data.ok || !res.data.user) {
+            return failure(res, 'Unable to load profile details.');
+        }
+        updateActor(res.data.user);
+        return {
+            ok: true,
+            user: res.data.user,
+            courseSections: Array.isArray(res.data.courseSections) ? res.data.courseSections : [],
+        };
+    }, [updateActor]);
+
+    const updateProfile = useCallback(async function (payload) {
+        const res = await postJson('/account/profile', payload);
+        if (!res.ok || !res.data || !res.data.ok || !res.data.user) {
+            return failure(res, 'Unable to save profile details.');
+        }
+        updateActor(res.data.user);
+        return { ok: true, user: res.data.user };
+    }, [updateActor]);
+
+    const updateAcademic = useCallback(async function (payload) {
+        const res = await postJson('/account/academic', payload);
+        if (!res.ok || !res.data || !res.data.ok || !res.data.user) {
+            return failure(res, 'Unable to save academic details.');
+        }
+        updateActor(res.data.user);
+        return {
+            ok: true,
+            user: res.data.user,
+            courseSections: Array.isArray(res.data.courseSections) ? res.data.courseSections : [],
+            matchedExistingCount: res.data.matchedExistingCount || 0,
+        };
+    }, [updateActor]);
+
+    const changePassword = useCallback(async function (payload) {
+        const res = await postJson('/account/password', payload);
+        if (!res.ok || !res.data || !res.data.ok) {
+            return failure(res, 'Unable to update password.');
+        }
+        return { ok: true };
     }, []);
 
     return useMemo(function () {
@@ -183,6 +247,10 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
             register,
             checkEmail,
             restoreSession,
+            fetchProfile,
+            updateProfile,
+            updateAcademic,
+            changePassword,
         };
-    }, [faculty, students, user, session, ready, sessionError, signIn, signOut, register, checkEmail, restoreSession]);
+    }, [faculty, students, user, session, ready, sessionError, signIn, signOut, register, checkEmail, restoreSession, fetchProfile, updateProfile, updateAcademic, changePassword]);
 }

@@ -8,19 +8,31 @@ const AVATAR_DIMENSIONS = {
     xl: 96,
 };
 
+const IMAGE_SRC_PATTERN = /^(?:\/|https?:\/\/|data:image\/)/i;
+
+const PRESET_AVATAR_STYLES = {
+    'Green monogram': { background: 'var(--green)', color: 'var(--surface)' },
+    'Blue monogram': { background: '#2c4e6c', color: 'var(--surface)' },
+};
+
 export default function Avatar({ person, size = '' }) {
     const [failedSrc, setFailedSrc] = useState('');
     const name = person?.name || '';
     const avatarSrc = person?.avatar || person?.photo || '';
-    const imgFailed = Boolean(avatarSrc) && failedSrc === avatarSrc;
-    const showImage = Boolean(avatarSrc) && !imgFailed;
+    const isImageSrc = IMAGE_SRC_PATTERN.test(avatarSrc);
+    const imgFailed = isImageSrc && failedSrc === avatarSrc;
+    const showImage = isImageSrc && !imgFailed;
+    const presetStyle = !showImage ? PRESET_AVATAR_STYLES[avatarSrc] : null;
     const color = personColor(person);
     const dimension = AVATAR_DIMENSIONS[size] || 48;
+    const style = showImage
+        ? { background: 'transparent' }
+        : (presetStyle || { background: color });
 
     return (
         <div
             className={`avatar ${size}`.trim()}
-            style={{ background: showImage ? 'transparent' : color }}
+            style={style}
             aria-hidden="true"
         >
             {showImage ? (

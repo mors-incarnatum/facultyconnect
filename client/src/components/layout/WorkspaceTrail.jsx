@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 const TRAIL_RULES = {
     student: [
         { pattern: /^\/student\/courses$/, section: 'My courses', parent: '/student/courses' },
+        { pattern: /^\/student\/profile$/, section: 'My profile', parent: '/student/profile' },
         { pattern: /^\/student\/faculty$/, section: 'Find faculty', parent: '/student/faculty' },
         { pattern: /^\/student\/faculty\/calendar$/, section: 'Find faculty', parent: '/student/faculty', leaf: 'Calendar' },
         { pattern: /^\/student\/faculty\/[^/]+$/, section: 'Find faculty', parent: '/student/faculty', leaf: 'Faculty profile' },
@@ -30,6 +31,7 @@ const TRAIL_RULES = {
         { pattern: /^\/faculty\/availability\/[^/]+\/remove$/, section: 'My availability', parent: '/faculty/availability', leaf: 'Remove slot' },
         { pattern: /^\/faculty\/availability\/saved$/, section: 'My availability', parent: '/faculty/availability', leaf: 'Availability saved' },
         { pattern: /^\/faculty\/availability\/removed$/, section: 'My availability', parent: '/faculty/availability', leaf: 'Slot removed' },
+        { pattern: /^\/faculty\/profile$/, section: 'My profile', parent: '/faculty/profile' },
         { pattern: /^\/faculty\/help$/, section: 'Help & guide', parent: '/faculty/help' },
     ],
 };

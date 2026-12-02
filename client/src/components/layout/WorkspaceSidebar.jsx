@@ -8,12 +8,14 @@ const NAV = {
         { to: '/faculty', label: 'Overview', end: true },
         { to: '/faculty/availability', label: 'My availability' },
         { to: '/faculty/consultations', label: 'Consultations' },
+        { to: '/faculty/profile', label: 'My profile' },
     ],
     student: [
         { to: '/student', label: 'Overview', end: true },
         { to: '/student/courses', label: 'My schedule' },
         { to: '/student/faculty', label: 'Find faculty', also: ['/student/request', '/student/booking-conflict'] },
         { to: '/student/appointments', label: 'My appointments' },
+        { to: '/student/profile', label: 'My profile' },
     ],
 };
 

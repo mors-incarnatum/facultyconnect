@@ -8,6 +8,8 @@ const Student = require('../models/StudentModel.js');
 
 const Slot = require('../models/SlotModel.js');
 
+const CourseSection = require('../models/CourseSectionModel.js');
+
 const Appointment = require('../models/AppointmentModel.js');
 const { declineExpiredAppointments, findAppointments } = require('../models/appointmentExpiry.js');
 const { findFacultyAppointment } = require('../models/appointmentRelations.js');
@@ -190,10 +192,12 @@ const facultyController = {
 
             var results = await Promise.all([
                 db.findMany(Slot, { facultyId: facultyId }, '-_id -__v'),
-                db.findOne(Schedule, { facultyId: facultyId }, '-_id -__v -publication')
+                db.findOne(Schedule, { facultyId: facultyId }, '-_id -__v -publication'),
+                db.findMany(CourseSection, { facultyId: facultyId }, '-_id -__v')
             ]);
             var slots = results[0];
             var scheduleDoc = results[1];
+            var courseSections = results[2];
 
             var slotIds = slots.map(function (s) { return s.id; });
             var appointments = slotIds.length
@@ -225,7 +229,8 @@ const facultyController = {
                 students: students,
                 slots: slots,
                 appointments: appointments,
-                schedule: schedule
+                schedule: schedule,
+                courseSections: courseSections
             });
         } catch (err) {
             return httpErrors.respondError(res, err, 'Unable to load faculty workspace.');

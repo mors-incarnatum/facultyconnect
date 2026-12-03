@@ -7,45 +7,6 @@ const DB_STATE_LABELS = {
     3: 'Disconnecting'
 };
 
-const API_ROUTE_INVENTORY = [
-    { category: 'System & Auth', method: 'GET', path: '/api/session', auth: 'Public', description: 'Restore current authenticated session state (also Render healthCheckPath).' },
-    { category: 'System & Auth', method: 'POST', path: '/api/login', auth: 'Public', description: 'Authenticate a student or faculty account and start a session.' },
-    { category: 'System & Auth', method: 'POST', path: '/api/register', auth: 'Public', description: 'Register a new student or faculty account.' },
-    { category: 'System & Auth', method: 'GET', path: '/api/getCheckEmail', auth: 'Public', description: 'Check email availability during registration (?email=...).' },
-    { category: 'System & Auth', method: 'POST', path: '/api/logout', auth: 'Public', description: 'Destroy the current session and clear the session cookie.' },
-    { category: 'System & Auth', method: 'GET', path: '/api/favicon.ico', auth: 'Public', description: 'Return 204 for browser favicon requests.' },
-
-    { category: 'Account & Profile', method: 'GET', path: '/api/users/:id', auth: 'Auth', description: 'Return the signed-in user summary for the matching account ID.' },
-    { category: 'Account & Profile', method: 'GET', path: '/api/account/profile', auth: 'Auth', description: 'Load the signed-in user full profile and linked class sections.' },
-    { category: 'Account & Profile', method: 'POST', path: '/api/account/profile', auth: 'Auth', description: 'Update personal or directory profile details.' },
-    { category: 'Account & Profile', method: 'POST', path: '/api/account/academic', auth: 'Auth', description: 'Update academic details and class schedule.' },
-    { category: 'Account & Profile', method: 'POST', path: '/api/account/password', auth: 'Auth', description: 'Change password after verifying the current password.' },
-    { category: 'Account & Profile', method: 'GET', path: '/api/profile-photos/:id', auth: 'Public / Auth', description: 'Load managed JPEG profile photo (faculty public; student restricted).' },
-
-    { category: 'Public Directory', method: 'GET', path: '/api/faculty', auth: 'Public', description: 'Search the public faculty directory.' },
-    { category: 'Public Directory', method: 'GET', path: '/api/faculty/:id', auth: 'Public', description: 'Load a faculty member public profile and availability.' },
-    { category: 'Public Directory', method: 'GET', path: '/api/course-sections', auth: 'Public', description: 'List published course sections for the current term.' },
-
-    { category: 'Faculty Workspace', method: 'GET', path: '/api/faculty/workspace', auth: 'Faculty', description: 'Load the authenticated faculty workspace data.' },
-    { category: 'Faculty Workspace', method: 'GET', path: '/api/faculty/consultations', auth: 'Faculty', description: 'List consultations assigned to the authenticated faculty member.' },
-    { category: 'Faculty Workspace', method: 'GET', path: '/api/faculty/consultations/:id', auth: 'Faculty', description: 'Load details for one faculty consultation.' },
-    { category: 'Faculty Workspace', method: 'POST', path: '/api/faculty/consultations/:id/status', auth: 'Faculty', description: 'Update a consultation status.' },
-    { category: 'Faculty Workspace', method: 'GET', path: '/api/faculty/availability', auth: 'Faculty', description: 'Load the faculty member weekly schedule and slots.' },
-    { category: 'Faculty Workspace', method: 'POST', path: '/api/faculty/slots', auth: 'Faculty', description: 'Create a one-off faculty consultation slot.' },
-    { category: 'Faculty Workspace', method: 'POST', path: '/api/faculty/slots/:id', auth: 'Faculty', description: 'Update an existing faculty consultation slot.' },
-    { category: 'Faculty Workspace', method: 'POST', path: '/api/faculty/slots/:id/remove', auth: 'Faculty', description: 'Remove a faculty consultation slot.' },
-    { category: 'Faculty Workspace', method: 'POST', path: '/api/faculty/schedule', auth: 'Faculty', description: 'Publish the authenticated faculty weekly schedule.' },
-
-    { category: 'Student Workspace', method: 'GET', path: '/api/student/workspace', auth: 'Student', description: 'Load the authenticated student workspace data.' },
-    { category: 'Student Workspace', method: 'GET', path: '/api/student/appointments', auth: 'Student', description: 'List the authenticated student appointments.' },
-    { category: 'Student Workspace', method: 'GET', path: '/api/student/courses', auth: 'Student', description: 'List the authenticated student enrolled courses.' },
-    { category: 'Student Workspace', method: 'GET', path: '/api/getCheckSlot', auth: 'Student', description: 'Check whether a consultation slot is still available to book.' },
-    { category: 'Student Workspace', method: 'POST', path: '/api/appointments', auth: 'Student', description: 'Request a consultation appointment.' },
-    { category: 'Student Workspace', method: 'POST', path: '/api/appointments/:id/topic', auth: 'Student', description: 'Edit the topic on a consultation request.' },
-    { category: 'Student Workspace', method: 'POST', path: '/api/appointments/:id/delete-topic', auth: 'Student', description: 'Remove the topic from a consultation request.' },
-    { category: 'Student Workspace', method: 'POST', path: '/api/appointments/:id/cancel', auth: 'Student', description: 'Cancel a consultation appointment.' }
-];
-
 function getDbStatusLabel(readyState) {
     return DB_STATE_LABELS[readyState] || 'Unknown';
 }
@@ -117,8 +78,7 @@ function renderConsolePage(meta) {
         initialUptimeSeconds: uptimeSeconds,
         activityAccess: info.activityAccess || 'disabled',
         activityPath: ACTIVITY_PATH,
-        activityLimit: HISTORY_LIMIT,
-        routes: API_ROUTE_INVENTORY
+        activityLimit: HISTORY_LIMIT
     });
 
     return `<!DOCTYPE html>
@@ -136,7 +96,6 @@ function renderConsolePage(meta) {
       --text: #e6edf3;
       --muted: #8b9bb0;
       --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.14);
       --ok: #22c55e;
       --ok-soft: rgba(34, 197, 94, 0.14);
       --warn: #f59e0b;
@@ -267,15 +226,6 @@ function renderConsolePage(meta) {
       font-weight: 600;
       color: var(--text);
     }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 18px;
-      margin-bottom: 22px;
-    }
-    @media (max-width: 900px) {
-      .grid { grid-template-columns: 1fr; }
-    }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -333,78 +283,6 @@ function renderConsolePage(meta) {
       font-size: 0.78rem;
       color: var(--muted);
     }
-    .tester-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    select, input, textarea {
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-    }
-    select:focus, input:focus, textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-    .tester-row input { flex: 1; min-width: 0; }
-    textarea {
-      width: 100%;
-      min-height: 76px;
-      resize: vertical;
-      margin-bottom: 10px;
-      display: none;
-    }
-    textarea.visible { display: block; }
-    pre {
-      margin: 0;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      font-family: var(--mono);
-      font-size: 0.8rem;
-      line-height: 1.45;
-      overflow: auto;
-      max-height: 290px;
-      color: #cbd5e1;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    .filter-bar input {
-      flex: 1;
-      min-width: 200px;
-      font-family: var(--sans);
-    }
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .tab {
-      font-size: 0.78rem;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .tab.active {
-      background: var(--accent-soft);
-      border-color: rgba(59, 130, 246, 0.45);
-      color: #93c5fd;
-    }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -423,25 +301,7 @@ function renderConsolePage(meta) {
       color: var(--muted);
       font-weight: 600;
     }
-    tr.route-row { cursor: pointer; }
-    tr.route-row:hover td { background: rgba(255, 255, 255, 0.025); }
-    .method {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 5px;
-    }
-    .method.GET { background: var(--ok-soft); color: #86efac; }
-    .method.POST { background: var(--accent-soft); color: #93c5fd; }
-    .path-cell {
-      font-family: var(--mono);
-      font-size: 0.83rem;
-      color: var(--text);
-      white-space: nowrap;
-    }
-    .activity-card { margin-bottom: 22px; }
+    .probes-card, .activity-card { margin-bottom: 22px; }
     .activity-controls {
       display: flex;
       flex-wrap: wrap;
@@ -451,7 +311,19 @@ function renderConsolePage(meta) {
     }
     .activity-controls[hidden] { display: none; }
     .activity-controls label:not([hidden]) { display: grid; gap: 5px; font-size: 0.82rem; }
-    .activity-controls input { max-width: 100%; }
+    .activity-controls input {
+      max-width: 100%;
+      font: 0.85rem var(--mono);
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .activity-controls input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
     .activity-window {
       max-height: 320px;
       overflow: auto;
@@ -464,15 +336,6 @@ function renderConsolePage(meta) {
     .activity-window .activity-time, .activity-window .activity-duration { color: var(--muted); white-space: nowrap; }
     .activity-window .activity-error { color: #fca5a5; }
     .activity-empty { margin: 0; padding: 12px; color: var(--muted); font-size: 0.85rem; }
-    .auth-pill {
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      white-space: nowrap;
-    }
     footer {
       margin-top: 18px;
       color: var(--muted);
@@ -492,7 +355,7 @@ function renderConsolePage(meta) {
           <span>FacultyConnect Backend Console</span>
           <span class="badge ok"><span class="dot"></span>Online</span>
         </h1>
-        <p>Express 5 + Mongoose API server diagnostics, live health checks, and endpoint explorer.</p>
+        <p>Server diagnostics and live health checks.</p>
       </div>
       <div class="header-actions">
         <span class="badge">${escapeHtml(modeLabel)}</span>
@@ -523,33 +386,12 @@ function renderConsolePage(meta) {
       </div>
     </section>
 
-    <section class="grid">
-      <div class="card">
-        <div class="card-head">
-          <h2>Live Smoke Checks</h2>
-          <span class="latency" id="probes-updated">Checking...</span>
-        </div>
-        <div class="probe-list" id="probe-list"></div>
+    <section class="card probes-card">
+      <div class="card-head">
+        <h2>Live Smoke Checks</h2>
+        <span class="latency" id="probes-updated">Checking...</span>
       </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>API Endpoint Tester</h2>
-          <span class="badge" id="tester-status">Ready</span>
-        </div>
-        <form id="tester-form">
-          <div class="tester-row">
-            <select id="tester-method" aria-label="HTTP method">
-              <option value="GET">GET</option>
-              <option value="POST">POST</option>
-            </select>
-            <input id="tester-path" type="text" value="/api/session" placeholder="/api/..." aria-label="API path" />
-            <button type="submit" class="primary">Send</button>
-          </div>
-          <textarea id="tester-body" placeholder='{"email": "...", "password": "..."}' aria-label="JSON request body"></textarea>
-        </form>
-        <pre id="tester-output">Select a route below or click Send to inspect a live /api response.</pre>
-      </div>
+      <div class="probe-list" id="probe-list"></div>
     </section>
 
     <section class="card activity-card" aria-labelledby="activity-title">
@@ -580,33 +422,8 @@ function renderConsolePage(meta) {
       </div>
     </section>
 
-    <section class="card">
-      <div class="card-head">
-        <h2>API Route Inventory</h2>
-        <span class="latency" id="route-count"></span>
-      </div>
-      <div class="filter-bar">
-        <input id="route-search" type="search" placeholder="Filter by path, method, auth, or description..." aria-label="Filter API routes" />
-        <div class="tabs" id="category-tabs"></div>
-      </div>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Method</th>
-              <th>Endpoint</th>
-              <th>Auth</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody id="route-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-
     <footer>
       <span>Rendered at ${generatedAt}</span>
-      <span>Tip: Click any GET row to run it in the tester, or any POST row to load its path.</span>
     </footer>
   </div>
 
@@ -620,7 +437,6 @@ function renderConsolePage(meta) {
       ];
 
       let uptime = BOOT.initialUptimeSeconds;
-      let activeCategory = 'All';
 
       function setupActivity() {
         const form = document.getElementById('activity-form');
@@ -874,165 +690,8 @@ function renderConsolePage(meta) {
         updatedEl.textContent = 'Last checked ' + new Date().toLocaleTimeString();
       }
 
-      const methodEl = document.getElementById('tester-method');
-      const pathEl = document.getElementById('tester-path');
-      const bodyEl = document.getElementById('tester-body');
-      const outputEl = document.getElementById('tester-output');
-      const statusEl = document.getElementById('tester-status');
-
-      function syncBodyVisibility() {
-        if (methodEl.value === 'POST') {
-          bodyEl.classList.add('visible');
-        } else {
-          bodyEl.classList.remove('visible');
-        }
-      }
-      methodEl.addEventListener('change', syncBodyVisibility);
-
-      async function sendTestRequest() {
-        const method = methodEl.value;
-        let target = pathEl.value.trim() || '/api/session';
-        if (!target.startsWith('/api')) {
-          target = '/api' + (target.startsWith('/') ? target : '/' + target);
-          pathEl.value = target;
-        }
-
-        const options = {
-          method: method,
-          credentials: 'include',
-          cache: 'no-store',
-          headers: {}
-        };
-
-        if (method === 'POST') {
-          const raw = bodyEl.value.trim();
-          if (raw) {
-            try {
-              JSON.parse(raw);
-            } catch (e) {
-              statusEl.className = 'badge err';
-              statusEl.textContent = 'Invalid JSON';
-              outputEl.textContent = 'Request body must be valid JSON: ' + e.message;
-              return;
-            }
-            options.headers['Content-Type'] = 'application/json';
-            options.body = raw;
-          } else {
-            options.headers['Content-Type'] = 'application/json';
-            options.body = '{}';
-          }
-        }
-
-        statusEl.className = 'badge warn';
-        statusEl.textContent = 'Sending...';
-        const started = performance.now();
-        try {
-          const res = await fetch(target, options);
-          const ms = Math.round(performance.now() - started);
-          const text = await res.text();
-          let formatted = text;
-          try {
-            formatted = JSON.stringify(JSON.parse(text), null, 2);
-          } catch (_) {}
-          statusEl.className = 'badge ' + (res.ok ? 'ok' : 'err');
-          statusEl.textContent = res.status + ' (' + ms + ' ms)';
-          outputEl.textContent = formatted || '(empty response body)';
-        } catch (err) {
-          statusEl.className = 'badge err';
-          statusEl.textContent = 'Network Error';
-          outputEl.textContent = String(err && err.message ? err.message : err);
-        }
-      }
-
-      document.getElementById('tester-form').addEventListener('submit', function (e) {
-        e.preventDefault();
-        sendTestRequest();
-      });
-
-      const categories = ['All'].concat(Array.from(new Set(BOOT.routes.map(function (r) { return r.category; }))));
-      const tabsEl = document.getElementById('category-tabs');
-      const searchEl = document.getElementById('route-search');
-      const tbodyEl = document.getElementById('route-tbody');
-      const routeCountEl = document.getElementById('route-count');
-
-      function renderTabs() {
-        tabsEl.innerHTML = '';
-        categories.forEach(function (cat) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'tab' + (cat === activeCategory ? ' active' : '');
-          btn.textContent = cat;
-          btn.addEventListener('click', function () {
-            activeCategory = cat;
-            renderTabs();
-            renderRoutes();
-          });
-          tabsEl.appendChild(btn);
-        });
-      }
-
-      function renderRoutes() {
-        const q = searchEl.value.trim().toLowerCase();
-        const filtered = BOOT.routes.filter(function (r) {
-          if (activeCategory !== 'All' && r.category !== activeCategory) return false;
-          if (!q) return true;
-          return (
-            r.path.toLowerCase().includes(q) ||
-            r.method.toLowerCase().includes(q) ||
-            r.auth.toLowerCase().includes(q) ||
-            r.description.toLowerCase().includes(q)
-          );
-        });
-
-        routeCountEl.textContent = filtered.length + ' of ' + BOOT.routes.length + ' endpoints';
-        tbodyEl.innerHTML = '';
-
-        filtered.forEach(function (route) {
-          const tr = document.createElement('tr');
-          tr.className = 'route-row';
-          tr.addEventListener('click', function () {
-            methodEl.value = route.method;
-            pathEl.value = route.path;
-            syncBodyVisibility();
-            if (route.method === 'GET' && route.path.indexOf(':') === -1) {
-              sendTestRequest();
-            } else {
-              pathEl.focus();
-            }
-          });
-
-          const tdMethod = document.createElement('td');
-          const mSpan = document.createElement('span');
-          mSpan.className = 'method ' + route.method;
-          mSpan.textContent = route.method;
-          tdMethod.appendChild(mSpan);
-
-          const tdPath = document.createElement('td');
-          tdPath.className = 'path-cell';
-          tdPath.textContent = route.path;
-
-          const tdAuth = document.createElement('td');
-          const aSpan = document.createElement('span');
-          aSpan.className = 'auth-pill';
-          aSpan.textContent = route.auth;
-          tdAuth.appendChild(aSpan);
-
-          const tdDesc = document.createElement('td');
-          tdDesc.textContent = route.description;
-
-          tr.appendChild(tdMethod);
-          tr.appendChild(tdPath);
-          tr.appendChild(tdAuth);
-          tr.appendChild(tdDesc);
-          tbodyEl.appendChild(tr);
-        });
-      }
-
-      searchEl.addEventListener('input', renderRoutes);
       document.getElementById('run-probes-btn').addEventListener('click', runProbes);
 
-      renderTabs();
-      renderRoutes();
       setupActivity();
       runProbes();
     })();
@@ -1042,7 +701,6 @@ function renderConsolePage(meta) {
 }
 
 module.exports = {
-    API_ROUTE_INVENTORY,
     getDbStatusLabel,
     renderConsolePage
 };

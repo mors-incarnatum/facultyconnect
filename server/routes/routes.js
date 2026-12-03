@@ -26,6 +26,12 @@ const app = express();
 
 /* Serve the public site favicon. */
 app.get('/favicon.ico', controller.getFavicon);
+/* Load a managed JPEG photo; faculty photos are public and student photos require their owner or a faculty member with a linked consultation. */
+app.get('/profile-photos/:id', function (req, res, next) {
+    res.set('Cache-Control', 'private, no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    next();
+}, auth.optionalAuth, profileController.getProfilePhoto);
 
 /* Restore session state when available. */
 app.get('/session',

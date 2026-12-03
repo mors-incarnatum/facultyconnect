@@ -11,7 +11,9 @@ function AppointmentSummary({ appointment, children }) {
     const { status, student, slot, subject, topic, description, consultationType } = appointment;
     const studentName = student?.name || 'Student';
     const studentMeta = [student?.email, student?.yearLevel].filter(Boolean).join(' · ');
-    const notesText = description || (!topic ? 'No topic added.' : null);
+    const notesText = description || (!topic
+        ? 'No topic added.'
+        : null);
 
     return (
         <div className="card detail consultation-summary">
@@ -37,15 +39,21 @@ function AppointmentSummary({ appointment, children }) {
             )}
             {slot && (
                 <p className="muted faculty-spaced">
-                    {modeLabel(slot)}{(appointment.joinLocation || slot.location) ? ` · ${formatSlotLocation(Object.assign({}, slot, { location: appointment.joinLocation || slot.location }))}` : ''}
+                    {modeLabel(slot)}{(appointment.joinLocation || slot.location)
+                        ? ` · ${formatSlotLocation(Object.assign({}, slot, { location: appointment.joinLocation || slot.location }))}`
+                        : ''}
                 </p>
             )}
             {consultationType && (
                 <p className="muted small" style={{ marginBottom: 4 }}>
-                    {consultationType === 'course-specific' ? 'Course-specific consultation' : 'General consultation'}
+                    {consultationType === 'course-specific'
+                        ? 'Course-specific consultation'
+                        : 'General consultation'}
                 </p>
             )}
-            <strong>{subject}{topic ? ` · ${topic}` : ''}</strong>
+            <strong>{subject}{topic
+                ? ` · ${topic}`
+                : ''}</strong>
             {notesText && <p className="muted faculty-spaced">{notesText}</p>}
             {children}
         </div>

@@ -41,17 +41,21 @@ function AppointmentOutcome({ outcome }) {
                 <h2 className="section-title">
                     {facultyName} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
                 </h2>
-                {outcome === 'updated' ? (
+                {outcome === 'updated'
+                    ? (
                     <>
                         <strong>{topicLine(a)}</strong>
                         {a.description && <p className="muted faculty-spaced">{a.description}</p>}
                     </>
-                ) : (
+                )
+                    : (
                     <p className="muted">{message}</p>
                 )}
                 <div className="btn-row">
                     <Link className="btn primary" to={`/student/appointments?id=${a.id}`}>
-                        {outcome === 'cancelled' ? 'View the cancelled record' : 'Back to my appointments'}
+                        {outcome === 'cancelled'
+                            ? 'View the cancelled record'
+                            : 'Back to my appointments'}
                     </Link>
                     {outcome === 'deleted' && (
                         <Link className="btn" to={`/student/appointments/${a.id}/edit-topic`}>Add a topic</Link>

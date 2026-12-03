@@ -9,16 +9,24 @@ function AvailabilityTabs({ children }) {
     return (
         <nav className="availability-tabs" aria-label="Availability views">
             <Link
-                className={`btn ${isWeekly ? 'primary' : ''}`}
+                className={`btn ${isWeekly
+                    ? 'primary'
+                    : ''}`}
                 to="/faculty/availability"
-                aria-current={isWeekly ? 'page' : undefined}
+                aria-current={isWeekly
+                    ? 'page'
+                    : undefined}
             >
                 Weekly hours &amp; exceptions
             </Link>
             <Link
-                className={`btn ${isSlots ? 'primary' : ''}`}
+                className={`btn ${isSlots
+                    ? 'primary'
+                    : ''}`}
                 to="/faculty/availability/slots"
-                aria-current={isSlots ? 'page' : undefined}
+                aria-current={isSlots
+                    ? 'page'
+                    : undefined}
             >
                 Published slots
             </Link>

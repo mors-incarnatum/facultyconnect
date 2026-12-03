@@ -20,7 +20,9 @@ function ScheduleDraftGuard({ error, onSave, onDiscard, onStay }) {
         <Modal
             title="Keep your availability changes?"
             description="Save to publish, discard the draft, or stay here."
-            onClose={saving ? function () {} : onStay}
+            onClose={saving
+                ? function () {}
+                : onStay}
             className="draft-dialog"
         >
             <div>
@@ -33,7 +35,9 @@ function ScheduleDraftGuard({ error, onSave, onDiscard, onStay }) {
                         disabled={saving}
                         onClick={handleSave}
                     >
-                        {saving ? 'Saving…' : 'Save'}
+                        {saving
+                            ? 'Saving…'
+                            : 'Save'}
                     </button>
                     <button type="button" className="btn" disabled={saving} onClick={onDiscard}>
                         Discard

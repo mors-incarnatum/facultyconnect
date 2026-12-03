@@ -1,88 +1,60 @@
-// weekday names indexed by Date.prototype.getDay()
-var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const enrollmentPolicy = require('../../shared/enrollmentPolicy.mjs');
 
-/*
-    resolves the weekday name (e.g. 'Monday') for an ISO date string (YYYY-MM-DD)
-*/
-function weekdayOfIso(isoDate) {
-    if (typeof isoDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
-        return '';
+function addUniqueValue(list, seen, value) {
+    if (value && !seen[value]) {
+        seen[value] = true;
+        list.push(value);
     }
-    var parts = isoDate.split('-').map(Number);
-    var year = parts[0];
-    var month = parts[1];
-    var day = parts[2];
-    var date = new Date(Date.UTC(year, month - 1, day));
-    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-        return '';
-    }
-    return WEEKDAYS[date.getUTCDay()] || '';
 }
 
-/*
-    filters all course sections down to those the student is enrolled in for their active term
-*/
-function getEnrolledSections(student, allSections, overrideTerm) {
-    if (!student || !Array.isArray(student.enrolledSectionIds) || student.enrolledSectionIds.length === 0) {
-        return [];
+function matchesFacultySection(sec, term) {
+    if (!sec || !sec.facultyId) {
+        return false;
     }
-    var term = overrideTerm || student.enrolledTerm || '';
-    var idSet = {};
-    for (var i = 0; i < student.enrolledSectionIds.length; i++) {
-        idSet[student.enrolledSectionIds[i]] = true;
-    }
-    return (allSections || []).filter(function (sec) {
-        if (!idSet[sec.id]) {
-            return false;
-        }
-        return !term || sec.term === term;
-    });
+    return !term || sec.term === term;
 }
 
-/*
-    returns unique faculty IDs handling the student's enrolled sections
-*/
-function getAllowedFacultyIds(enrolledSections) {
-    var seen = {};
-    var ids = [];
-    for (var i = 0; i < (enrolledSections || []).length; i++) {
-        var fid = enrolledSections[i].facultyId;
-        if (fid && !seen[fid]) {
-            seen[fid] = true;
-            ids.push(fid);
-        }
+function ensureFacultyBucket(byFaculty, facultyId) {
+    if (!byFaculty[facultyId]) {
+        byFaculty[facultyId] = { courses: [], subjects: [], courseSeen: {}, subjectSeen: {} };
     }
-    return ids;
+    return byFaculty[facultyId];
 }
 
-/*
-    checks whether a consultation slot overlaps with any enrolled class section's weekday & time window
-    returns the first conflicting CourseSection object, or null if no conflict exists
-*/
-function findClassScheduleConflict(slot, enrolledSections) {
-    if (!slot || !slot.date || !slot.start || !slot.end || !Array.isArray(enrolledSections) || !enrolledSections.length) {
-        return null;
-    }
-    var dayName = weekdayOfIso(slot.date);
-    if (!dayName) {
-        return null;
-    }
-    for (var i = 0; i < enrolledSections.length; i++) {
-        var sec = enrolledSections[i];
-        var meetings = Array.isArray(sec.meetings) ? sec.meetings : [];
-        for (var meetingIndex = 0; meetingIndex < meetings.length; meetingIndex++) {
-            var meeting = meetings[meetingIndex];
-            if (meeting.day === dayName && meeting.start < slot.end && slot.start < meeting.end) {
-                var plainSection = typeof sec.toObject === 'function' ? sec.toObject() : sec;
-                return Object.assign({}, plainSection, {
-                    start: meeting.start,
-                    end: meeting.end,
-                    conflictMeeting: meeting
-                });
-            }
+function groupTeachingFieldsByFaculty(courseSections, term) {
+    var byFaculty = {};
+    var sections = courseSections || [];
+    for (var i = 0; i < sections.length; i++) {
+        var sec = sections[i];
+        if (!matchesFacultySection(sec, term)) {
+            continue;
         }
+        var bucket = ensureFacultyBucket(byFaculty, sec.facultyId);
+        addUniqueValue(bucket.courses, bucket.courseSeen, sec.courseCode);
+        addUniqueValue(bucket.subjects, bucket.subjectSeen, sec.courseName);
     }
-    return null;
+    return byFaculty;
+}
+
+function toPlainObject(doc) {
+    if (doc && typeof doc.toObject === 'function') {
+        return doc.toObject();
+    }
+    return Object.assign({}, doc);
+}
+
+function toFacultyWithTeachingFields(doc, byFaculty) {
+    var plain = toPlainObject(doc);
+    var derived = byFaculty[plain.id];
+    if (derived) {
+        plain.courses = derived.courses;
+        plain.subjects = derived.subjects;
+    } else {
+        plain.courses = [];
+        plain.subjects = [];
+    }
+    plain.offersGeneralConsultations = plain.offersGeneralConsultations === true;
+    return plain;
 }
 
 /*
@@ -90,44 +62,16 @@ function findClassScheduleConflict(slot, enrolledSections) {
     from `CourseSection` records and attaches them to plain faculty objects
 */
 function attachFacultyTeachingFields(facultyList, courseSections, term) {
-    var byFaculty = {};
-    var sections = courseSections || [];
-    for (var i = 0; i < sections.length; i++) {
-        var sec = sections[i];
-        if (!sec || !sec.facultyId) {
-            continue;
-        }
-        if (term && sec.term !== term) {
-            continue;
-        }
-        if (!byFaculty[sec.facultyId]) {
-            byFaculty[sec.facultyId] = { courses: [], subjects: [], courseSeen: {}, subjectSeen: {} };
-        }
-        var bucket = byFaculty[sec.facultyId];
-        if (sec.courseCode && !bucket.courseSeen[sec.courseCode]) {
-            bucket.courseSeen[sec.courseCode] = true;
-            bucket.courses.push(sec.courseCode);
-        }
-        if (sec.courseName && !bucket.subjectSeen[sec.courseName]) {
-            bucket.subjectSeen[sec.courseName] = true;
-            bucket.subjects.push(sec.courseName);
-        }
-    }
-
+    var byFaculty = groupTeachingFieldsByFaculty(courseSections, term);
     return (facultyList || []).map(function (doc) {
-        var plain = doc && typeof doc.toObject === 'function' ? doc.toObject() : Object.assign({}, doc);
-        var derived = byFaculty[plain.id];
-        plain.courses = derived ? derived.courses : [];
-        plain.subjects = derived ? derived.subjects : [];
-        plain.offersGeneralConsultations = plain.offersGeneralConsultations === true;
-        return plain;
+        return toFacultyWithTeachingFields(doc, byFaculty);
     });
 }
 
 module.exports = {
-    weekdayOfIso: weekdayOfIso,
-    getEnrolledSections: getEnrolledSections,
-    getAllowedFacultyIds: getAllowedFacultyIds,
-    findClassScheduleConflict: findClassScheduleConflict,
+    weekdayOfIso: enrollmentPolicy.weekdayOfIso,
+    getEnrolledSections: enrollmentPolicy.getEnrolledSections,
+    getAllowedFacultyIds: enrollmentPolicy.getAllowedFacultyIds,
+    findClassScheduleConflict: enrollmentPolicy.findClassScheduleConflict,
     attachFacultyTeachingFields: attachFacultyTeachingFields
 };

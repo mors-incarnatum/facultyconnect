@@ -34,12 +34,16 @@ function seedError(code) {
 
 async function readPrivateHashFile() {
     const explicitPath = process.env.SEED_PASSWORD_HASH_FILE;
-    if (explicitPath !== undefined) return readRequiredHashFile(explicitPath);
+    if (explicitPath !== undefined) {
+        return readRequiredHashFile(explicitPath);
+    }
 
     try {
         return await readFile(RENDER_HASH_FILE, 'utf8');
     } catch (err) {
-        if (err.code !== 'ENOENT') throw seedError('UNREADABLE_SEED_PASSWORD_HASH_FILE');
+        if (err.code !== 'ENOENT') {
+            throw seedError('UNREADABLE_SEED_PASSWORD_HASH_FILE');
+        }
     }
     return readRequiredHashFile(LOCAL_HASH_FILE);
 }
@@ -48,7 +52,9 @@ async function readRequiredHashFile(file) {
     try {
         return await readFile(file, 'utf8');
     } catch (err) {
-        throw seedError(err.code === 'ENOENT' ? 'MISSING_SEED_PASSWORD_HASH_FILE' : 'UNREADABLE_SEED_PASSWORD_HASH_FILE');
+        throw seedError(err.code === 'ENOENT'
+            ? 'MISSING_SEED_PASSWORD_HASH_FILE'
+            : 'UNREADABLE_SEED_PASSWORD_HASH_FILE');
     }
 }
 
@@ -63,59 +69,118 @@ async function loadFixtureHashes() {
     }
 
     const users = fixtures.initialFaculty.concat(fixtures.initialStudents);
-    if (!hashes || typeof hashes !== 'object' || Array.isArray(hashes) || Object.keys(hashes).length !== users.length) {
+    if (!hasExpectedHashEntries(hashes, users.length)) {
         throw seedError('INVALID_SEED_PASSWORD_HASH_FILE');
     }
 
+    validateFixtureHashes(hashes, users);
+    return hashes;
+}
+
+function hasExpectedHashEntries(hashes, expectedCount) {
+    if (hashes === null) {
+        return false;
+    }
+    if (typeof hashes !== 'object') {
+        return false;
+    }
+    if (Array.isArray(hashes)) {
+        return false;
+    }
+    return Object.keys(hashes).length === expectedCount;
+}
+
+function validateFixtureHashes(hashes, users) {
     const salts = new Set();
     for (const { id } of users) {
         const hash = hashes[id];
-        if (typeof hash !== 'string' || !BCRYPT_HASH.test(hash) || salts.has(hash.slice(7, 29))) {
+        if (typeof hash !== 'string') {
             throw seedError('INVALID_SEED_PASSWORD_HASH_FILE');
         }
-        salts.add(hash.slice(7, 29));
+        if (!BCRYPT_HASH.test(hash)) {
+            throw seedError('INVALID_SEED_PASSWORD_HASH_FILE');
+        }
+
+        const salt = hash.slice(7, 29);
+        if (salts.has(salt)) {
+            throw seedError('INVALID_SEED_PASSWORD_HASH_FILE');
+        }
+        salts.add(salt);
     }
-    return hashes;
 }
 
 async function hasAppData(session) {
     for (const model of APP_MODELS) {
-        if (await db.findOne(model, {}, '_id', { session: session, lean: true })) return true;
+        if (await db.findOne(model, {}, '_id', { session: session, lean: true })) {
+            return true;
+        }
     }
     return false;
 }
 
 async function hasCompleteSeed() {
     for (const [model, records] of FIXTURE_GROUPS) {
-        const key = model === Schedule ? 'facultyId' : 'id';
+        const key = fixtureKey(model);
         const ids = records.map(function (record) { return record[key]; });
         const matches = await db.findMany(model, { [key]: { $in: ids } }, key, { lean: true });
-        if (matches.length !== records.length) return false;
+        if (matches.length !== records.length) {
+            return false;
+        }
     }
     return true;
 }
 
-async function seedIfEmpty() {
-    if (await hasAppData()) return false;
+function fixtureKey(model) {
+    return model === Schedule ? 'facultyId' : 'id';
+}
 
-    validateSeedFixtures(fixtures);
-    const hashes = await loadFixtureHashes();
+function fixtureRows(model, records, hashes) {
+    if (model !== Faculty && model !== Student) {
+        return records;
+    }
+    return records.map(function (record) {
+        if (Object.hasOwn(record, 'passwordHash')) {
+            throw seedError('NONCANONICAL_SEED_FIELDS');
+        }
+        return Object.assign({}, record, { passwordHash: hashes[record.id] });
+    });
+}
+
+async function prepareGroups(hashes) {
     const groups = [];
     for (const [model, records] of FIXTURE_GROUPS) {
-        const rows = model === Faculty || model === Student
-            ? records.map(function (record) {
-                if (Object.hasOwn(record, 'passwordHash')) throw seedError('NONCANONICAL_SEED_FIELDS');
-                return Object.assign({}, record, { passwordHash: hashes[record.id] });
-            })
-            : records;
+        const rows = fixtureRows(model, records, hashes);
         await validateFixtureRows(model, rows);
         groups.push([model, rows]);
     }
+    return groups;
+}
 
-    // Wait for indexes before opening the transaction. Concurrent startups insert the same unique IDs.
-    for (const model of [User, ...groups.map(function ([model]) { return model; })]) {
+async function initializeModels(groups) {
+    const models = [User, ...groups.map(function ([model]) { return model; })];
+    for (const model of models) {
         await model.init();
     }
+}
+
+async function isCompleteDuplicate(err, model) {
+    if (!model || !isDuplicateKey(err, fixtureKey(model))) {
+        return false;
+    }
+    return hasCompleteSeed();
+}
+
+async function seedIfEmpty() {
+    if (await hasAppData()) {
+        return false;
+    }
+
+    validateSeedFixtures(fixtures);
+    const hashes = await loadFixtureHashes();
+    const groups = await prepareGroups(hashes);
+
+    // Wait for indexes before opening the transaction. Concurrent startups insert the same unique IDs.
+    await initializeModels(groups);
 
     let seeded = false;
     let insertingModel = null;
@@ -123,7 +188,9 @@ async function seedIfEmpty() {
         await db.transaction(async function (session) {
             seeded = false;
             insertingModel = null;
-            if (await hasAppData(session)) return;
+            if (await hasAppData(session)) {
+                return;
+            }
 
             for (const [model, rows] of groups) {
                 insertingModel = model;
@@ -135,8 +202,9 @@ async function seedIfEmpty() {
         return seeded;
     } catch (err) {
         // A second starter may hit the committed unique IDs before retrying its transaction.
-        if (insertingModel && isDuplicateKey(err, insertingModel === Schedule ? 'facultyId' : 'id')
-            && await hasCompleteSeed()) return false;
+        if (await isCompleteDuplicate(err, insertingModel)) {
+            return false;
+        }
         throw err;
     }
 }

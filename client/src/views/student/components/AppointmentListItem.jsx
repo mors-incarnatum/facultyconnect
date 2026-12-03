@@ -14,7 +14,9 @@ export default function AppointmentListItem({ appointment, selected, onSelect })
     return (
         <button
             type="button"
-            className={`appt-row ${selected ? 'selected' : ''}`}
+            className={`appt-row ${selected
+                ? 'selected'
+                : ''}`}
             onClick={function () { onSelect(appointment.id); }}
             aria-pressed={selected}
         >

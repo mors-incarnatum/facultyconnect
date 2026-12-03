@@ -1,170 +1,69 @@
 import { useCallback, useMemo } from 'react';
-import { getJson, postJson } from '../utils/api.js';
-import { ACTIVE, isRequestOpen, shouldAutoDecline } from '../utils/presentation.js';
-import { isFutureSlot } from '../utils/clock.js';
+import {
+    buildTopicPayload,
+    findAppointmentById,
+    findSlotById,
+    findSlotHolder,
+    getAvailableSlotsForFaculty,
+    isSlotAvailable,
+    runAppointmentUpdate,
+    runCreateAppointment,
+} from '../utils/appointmentHelpers.js';
 
-export function useAppointmentActions({ user, appointments, setAppointments, slots, now, syncFacultyAvailability, syncCheckedSlot, markWorkspaceDataChanged }) {
-    const getSlot = useCallback(function (id) {
-        return slots.find(function (slot) {
-            return slot.id === id;
-        });
-    }, [slots]);
+export function useAppointmentActions({
+    user, appointments, setAppointments, slots, now,
+    syncFacultyAvailability, syncCheckedSlot, markWorkspaceDataChanged,
+}) {
+    const getSlot = useCallback((id) => findSlotById(slots, id), [slots]);
+    const getAppointment = useCallback((id) => findAppointmentById(appointments, id), [appointments]);
+    const holderOf = useCallback((slotId) => findSlotHolder(appointments, slotId), [appointments]);
+    const isAvailable = useCallback((slot) => isSlotAvailable(slot, appointments, now), [appointments, now]);
+    const availableSlotsFor = useCallback(
+        (facultyId) => getAvailableSlotsForFaculty(slots, appointments, now, facultyId),
+        [slots, appointments, now]
+    );
 
-    const getAppointment = useCallback(function (id) {
-        return appointments.find(function (appointment) {
-            return appointment.id === id;
-        });
-    }, [appointments]);
+    const postAppointmentUpdate = useCallback((id, path, payload, fallbackFields) => runAppointmentUpdate({
+        id: id,
+        path: path,
+        payload: payload,
+        fallbackFields: fallbackFields,
+        setAppointments: setAppointments,
+        markWorkspaceDataChanged: markWorkspaceDataChanged,
+    }), [setAppointments, markWorkspaceDataChanged]);
 
-    const holderOf = useCallback(function (slotId) {
-        return appointments.find(function (appointment) {
-            return appointment.slotId === slotId && ACTIVE.includes(appointment.status);
-        }) || null;
-    }, [appointments]);
-
-    const isAvailable = useCallback(function (slot) {
-        return isFutureSlot(slot, now) && isRequestOpen(slot, now) && !slot.occupied && !holderOf(slot.id);
-    }, [now, holderOf]);
-
-    const availableSlotsFor = useCallback(function (facultyId) {
-        return slots
-            .filter(function (slot) {
-                return slot.facultyId === facultyId && isAvailable(slot);
-            })
-            .sort(function (a, b) {
-                return (a.date + a.start).localeCompare(b.date + b.start);
-            });
-    }, [slots, isAvailable]);
-
-    const updateAppointmentState = useCallback(function (id, fields) {
-        setAppointments(function (list) {
-            return list.map(function (appointment) {
-                if (appointment.id === id) {
-                    return Object.assign({}, appointment, fields);
-                }
-                return appointment;
-            });
-        });
-    }, [setAppointments]);
-
-    const postAppointmentUpdate = useCallback(async function (id, path, payload, fallbackFields) {
-        const res = await postJson(path, payload);
-        if (!res.ok || !res.data || !res.data.ok) {
-            return {
-                ok: false,
-                error: (res.data && res.data.error) || res.error || 'Unable to update appointment.',
-                fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
-            };
-        }
-        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
-        updateAppointmentState(id, res.data.appointment || fallbackFields);
-        return { ok: true };
-    }, [updateAppointmentState, markWorkspaceDataChanged]);
-
-    const createAppointment = useCallback(async function ({ slotId, consultationType, courseSectionId, subject, topic, description }) {
-        async function refreshAvailability(slot) {
-            if (!slot) return false;
-            const profile = await getJson(`/faculty/${encodeURIComponent(slot.facultyId)}`);
-            if (!profile.ok || !profile.data || !profile.data.ok) return false;
-            syncFacultyAvailability(slot.facultyId, profile.data);
-            return true;
-        }
-        const effectiveStudentId = user && user.role === 'student' ? user.id : '';
-        const targetSlot = getSlot(slotId);
-        const hasLocalConflict = Boolean(effectiveStudentId) && appointments.some(function (a) {
-            if (a.studentId !== effectiveStudentId || a.slotId === slotId || !ACTIVE.includes(a.status)) {
-                return false;
-            }
-            const existingSlot = getSlot(a.slotId);
-            return Boolean(
-                existingSlot
-                && targetSlot
-                && !shouldAutoDecline(a, existingSlot, now)
-                && existingSlot.date === targetSlot.date
-                && existingSlot.start < targetSlot.end
-                && targetSlot.start < existingSlot.end
-            );
-        });
-        if (hasLocalConflict) {
-            return {
-                ok: false,
-                reason: 'error',
-                error: 'You already have a pending or confirmed consultation during this time.',
-            };
-        }
-
-        const res = await postJson('/appointments', {
-            slotId: slotId,
-            consultationType: consultationType,
-            ...(consultationType === 'course-specific' ? { courseSectionId: courseSectionId } : { subject: subject }),
-            topic: topic,
-            description: description,
-        });
-        if (!res.ok || !res.data || !res.data.ok) {
-            const reason = res.data && ['conflict', 'closed'].includes(res.data.reason)
-                ? res.data.reason : 'error';
-            if (reason === 'conflict' || reason === 'closed') {
-                const slot = getSlot(slotId);
-                if (res.data.holder) syncCheckedSlot(slot, { occupied: true });
-                const refreshed = await refreshAvailability(slot);
-                if (reason === 'conflict' && !refreshed && !res.data.holder) {
-                    return { ok: false, reason: 'error', error: 'Unable to refresh availability. Please try again.' };
-                }
-            }
-            return {
-                ok: false,
-                reason: reason,
-                error: (res.data && res.data.error) || res.error || 'Unable to submit consultation request.',
-                fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
-            };
-        }
-
-        if (markWorkspaceDataChanged) markWorkspaceDataChanged();
-        setAppointments(function (list) {
-            return list.concat([res.data.appointment]);
-        });
-        return { ok: true, id: res.data.id };
-    }, [appointments, getSlot, now, setAppointments, user, syncFacultyAvailability, syncCheckedSlot, markWorkspaceDataChanged]);
+    const createAppointment = useCallback((request) => runCreateAppointment({
+        request: request,
+        user: user,
+        appointments: appointments,
+        slots: slots,
+        now: now,
+        setAppointments: setAppointments,
+        syncFacultyAvailability: syncFacultyAvailability,
+        syncCheckedSlot: syncCheckedSlot,
+        markWorkspaceDataChanged: markWorkspaceDataChanged,
+    }), [appointments, slots, now, setAppointments, user, syncFacultyAvailability, syncCheckedSlot, markWorkspaceDataChanged]);
 
     const updateTopic = useCallback(function (id, fields) {
-        const appointment = getAppointment(id);
-        const payload = Object.assign({}, fields);
-        if (appointment && appointment.consultationType === 'course-specific') delete payload.subject;
+        const payload = buildTopicPayload(getAppointment(id), fields);
         return postAppointmentUpdate(id, `/appointments/${encodeURIComponent(id)}/topic`, payload, payload);
     }, [getAppointment, postAppointmentUpdate]);
 
-    const deleteTopic = useCallback(function (id) {
-        return postAppointmentUpdate(
-            id,
-            `/appointments/${encodeURIComponent(id)}/delete-topic`,
-            {},
-            { topic: null, description: null }
-        );
-    }, [postAppointmentUpdate]);
+    const deleteTopic = useCallback((id) => postAppointmentUpdate(
+        id,
+        `/appointments/${encodeURIComponent(id)}/delete-topic`,
+        {},
+        { topic: null, description: null }
+    ), [postAppointmentUpdate]);
 
-    const setStatus = useCallback(function (id, status) {
-        const payload = {};
-        return postAppointmentUpdate(
-            id,
-            `/appointments/${encodeURIComponent(id)}/cancel`,
-            payload,
-            { status: status }
-        );
-    }, [postAppointmentUpdate]);
+    const cancelAppointment = useCallback((id) => postAppointmentUpdate(
+        id,
+        `/appointments/${encodeURIComponent(id)}/cancel`,
+        {},
+        { status: 'cancelled' }
+    ), [postAppointmentUpdate]);
 
-    return useMemo(function () {
-        return {
-            getSlot: getSlot,
-            getAppointment: getAppointment,
-            holderOf: holderOf,
-            isAvailable: isAvailable,
-            availableSlotsFor: availableSlotsFor,
-            createAppointment: createAppointment,
-            updateTopic: updateTopic,
-            deleteTopic: deleteTopic,
-            setStatus: setStatus,
-        };
-    }, [
+    return useMemo(() => ({
         getSlot,
         getAppointment,
         holderOf,
@@ -173,6 +72,6 @@ export function useAppointmentActions({ user, appointments, setAppointments, slo
         createAppointment,
         updateTopic,
         deleteTopic,
-        setStatus,
-    ]);
+        cancelAppointment,
+    }), [getSlot, getAppointment, holderOf, isAvailable, availableSlotsFor, createAppointment, updateTopic, deleteTopic, cancelAppointment]);
 }

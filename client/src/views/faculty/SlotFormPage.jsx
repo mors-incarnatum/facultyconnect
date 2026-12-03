@@ -4,13 +4,12 @@ import { useAuthState, useAppointmentData, useClockState, useFacultyWorkspace } 
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import MissingRecord from '../../components/MissingRecord.jsx';
-import { AUTO_DECLINE_HOURS, CAMPUS_OPTIONS, isRequestOpen } from '../../utils/presentation.js';
-import { addMinutes, minutesBetween } from '../../utils/format.js';
-import { defaultSlotDateTime, slotTime } from '../../utils/clock.js';
+import { CAMPUS_OPTIONS } from '../../utils/presentation.js';
+import { addMinutes } from '../../utils/format.js';
+import { defaultSlotDateTime } from '../../utils/clock.js';
 import FormErrorSummary from '../../components/FormErrorSummary.jsx';
-import { isCalendarDate, normalizeFieldErrors, slotSameDayError, validateText } from '../../utils/validation.js';
-
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+import { normalizeFieldErrors, slotSameDayError } from '../../utils/validation.js';
+import { clearRelatedSlotErrors, inferSlotErrorField, validateSlotForm } from './slotFormValidation.js';
 
 function buildInitialForm(slot, today, user, now) {
     if (slot) {
@@ -30,69 +29,6 @@ function buildInitialForm(slot, today, user, now) {
     };
 }
 
-function validateSlotForm(form, today, now, isNew) {
-    const newErrors = {};
-    if (!isCalendarDate(form.date)) {
-        newErrors.date = 'Enter a valid date.';
-    } else if (form.date < today) {
-        newErrors.date = 'Choose today or a future date.';
-    }
-
-    if (!newErrors.date && form.date === today && now instanceof Date && slotTime(form) <= now.getTime()) {
-        newErrors.start = 'Choose a start time in the future.';
-    }
-    if (isNew && !newErrors.date && TIME_PATTERN.test(form.start || '')
-        && now instanceof Date && !isRequestOpen(form, now)) {
-        newErrors.start = `Choose a time more than ${AUTO_DECLINE_HOURS} hours away.`;
-    }
-
-    if (!form.start || !TIME_PATTERN.test(form.start)) {
-        newErrors.start = 'Enter a valid start time.';
-    }
-    if (!form.end || !TIME_PATTERN.test(form.end)) {
-        newErrors.end = 'Enter a valid end time.';
-    }
-    const sameDayError = slotSameDayError(form.start);
-    if (sameDayError) newErrors.end = sameDayError;
-
-    if (!newErrors.start && !newErrors.end) {
-        const duration = minutesBetween(form.start, form.end);
-        if (duration <= 0) {
-            newErrors.end = 'End time must be after start time on the same day.';
-        } else if (duration !== 30) {
-            newErrors.end = 'Each consultation slot must be 30 minutes.';
-        }
-    }
-
-    const locationError = validateText(form.location, { required: true, max: 120 });
-    if (locationError) newErrors.location = locationError === 'This field is required.' ? 'Enter a location or meeting details.' : locationError;
-    if (!['in-person', 'online'].includes(form.mode)) newErrors.mode = 'Choose a valid consultation mode.';
-    if (form.mode !== 'online' && !CAMPUS_OPTIONS.includes(form.campus || 'Manila')) newErrors.campus = 'Choose a valid campus.';
-    return newErrors;
-}
-
-function inferErrorField(message) {
-    if (/date/i.test(message)) {
-        return 'date';
-    }
-    if (/location/i.test(message)) {
-        return 'location';
-    }
-    if (/start/i.test(message)) {
-        return 'start';
-    }
-    if (/end|duration|30.?minute/i.test(message)) {
-        return 'end';
-    }
-    if (/campus/i.test(message)) {
-        return 'campus';
-    }
-    if (/mode|online|in-person/i.test(message)) {
-        return 'mode';
-    }
-    return '';
-}
-
 function focusInvalidField(formElement) {
     requestAnimationFrame(function () {
         const invalidEl = formElement.querySelector('[aria-invalid="true"]');
@@ -109,7 +45,9 @@ function SlotFormPage() {
     const { appointments, getSlot, holderOf } = useAppointmentData();
     const { saveFacultySlot } = useFacultyWorkspace();
     const navigate = useNavigate();
-    const slot = id ? getSlot(id) : null;
+    const slot = id
+        ? getSlot(id)
+        : null;
     const [form, setForm] = useState(function () {
         return buildInitialForm(slot, today, user, now);
     });
@@ -130,18 +68,17 @@ function SlotFormPage() {
         setForm(function (prev) {
             const next = Object.assign({}, prev, { [name]: value });
             if (name === 'mode') {
-                next.campus = value === 'online' ? '' : (prev.campus || (user && user.campus) || 'Manila');
+                next.campus = value === 'online'
+                    ? ''
+                    : (prev.campus || (user && user.campus) || 'Manila');
             }
-            if (name === 'start') next.end = addMinutes(value, 30);
+            if (name === 'start') {
+                next.end = addMinutes(value, 30);
+            }
             return next;
         });
         setErrors(function (prev) {
-            const next = Object.assign({}, prev);
-            delete next[name];
-            if (name === 'date') delete next.start;
-            if (name === 'start') delete next.end;
-            if (name === 'mode') delete next.campus;
-            return next;
+            return clearRelatedSlotErrors(prev, name);
         });
         setError('');
     }
@@ -152,7 +89,7 @@ function SlotFormPage() {
             return;
         }
         const formElement = event.currentTarget;
-        const nextErrors = validateSlotForm(form, today, now, !id);
+        const nextErrors = validateSlotForm(form, { today, now, isNew: !id });
         if (Object.keys(nextErrors).length > 0) {
             setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
@@ -171,7 +108,7 @@ function SlotFormPage() {
                     focusInvalidField(formElement);
                     return;
                 }
-                const field = inferErrorField(result.error || '');
+                const field = inferSlotErrorField(result.error || '');
                 setSubmitAttempt(function (count) { return count + 1; });
                 if (field) {
                     setErrors({ [field]: result.error });
@@ -186,7 +123,9 @@ function SlotFormPage() {
             navigate('/faculty/availability/saved', {
                 state: {
                     slot: result.slot || form,
-                    feedback: id ? 'Availability slot updated.' : 'Availability slot published.',
+                    feedback: id
+                        ? 'Availability slot updated.'
+                        : 'Availability slot published.',
                 },
             });
         } finally {
@@ -198,13 +137,17 @@ function SlotFormPage() {
         return <MissingRecord availability />;
     }
 
-    const occupied = id ? holderOf(id) : null;
+    const occupied = id
+        ? holderOf(id)
+        : null;
     const hasHistory = Boolean(id && appointments.some(function (a) { return a.slotId === id; }));
 
     return (
         <>
             <PageHead
-                title={id ? 'Edit availability' : 'Create consultation availability'}
+                title={id
+                    ? 'Edit availability'
+                    : 'Create consultation availability'}
                 subtitle="Set the date and time students can request."
             />
             <div className="toolbar">
@@ -215,15 +158,19 @@ function SlotFormPage() {
                     <h2 className="section-title">Consultation schedule</h2>
                     {error && <div className="form-error" role="alert">{error}</div>}
                     <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
-                    {occupied ? (
+                    {occupied
+                    ? (
                         <div className="notice warn">
                             This slot is reserved. <Link to={`/faculty/consultations/${occupied.id}`}>View appointment</Link>
                         </div>
-                    ) : hasHistory ? (
+                    )
+                    : hasHistory
+                            ? (
                         <div className="notice warn">
                             This slot has appointment history and cannot be edited.
                         </div>
-                    ) : (
+                    )
+                            : (
                         <>
                             <Field
                                 name="date"
@@ -287,7 +234,11 @@ function SlotFormPage() {
                             <p className="muted small">One appointment per slot · 30-minute consultations.</p>
                             <div className="btn-row">
                                 <button className="btn primary" type="submit" disabled={submitting}>
-                                    {submitting ? 'Saving…' : (id ? 'Save changes' : 'Publish availability')}
+                                    {submitting
+                                        ? 'Saving…'
+                                        : (id
+                                            ? 'Save changes'
+                                            : 'Publish availability')}
                                 </button>
                                 <Link className="btn" to="/faculty/availability/slots">Cancel</Link>
                             </div>

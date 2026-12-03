@@ -20,7 +20,9 @@ export default function AddSlotModal({
         <Modal
             title="Add availability slot"
             description="Add a one-off 30-minute consultation slot on a specific date."
-            onClose={submitting ? function () {} : onClose}
+            onClose={submitting
+                ? function () {}
+                : onClose}
         >
             <form onSubmit={onSubmit} noValidate>
                 {slotError && <div className="form-error" role="alert">{slotError}</div>}
@@ -87,7 +89,9 @@ export default function AddSlotModal({
                 <div className="modal-actions">
                     <button type="button" className="btn" onClick={onClose} disabled={submitting}>Cancel</button>
                     <button type="submit" className="btn primary" disabled={submitting}>
-                        {submitting ? 'Adding…' : '+ Add consultation slot'}
+                        {submitting
+                            ? 'Adding…'
+                            : '+ Add consultation slot'}
                     </button>
                 </div>
                 <p className="muted small faculty-spaced">

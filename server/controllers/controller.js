@@ -80,7 +80,9 @@ const controller = {
     ], async function (req, res) {
         res.set('Cache-Control', 'no-store');
         try {
-            if (req.session && req.session.actorId) await sessionAuth.destroySession(req);
+            if (req.session && req.session.actorId) {
+                await sessionAuth.destroySession(req);
+            }
             clearSessionCookie(req, res);
             return res.send({ ok: true, authenticated: false });
         } catch (err) {

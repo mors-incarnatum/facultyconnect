@@ -34,6 +34,16 @@ var UserSchema = new mongoose.Schema({
         type: String,
         default: '',
         trim: true
+    },
+    // Selected only by the profile-photo endpoint; never included in user payloads.
+    photoData: {
+        type: Buffer,
+        select: false
+    },
+    photoId: {
+        type: String,
+        select: false,
+        index: { unique: true, sparse: true }
     }
 }, { discriminatorKey: 'role' });
 

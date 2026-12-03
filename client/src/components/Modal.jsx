@@ -74,7 +74,9 @@ function Modal({ title, description, children, onClose, className = '' }) {
         const last = controls[controls.length - 1];
         if (document.activeElement === event.currentTarget) {
             event.preventDefault();
-            (event.shiftKey ? last : first).focus();
+            (event.shiftKey
+                ? last
+                : first).focus();
             return;
         }
         if (event.shiftKey && document.activeElement === first) {
@@ -92,7 +94,9 @@ function Modal({ title, description, children, onClose, className = '' }) {
             tabIndex={-1}
             className={`modal-dialog ${className}`.trim()}
             aria-labelledby={titleId}
-            aria-describedby={description ? descriptionId : undefined}
+            aria-describedby={description
+                ? descriptionId
+                : undefined}
             onClick={handleBackdrop}
             onKeyDown={handleKeyDown}
             onCancel={function (event) {

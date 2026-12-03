@@ -4,10 +4,14 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 
 export default defineConfig(function ({ mode }) {
     const env = loadEnv(mode, process.cwd(), "");
-    const clientPort = mode === "test" ? 3001 : Number(env.VITE_CLIENT_PORT) || 3000;
+    const clientPort = mode === "test"
+        ? 3001
+        : Number(env.VITE_CLIENT_PORT) || 3000;
     const apiPrefix = env.VITE_API_PREFIX || "/api";
     const apiBaseUrl = env.VITE_API_BASE_URL || apiPrefix;
-    const apiTarget = mode === "test" ? "http://localhost:5001" : env.VITE_API_TARGET || "http://localhost:5000";
+    const apiTarget = mode === "test"
+        ? "http://localhost:5001"
+        : env.VITE_API_TARGET || "http://localhost:5000";
 
     if (mode === "static" || mode === "render") {
         return {
@@ -20,7 +24,9 @@ export default defineConfig(function ({ mode }) {
             // Keep generated cache outside the dependency directory, which may be read-only.
             cacheDir: ".vite",
             build: {
-                outDir: mode === "render" ? "dist" : "dist-static",
+                outDir: mode === "render"
+                    ? "dist"
+                    : "dist-static",
             },
         };
     }

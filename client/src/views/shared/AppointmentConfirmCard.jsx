@@ -42,7 +42,8 @@ export default function AppointmentConfirmCard({
             <div className="card">
                 {error && <p className="form-error" role="alert">{error}</p>}
                 {header}
-                {canConfirm ? (
+                {canConfirm
+                ? (
                     <>
                         {confirmBody}
                         <div className="btn-row">
@@ -52,14 +53,17 @@ export default function AppointmentConfirmCard({
                                 disabled={submitting}
                                 onClick={handleConfirm}
                             >
-                                {submitting ? confirmBusyLabel : confirmLabel}
+                                {submitting
+                                    ? confirmBusyLabel
+                                    : confirmLabel}
                             </button>
                             <Link className="btn" to={`/student/appointments?id=${appointmentId}`}>
                                 {cancelLabel}
                             </Link>
                         </div>
                     </>
-                ) : (
+                )
+                : (
                     <>
                         <p>{blockedMessage}</p>
                         <div className="btn-row">

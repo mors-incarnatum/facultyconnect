@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getJson } from '../utils/api.js';
+import { useCallback, useMemo, useState } from 'react';
 import { ACTIVE, applyAutoDecline, shouldAutoDecline } from '../utils/presentation.js';
 import { findClassScheduleConflict, getAllowedFacultyIds, getEnrolledSections } from '../utils/enrollment.js';
 import { localDate } from '../utils/clock.js';
@@ -7,393 +6,308 @@ import { useAccounts } from './useAccounts.js';
 import { useAppointmentActions } from './useAppointmentActions.js';
 import { useClock } from './useClock.js';
 import { useFacultyAvailability } from './useFacultyAvailability.js';
-
-const FOCUS_REFRESH_THROTTLE_MS = 15000;
+import { useWorkspaceHydration } from './useWorkspaceHydration.js';
 
 function occupiedSlotIds(occupiedSlots) {
-    return new Set((Array.isArray(occupiedSlots) ? occupiedSlots : []).map(function (entry) {
-        return typeof entry === 'string' ? entry : entry && entry.slotId;
-    }).filter(Boolean));
+    if (!Array.isArray(occupiedSlots)) {
+        return new Set();
+    }
+    const ids = occupiedSlots.map(function (entry) {
+        if (typeof entry === 'string') {
+            return entry;
+        }
+        if (entry && entry.slotId) {
+            return entry.slotId;
+        }
+        return '';
+    }).filter(Boolean);
+    return new Set(ids);
 }
 
-export function useAppState() {
-    const now = useClock();
-    const today = localDate(now);
+function normalizeWorkspaceSlots(rawSlots, occupiedSlots, preserveExisting) {
+    const occupiedIds = occupiedSlotIds(occupiedSlots);
+    return rawSlots.map(function (slot) {
+        let isOccupied = occupiedIds.has(slot.id);
+        if (preserveExisting && slot.occupied) {
+            isOccupied = true;
+        }
+        return Object.assign({}, slot, { occupied: isOccupied });
+    });
+}
+
+function buildEnrichedUser(actor, session, students, faculty) {
+    if (!actor || !session) {
+        return null;
+    }
+    let directory = faculty;
+    if (session.role === 'student') {
+        directory = students;
+    }
+    const workspaceProfile = directory.find(function (person) {
+        return person.id === session.id;
+    });
+    // Workspace fields enrich the profile while the authenticated actor stays authoritative.
+    return Object.assign({}, workspaceProfile || {}, actor, {
+        id: session.id,
+        role: session.role,
+    });
+}
+
+function mergeFacultyProfile(list, facultyId, facultyRecord) {
+    return list.filter(function (person) {
+        return person.id !== facultyId;
+    }).concat(facultyRecord);
+}
+
+function mergeFacultySlotsSnapshot(list, facultyId, data) {
+    const occupiedIds = occupiedSlotIds(data.occupiedSlots);
+    const remaining = list.filter(function (slot) {
+        return slot.facultyId !== facultyId;
+    });
+    const updated = data.slots.map(function (slot) {
+        return Object.assign({}, slot, {
+            facultyId: slot.facultyId || facultyId,
+            occupied: occupiedIds.has(slot.id),
+        });
+    });
+    return remaining.concat(updated);
+}
+
+function mergeSingleCheckedSlot(list, slot, holder) {
+    const previous = list.find(function (item) {
+        return item.id === slot.id;
+    });
+    let previousFacultyId = '';
+    if (previous && previous.facultyId) {
+        previousFacultyId = previous.facultyId;
+    }
+    const isOccupied = Boolean(holder && (holder.occupied || holder.slotId === slot.id));
+    const nextSlot = Object.assign({}, previous || {}, slot, {
+        facultyId: slot.facultyId || previousFacultyId,
+        occupied: isOccupied,
+    });
+    return list.filter(function (item) {
+        return item.id !== slot.id;
+    }).concat(nextSlot);
+}
+
+function applyStudentWorkspace(data, setters) {
+    if (!data) {
+        return;
+    }
+    if (data.student) {
+        setters.setStudents([data.student]);
+    }
+    if (Array.isArray(data.faculty)) {
+        setters.setFaculty(data.faculty);
+    }
+    if (Array.isArray(data.slots)) {
+        setters.setSlots(normalizeWorkspaceSlots(data.slots, data.occupiedSlots, false));
+    }
+    if (Array.isArray(data.appointments)) {
+        setters.setAppointments(data.appointments);
+    }
+    if (Array.isArray(data.courseSections)) {
+        setters.setCourseSections(data.courseSections);
+    }
+}
+
+function applyFacultyScheduleDoc(data, setSchedules) {
+    const facultyId = data.faculty && data.faculty.id;
+    if (!facultyId || !data.schedule) {
+        return;
+    }
+    setSchedules(function (current) {
+        return Object.assign({}, current, { [facultyId]: data.schedule });
+    });
+}
+
+function applyFacultyWorkspace(data, setters) {
+    if (!data) {
+        return;
+    }
+    if (data.faculty) {
+        setters.setFaculty([data.faculty]);
+    }
+    if (Array.isArray(data.students)) {
+        setters.setStudents(data.students);
+    }
+    if (Array.isArray(data.slots)) {
+        setters.setSlots(normalizeWorkspaceSlots(data.slots, data.occupiedSlots, true));
+    }
+    if (Array.isArray(data.appointments)) {
+        setters.setAppointments(data.appointments);
+    }
+    applyFacultyScheduleDoc(data, setters.setSchedules);
+    if (Array.isArray(data.courseSections)) {
+        setters.setCourseSections(data.courseSections);
+    }
+}
+
+function computeBookableFacultyIds(faculty, allowedFacultyIds) {
+    const optedInFacultyIds = faculty
+        .filter(function (record) {
+            return record.offersGeneralConsultations === true;
+        })
+        .map(function (record) {
+            return record.id;
+        });
+    return Array.from(new Set(allowedFacultyIds.concat(optedInFacultyIds)));
+}
+
+function computeOwnActiveSlots(user, appointments, slots, now) {
+    if (!user || user.role !== 'student') {
+        return [];
+    }
+    return appointments.filter(function (appointment) {
+        return appointment.studentId === user.id && ACTIVE.includes(appointment.status);
+    }).map(function (appointment) {
+        const slot = slots.find(function (candidate) {
+            return candidate.id === appointment.slotId;
+        });
+        if (slot && !shouldAutoDecline(appointment, slot, now)) {
+            return slot;
+        }
+        return null;
+    }).filter(Boolean);
+}
+
+function hasOwnActiveOverlap(ownActiveSlots, slot) {
+    return ownActiveSlots.some(function (existing) {
+        if (existing.id === slot.id || existing.date !== slot.date) {
+            return false;
+        }
+        return existing.start < slot.end && slot.start < existing.end;
+    });
+}
+
+function computeRecommendedSlots(slots, facultyId, isRecommendedSlot) {
+    return slots.filter(function (slot) {
+        return slot.facultyId === facultyId && isRecommendedSlot(slot);
+    }).sort(function (a, b) {
+        return (a.date + a.start).localeCompare(b.date + b.start);
+    });
+}
+
+function shouldApplyFacultyCourseSections(session, result) {
+    if (!session || session.role !== 'faculty') {
+        return false;
+    }
+    return Array.isArray(result && result.courseSections);
+}
+
+function buildSignInHydrationError(hydrated, role) {
+    let errorMessage = 'Signed in, but your workspace could not be loaded. Please retry.';
+    if (hydrated && hydrated.error) {
+        errorMessage = hydrated.error;
+    }
+    return {
+        ok: false,
+        hydrationFailed: true,
+        role: role,
+        error: errorMessage,
+    };
+}
+
+function useWorkspaceCollections() {
     const [slots, setSlots] = useState([]);
     const [rawAppointments, setAppointments] = useState([]);
     const [schedules, setSchedules] = useState({});
     const [courseSections, setCourseSections] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState('');
-    const [signInHydrationFailed, setSignInHydrationFailed] = useState(false);
-
-    const appointments = useMemo(function () {
-        return applyAutoDecline(rawAppointments, slots, now);
-    }, [rawAppointments, slots, now]);
     const [selection, setSelection] = useState({ facultyId: null, slotId: null });
     const [feedback, setFeedback] = useState('');
+    const [draftEpoch, setDraftEpoch] = useState(0);
 
-    const clearDraftRef = useRef(null);
-    const signInRef = useRef(null);
-    const reloadRef = useRef(null);
-    const workspaceControllerRef = useRef(null);
-    const workspaceRefreshRef = useRef(null);
-    const workspaceHydratedRef = useRef(null);
-    const workspaceDataVersionRef = useRef(0);
-    const refreshWorkspaceRef = useRef(null);
-    const setFacultyRef = useRef(null);
-    const setStudentsRef = useRef(null);
-    const handleSignInProxy = useCallback(async function (signedInUser, role) {
-        if (signInRef.current) {
-            return signInRef.current(signedInUser, role);
-        }
-    }, []);
-    const handleSignOut = useCallback(function () {
-        setSignInHydrationFailed(false);
-        setLoadError('');
-        setLoading(false);
-        workspaceHydratedRef.current = null;
-        if (workspaceControllerRef.current) {
-            workspaceControllerRef.current.abort();
-            workspaceControllerRef.current = null;
-        }
-        if (clearDraftRef.current) {
-            clearDraftRef.current(null);
-        }
+    const clearWorkspaceCollections = useCallback(function () {
         setSlots([]);
         setAppointments([]);
         setSchedules({});
         setCourseSections([]);
-        if (setFacultyRef.current) {
-            setFacultyRef.current([]);
-        }
-        if (setStudentsRef.current) {
-            setStudentsRef.current([]);
-        }
+        setDraftEpoch(function (epoch) {
+            return epoch + 1;
+        });
     }, []);
 
-    const accounts = useAccounts({
+    return {
+        slots: slots,
+        setSlots: setSlots,
+        rawAppointments: rawAppointments,
+        setAppointments: setAppointments,
+        schedules: schedules,
+        setSchedules: setSchedules,
+        courseSections: courseSections,
+        setCourseSections: setCourseSections,
+        selection: selection,
         setSelection: setSelection,
-        onSignIn: handleSignInProxy,
-        onSignOut: handleSignOut,
-    });
-    const faculty = accounts.faculty;
-    const students = accounts.students;
-    const setFaculty = accounts.setFaculty;
-    const setStudents = accounts.setStudents;
-    const session = accounts.session;
-    const accountsReady = accounts.ready;
-    const user = useMemo(function () {
-        const actor = accounts.user;
-        if (!actor || !session) return null;
-        const workspaceProfile = session.role === 'student'
-            ? students.find(person => person.id === session.id)
-            : faculty.find(person => person.id === session.id);
-        // Workspace fields enrich the profile while the authenticated actor stays authoritative.
-        return Object.assign({}, workspaceProfile || {}, actor, { id: session.id, role: session.role });
-    }, [accounts.user, session, students, faculty]);
-    setFacultyRef.current = setFaculty;
-    setStudentsRef.current = setStudents;
+        feedback: feedback,
+        setFeedback: setFeedback,
+        draftEpoch: draftEpoch,
+        clearWorkspaceCollections: clearWorkspaceCollections,
+    };
+}
 
-    const getFaculty = useCallback(function (id) {
-        return faculty.find(function (f) {
-            return f.id === id;
-        });
-    }, [faculty]);
+function useWorkspaceSyncBridge({ collections, setFaculty, setStudents }) {
+    const applyWorkspaceData = useCallback(function (role, data) {
+        const setters = {
+            setFaculty: setFaculty,
+            setStudents: setStudents,
+            setSlots: collections.setSlots,
+            setAppointments: collections.setAppointments,
+            setSchedules: collections.setSchedules,
+            setCourseSections: collections.setCourseSections,
+        };
+        if (role === 'student') {
+            applyStudentWorkspace(data, setters);
+            return;
+        }
+        applyFacultyWorkspace(data, setters);
+    }, [
+        setFaculty,
+        setStudents,
+        collections.setSlots,
+        collections.setAppointments,
+        collections.setSchedules,
+        collections.setCourseSections,
+    ]);
 
-    const getStudent = useCallback(function (id) {
-        return students.find(function (s) {
-            return s.id === id;
-        });
-    }, [students]);
+    return { applyWorkspaceData: applyWorkspaceData };
+}
 
-    const markWorkspaceDataChanged = useCallback(function () {
-        workspaceDataVersionRef.current += 1;
-        workspaceHydratedRef.current = null;
-    }, []);
-
+function useWorkspaceSlotSync({ setFaculty, setSlots, markWorkspaceDataChanged }) {
     const syncFacultyAvailability = useCallback(function (facultyId, data) {
         if (!data || !Array.isArray(data.slots)) {
             return;
         }
         markWorkspaceDataChanged();
         if (data.faculty && data.faculty.id === facultyId) {
-            setFaculty(list => list.filter(person => person.id !== facultyId).concat(data.faculty));
+            setFaculty(function (list) {
+                return mergeFacultyProfile(list, facultyId, data.faculty);
+            });
         }
-        const occupiedIds = occupiedSlotIds(data.occupiedSlots);
         setSlots(function (list) {
-            return list.filter(function (slot) {
-                return slot.facultyId !== facultyId;
-            }).concat(data.slots.map(function (slot) {
-                return Object.assign({}, slot, {
-                    facultyId: slot.facultyId || facultyId,
-                    occupied: occupiedIds.has(slot.id),
-                });
-            }));
+            return mergeFacultySlotsSnapshot(list, facultyId, data);
         });
-    }, [setFaculty, markWorkspaceDataChanged]);
+    }, [setFaculty, setSlots, markWorkspaceDataChanged]);
 
     const syncCheckedSlot = useCallback(function (slot, holder) {
-        if (!slot) return;
+        if (!slot) {
+            return;
+        }
         markWorkspaceDataChanged();
         setSlots(function (list) {
-            const previous = list.find(item => item.id === slot.id);
-            const nextSlot = Object.assign({}, previous || {}, slot, {
-                facultyId: slot.facultyId || (previous && previous.facultyId),
-                occupied: Boolean(holder && (holder.occupied || holder.slotId === slot.id)),
-            });
-            return list.filter(function (item) { return item.id !== slot.id; }).concat(nextSlot);
+            return mergeSingleCheckedSlot(list, slot, holder);
         });
-    }, [markWorkspaceDataChanged]);
+    }, [setSlots, markWorkspaceDataChanged]);
 
-    const appointmentActions = useAppointmentActions({
-        user: user,
-        appointments: appointments,
-        setAppointments: setAppointments,
-        slots: slots,
-        now: now,
+    return {
         syncFacultyAvailability: syncFacultyAvailability,
         syncCheckedSlot: syncCheckedSlot,
-        markWorkspaceDataChanged: markWorkspaceDataChanged,
-    });
+    };
+}
 
-    const availability = useFacultyAvailability({
-        schedules: schedules,
-        setSchedules: setSchedules,
-        user: user,
-        session: session,
-        setSlots: setSlots,
-        setAppointments: setAppointments,
-        markWorkspaceDataChanged: markWorkspaceDataChanged,
-    });
-    clearDraftRef.current = availability.setScheduleDraft;
-
-    const sessionRef = useRef(session);
-    sessionRef.current = session;
-
-    const applyStudentWorkspace = useCallback(function (data) {
-        if (!data) {
-            return;
-        }
-        if (data.student) {
-            setStudents([data.student]);
-        }
-        if (Array.isArray(data.faculty)) {
-            setFaculty(data.faculty);
-        }
-        if (Array.isArray(data.slots)) {
-            const occupiedIds = occupiedSlotIds(data.occupiedSlots);
-            setSlots(data.slots.map(function (slot) {
-                return Object.assign({}, slot, { occupied: occupiedIds.has(slot.id) });
-            }));
-        }
-        if (Array.isArray(data.appointments)) {
-            setAppointments(data.appointments);
-        }
-        if (Array.isArray(data.courseSections)) {
-            setCourseSections(data.courseSections);
-        }
-    }, [setFaculty, setStudents]);
-
-    const applyFacultyWorkspace = useCallback(function (data) {
-        if (!data) {
-            return;
-        }
-        if (data.faculty) {
-            setFaculty([data.faculty]);
-        }
-        if (Array.isArray(data.students)) {
-            setStudents(data.students);
-        }
-        if (Array.isArray(data.slots)) {
-            const occupiedIds = occupiedSlotIds(data.occupiedSlots);
-            setSlots(data.slots.map(function (slot) {
-                return Object.assign({}, slot, { occupied: occupiedIds.has(slot.id) || Boolean(slot.occupied) });
-            }));
-        }
-        if (Array.isArray(data.appointments)) {
-            setAppointments(data.appointments);
-        }
-        if (data.faculty && data.faculty.id && data.schedule) {
-            setSchedules(function (current) {
-                return Object.assign({}, current, { [data.faculty.id]: data.schedule });
-            });
-        }
-        if (Array.isArray(data.courseSections)) {
-            setCourseSections(data.courseSections);
-        }
-    }, [setFaculty, setStudents]);
-
-    const refreshWorkspace = useCallback(async function (overrideUser, overrideRole, options) {
-        const blocking = Boolean(options && options.blocking);
-        const force = Boolean(options && options.force);
-        const currentSession = sessionRef.current;
-        const targetId = (overrideUser && overrideUser.id) || (currentSession && currentSession.id) || '';
-        const targetRole = overrideRole || (overrideUser && overrideUser.role) || (currentSession && currentSession.role) || '';
-
-        if (!targetId || !targetRole) {
-            if (blocking) {
-                setLoading(false);
-            }
-            return { ok: true };
-        }
-        if (blocking) {
-            setLoading(true);
-            setLoadError('');
-        }
-
-        const refreshKey = `${targetRole}:${targetId}`;
-        if (!blocking && !force && workspaceHydratedRef.current && workspaceHydratedRef.current.key === refreshKey
-            && Date.now() - workspaceHydratedRef.current.at < 750) {
-            return { ok: true, deduped: true };
-        }
-        if (workspaceRefreshRef.current && workspaceRefreshRef.current.key === refreshKey) {
-            if (!blocking) return workspaceRefreshRef.current.promise;
-            // A blocking refresh must own its loading/error lifecycle rather than
-            // joining a non-blocking request that cannot finish that lifecycle.
-            if (workspaceControllerRef.current) workspaceControllerRef.current.abort();
-            workspaceRefreshRef.current = null;
-        }
-        if (workspaceControllerRef.current) {
-            workspaceControllerRef.current.abort();
-            if (!blocking) setLoading(false);
-        }
-        const controller = new AbortController();
-        workspaceControllerRef.current = controller;
-        const startingDataVersion = workspaceDataVersionRef.current;
-
-        const endpoint = targetRole === 'student' ? '/student/workspace' : '/faculty/workspace';
-
-        const request = getJson(endpoint, { signal: controller.signal });
-        const refreshPromise = request.then(async function (res) {
-        if (res.aborted) {
-            return { ok: false, aborted: true };
-        }
-
-        const latestSession = sessionRef.current;
-        if (!latestSession || latestSession.id !== targetId || latestSession.role !== targetRole) {
-            return { ok: false, aborted: true };
-        }
-        if (controller.signal.aborted || workspaceControllerRef.current !== controller) {
-            return { ok: false, aborted: true };
-        }
-
-        if (!res.ok || !res.data || !res.data.ok) {
-            const errMsg = (res.data && res.data.error) || res.error || 'Failed to load workspace data from the database.';
-            if (res.status === 401) {
-                if (blocking) setLoading(false);
-                return { ok: false, expired: true, error: errMsg };
-            }
-            if (blocking) {
-                setLoadError(errMsg);
-                setLoading(false);
-            }
-            return { ok: false, error: errMsg };
-        }
-
-        if (startingDataVersion !== workspaceDataVersionRef.current) {
-            if (blocking) setLoading(false);
-            setTimeout(function () {
-                const activeSession = sessionRef.current;
-                if (activeSession && activeSession.id === targetId && activeSession.role === targetRole
-                    && !controller.signal.aborted && typeof refreshWorkspaceRef.current === 'function') {
-                    refreshWorkspaceRef.current({ id: activeSession.id, role: activeSession.role }, activeSession.role, { force: true });
-                }
-            }, 0);
-            return { ok: false, stale: true };
-        }
-
-        if (targetRole === 'student') {
-            applyStudentWorkspace(res.data);
-        } else {
-            applyFacultyWorkspace(res.data);
-        }
-
-        workspaceHydratedRef.current = { key: refreshKey, at: Date.now() };
-        if (blocking) {
-            setLoadError('');
-            setLoading(false);
-        }
-        return { ok: true, data: res.data };
-        });
-        workspaceRefreshRef.current = { key: refreshKey, promise: refreshPromise };
-        refreshPromise.finally(function () {
-            if (workspaceRefreshRef.current && workspaceRefreshRef.current.promise === refreshPromise) workspaceRefreshRef.current = null;
-        });
-        return refreshPromise;
-    }, [applyStudentWorkspace, applyFacultyWorkspace]);
-    refreshWorkspaceRef.current = refreshWorkspace;
-
-    const handleSignIn = useCallback(async function (signedInUser, role) {
-        // Keep the login page available if its first workspace load fails.
-        setSignInHydrationFailed(true);
-        const result = await refreshWorkspace(signedInUser, role, { blocking: true });
-        if (result.ok || result.aborted) {
-            setSignInHydrationFailed(false);
-        }
-        return result;
-    }, [refreshWorkspace]);
-    signInRef.current = handleSignIn;
-
-    const reload = useCallback(async function () {
-        setLoading(true);
-        setLoadError('');
-        let currentSession = accounts.session;
-        if (accounts.sessionError) {
-            const restored = await accounts.restoreSession();
-            if (!restored.ok) {
-                setLoadError(restored.error || accounts.sessionError || 'Unable to verify your sign-in.');
-                setLoading(false);
-                return { ok: false, error: restored.error };
-            }
-            currentSession = restored.authenticated ? {
-                id: restored.user.id, role: restored.role, actor: restored.user,
-            } : null;
-        }
-        if (!currentSession || !currentSession.id) {
-            setLoadError('');
-            setLoading(false);
-            return { ok: true, authenticated: false };
-        }
-        const workspaceResult = await refreshWorkspace(currentSession.actor, currentSession.role, { blocking: true });
-        if (workspaceResult.ok || workspaceResult.aborted) {
-            setSignInHydrationFailed(false);
-        }
-        return workspaceResult;
-    }, [refreshWorkspace, accounts.restoreSession, accounts.sessionError, accounts.session]);
-
-    reloadRef.current = reload;
-    useEffect(function () {
-        if (accountsReady) {
-            reloadRef.current();
-        }
-        return function () {
-            if (workspaceControllerRef.current) {
-                workspaceControllerRef.current.abort();
-            }
-        };
-    }, [accountsReady]);
-
-    useEffect(function () {
-        function refreshWhenActive() {
-            if (document.visibilityState === 'hidden') return;
-            const currentSession = sessionRef.current;
-            if (!currentSession || !currentSession.id || !currentSession.role) return;
-            const refreshKey = `${currentSession.role}:${currentSession.id}`;
-            const last = workspaceHydratedRef.current;
-            if (last && last.key === refreshKey && Date.now() - last.at < FOCUS_REFRESH_THROTTLE_MS) return;
-            if (typeof refreshWorkspaceRef.current === 'function') {
-                refreshWorkspaceRef.current({ id: currentSession.id, role: currentSession.role }, currentSession.role, { force: true });
-            }
-        }
-        window.addEventListener('focus', refreshWhenActive);
-        document.addEventListener('visibilitychange', refreshWhenActive);
-        return function () {
-            window.removeEventListener('focus', refreshWhenActive);
-            document.removeEventListener('visibilitychange', refreshWhenActive);
-        };
-    }, []);
-
+function useStudentRecommendations({
+    user, faculty, slots, appointments, courseSections, now, isAvailable,
+}) {
     const studentEnrolledSections = useMemo(function () {
         if (!user || user.role !== 'student') {
             return [];
@@ -406,10 +320,7 @@ export function useAppState() {
     }, [studentEnrolledSections]);
 
     const bookableFacultyIds = useMemo(function () {
-        const optedInFacultyIds = faculty
-            .filter(function (record) { return record.offersGeneralConsultations === true; })
-            .map(function (record) { return record.id; });
-        return Array.from(new Set(allowedFacultyIds.concat(optedInFacultyIds)));
+        return computeBookableFacultyIds(faculty, allowedFacultyIds);
     }, [faculty, allowedFacultyIds]);
 
     const findClassConflict = useCallback(function (slot) {
@@ -417,136 +328,226 @@ export function useAppState() {
     }, [studentEnrolledSections]);
 
     const ownActiveSlots = useMemo(function () {
-        if (!user || user.role !== 'student') return [];
-        return appointments.filter(function (appointment) {
-            return appointment.studentId === user.id && ACTIVE.includes(appointment.status);
-        }).map(function (appointment) {
-            const slot = slots.find(function (candidate) { return candidate.id === appointment.slotId; });
-            return slot && !shouldAutoDecline(appointment, slot, now) ? slot : null;
-        }).filter(Boolean);
+        return computeOwnActiveSlots(user, appointments, slots, now);
     }, [appointments, user, slots, now]);
 
     const isRecommendedSlot = useCallback(function (slot) {
-        if (!slot || !bookableFacultyIds.includes(slot.facultyId)
-            || !appointmentActions.isAvailable(slot) || findClassConflict(slot)) return false;
-        return !ownActiveSlots.some(function (existing) {
-            return existing.id !== slot.id && existing.date === slot.date
-                && existing.start < slot.end && slot.start < existing.end;
-        });
-    }, [bookableFacultyIds, appointmentActions.isAvailable, findClassConflict, ownActiveSlots]);
+        if (!slot || !bookableFacultyIds.includes(slot.facultyId)) {
+            return false;
+        }
+        if (!isAvailable(slot) || findClassConflict(slot)) {
+            return false;
+        }
+        return !hasOwnActiveOverlap(ownActiveSlots, slot);
+    }, [bookableFacultyIds, isAvailable, findClassConflict, ownActiveSlots]);
 
     const getRecommendedSlotsFor = useCallback(function (facultyId) {
-        return slots.filter(function (slot) {
-            return slot.facultyId === facultyId && isRecommendedSlot(slot);
-        }).sort(function (a, b) {
-            return (a.date + a.start).localeCompare(b.date + b.start);
-        });
+        return computeRecommendedSlots(slots, facultyId, isRecommendedSlot);
     }, [slots, isRecommendedSlot]);
+
+    return {
+        studentEnrolledSections: studentEnrolledSections,
+        allowedFacultyIds: allowedFacultyIds,
+        bookableFacultyIds: bookableFacultyIds,
+        findClassConflict: findClassConflict,
+        isRecommendedSlot: isRecommendedSlot,
+        getRecommendedSlotsFor: getRecommendedSlotsFor,
+    };
+}
+
+function useAccountActions({ accounts, hydration, setCourseSections }) {
+    const signIn = useCallback(async function (email, password) {
+        hydration.resetWorkspaceSync();
+        const result = await accounts.signIn(email, password);
+        if (!result || !result.ok) {
+            return result;
+        }
+        const hydrated = await hydration.handleSignIn(result.user, result.role);
+        if (!hydrated || hydrated.ok === false) {
+            return buildSignInHydrationError(hydrated, result.role);
+        }
+        return result;
+    }, [accounts.signIn, hydration.resetWorkspaceSync, hydration.handleSignIn]);
+
+    const signOut = useCallback(async function () {
+        const result = await accounts.signOut();
+        if (result && result.ok) {
+            hydration.resetWorkspaceSync();
+        }
+        return result;
+    }, [accounts.signOut, hydration.resetWorkspaceSync]);
 
     const updateProfile = useCallback(async function (payload) {
         const result = await accounts.updateProfile(payload);
         if (result.ok) {
-            markWorkspaceDataChanged();
+            hydration.markWorkspaceDataChanged();
         }
         return result;
-    }, [accounts.updateProfile, markWorkspaceDataChanged]);
+    }, [accounts.updateProfile, hydration.markWorkspaceDataChanged]);
 
     const updateAcademic = useCallback(async function (payload) {
         const result = await accounts.updateAcademic(payload);
-        if (result.ok) {
-            if (session?.role === 'faculty' && Array.isArray(result.courseSections)) {
-                setCourseSections(result.courseSections);
-            }
-            markWorkspaceDataChanged();
-            await refreshWorkspace(null, null, { force: true });
+        if (!result.ok) {
+            return result;
         }
+        if (shouldApplyFacultyCourseSections(accounts.session, result)) {
+            setCourseSections(result.courseSections);
+        }
+        hydration.markWorkspaceDataChanged();
+        await hydration.refreshWorkspace(null, null, { force: true });
         return result;
-    }, [accounts.updateAcademic, markWorkspaceDataChanged, refreshWorkspace, session?.role]);
+    }, [
+        accounts.updateAcademic,
+        accounts.session,
+        setCourseSections,
+        hydration.markWorkspaceDataChanged,
+        hydration.refreshWorkspace,
+    ]);
 
-    const authContext = useMemo(function () {
+    return {
+        signIn: signIn,
+        signOut: signOut,
+        updateProfile: updateProfile,
+        updateAcademic: updateAcademic,
+    };
+}
+
+function useAuthContext({ user, accounts, accountActions }) {
+    return useMemo(function () {
         return {
             user: user,
-            session: session,
+            session: accounts.session,
             ready: accounts.ready,
             sessionError: accounts.sessionError,
-            signIn: accounts.signIn,
-            signOut: accounts.signOut,
+            signIn: accountActions.signIn,
+            signOut: accountActions.signOut,
             register: accounts.register,
             checkEmail: accounts.checkEmail,
             restoreSession: accounts.restoreSession,
             fetchProfile: accounts.fetchProfile,
-            updateProfile: updateProfile,
-            updateAcademic: updateAcademic,
+            updateProfile: accountActions.updateProfile,
+            updateAcademic: accountActions.updateAcademic,
             changePassword: accounts.changePassword,
         };
-    }, [user, session, accounts.ready, accounts.sessionError, accounts.signIn,
-        accounts.signOut, accounts.register, accounts.checkEmail, accounts.restoreSession,
-        accounts.fetchProfile, updateProfile, updateAcademic, accounts.changePassword]);
+    }, [
+        user,
+        accounts.session,
+        accounts.ready,
+        accounts.sessionError,
+        accountActions.signIn,
+        accountActions.signOut,
+        accounts.register,
+        accounts.checkEmail,
+        accounts.restoreSession,
+        accounts.fetchProfile,
+        accountActions.updateProfile,
+        accountActions.updateAcademic,
+        accounts.changePassword,
+    ]);
+}
 
-    const facultyRecordsContext = useMemo(function () {
-        return { faculty: faculty, setFaculty: setFaculty, getFaculty: getFaculty };
-    }, [faculty, setFaculty, getFaculty]);
+function useDirectoryAndControlContexts({
+    accounts,
+    getFaculty,
+    getStudent,
+    now,
+    today,
+    hydration,
+    feedback,
+    setFeedback,
+}) {
+    const facultyRecords = useMemo(function () {
+        return { faculty: accounts.faculty, setFaculty: accounts.setFaculty, getFaculty: getFaculty };
+    }, [accounts.faculty, accounts.setFaculty, getFaculty]);
 
-    const studentRecordsContext = useMemo(function () {
-        return { students: students, setStudents: setStudents, getStudent: getStudent };
-    }, [students, setStudents, getStudent]);
+    const studentRecords = useMemo(function () {
+        return { students: accounts.students, setStudents: accounts.setStudents, getStudent: getStudent };
+    }, [accounts.students, accounts.setStudents, getStudent]);
 
-    const clockContext = useMemo(function () {
+    const clock = useMemo(function () {
         return { now: now, today: today };
     }, [now, today]);
 
-    const workspaceControlContext = useMemo(function () {
+    const workspaceControl = useMemo(function () {
         return {
-            loading: loading,
-            loadError: loadError,
-            signInHydrationFailed: signInHydrationFailed,
-            reload: reload,
-            refreshWorkspace: refreshWorkspace,
+            loading: hydration.loading,
+            loadError: hydration.loadError,
+            signInHydrationFailed: hydration.signInHydrationFailed,
+            reload: hydration.reload,
+            refreshWorkspace: hydration.refreshWorkspace,
         };
-    }, [loading, loadError, signInHydrationFailed, reload, refreshWorkspace]);
+    }, [
+        hydration.loading,
+        hydration.loadError,
+        hydration.signInHydrationFailed,
+        hydration.reload,
+        hydration.refreshWorkspace,
+    ]);
 
     const feedbackContext = useMemo(function () {
         return { feedback: feedback, setFeedback: setFeedback };
-    }, [feedback]);
+    }, [feedback, setFeedback]);
 
-    const appointmentDataContext = useMemo(function () {
-        return {
-            slots: slots,
-            appointments: appointments,
-            getSlot: appointmentActions.getSlot,
-            getAppointment: appointmentActions.getAppointment,
-            holderOf: appointmentActions.holderOf,
-        };
-    }, [slots, appointments, appointmentActions.getSlot, appointmentActions.getAppointment, appointmentActions.holderOf]);
+    return {
+        facultyRecords: facultyRecords,
+        studentRecords: studentRecords,
+        clock: clock,
+        workspaceControl: workspaceControl,
+        feedback: feedbackContext,
+    };
+}
 
-    const studentWorkspaceContext = useMemo(function () {
+function useStudentWorkspaceContext({
+    collections,
+    appointmentActions,
+    recommendations,
+    slotSync,
+}) {
+    return useMemo(function () {
         return {
-            courseSections: courseSections,
-            studentEnrolledSections: studentEnrolledSections,
-            allowedFacultyIds: allowedFacultyIds,
-            bookableFacultyIds: bookableFacultyIds,
-            findClassConflict: findClassConflict,
-            syncFacultyAvailability: syncFacultyAvailability,
-            syncCheckedSlot: syncCheckedSlot,
-            selection: selection,
-            setSelection: setSelection,
+            courseSections: collections.courseSections,
+            studentEnrolledSections: recommendations.studentEnrolledSections,
+            allowedFacultyIds: recommendations.allowedFacultyIds,
+            bookableFacultyIds: recommendations.bookableFacultyIds,
+            findClassConflict: recommendations.findClassConflict,
+            syncFacultyAvailability: slotSync.syncFacultyAvailability,
+            syncCheckedSlot: slotSync.syncCheckedSlot,
+            selection: collections.selection,
+            setSelection: collections.setSelection,
             isAvailable: appointmentActions.isAvailable,
             availableSlotsFor: appointmentActions.availableSlotsFor,
-            recommendedSlotsFor: getRecommendedSlotsFor,
-            isRecommendedSlot: isRecommendedSlot,
+            recommendedSlotsFor: recommendations.getRecommendedSlotsFor,
+            isRecommendedSlot: recommendations.isRecommendedSlot,
             createAppointment: appointmentActions.createAppointment,
             updateTopic: appointmentActions.updateTopic,
             deleteTopic: appointmentActions.deleteTopic,
-            setStatus: appointmentActions.setStatus,
+            cancelAppointment: appointmentActions.cancelAppointment,
         };
-    }, [courseSections, studentEnrolledSections, allowedFacultyIds, bookableFacultyIds, findClassConflict,
-        syncFacultyAvailability, syncCheckedSlot, selection, appointmentActions.isAvailable,
-        appointmentActions.availableSlotsFor, getRecommendedSlotsFor, isRecommendedSlot, appointmentActions.createAppointment,
-        appointmentActions.updateTopic, appointmentActions.deleteTopic, appointmentActions.setStatus]);
+    }, [
+        collections.courseSections,
+        recommendations.studentEnrolledSections,
+        recommendations.allowedFacultyIds,
+        recommendations.bookableFacultyIds,
+        recommendations.findClassConflict,
+        slotSync.syncFacultyAvailability,
+        slotSync.syncCheckedSlot,
+        collections.selection,
+        collections.setSelection,
+        appointmentActions.isAvailable,
+        appointmentActions.availableSlotsFor,
+        recommendations.getRecommendedSlotsFor,
+        recommendations.isRecommendedSlot,
+        appointmentActions.createAppointment,
+        appointmentActions.updateTopic,
+        appointmentActions.deleteTopic,
+        appointmentActions.cancelAppointment,
+    ]);
+}
 
-    const facultyWorkspaceContext = useMemo(function () {
+function useFacultyWorkspaceContext({ collections, availability }) {
+    return useMemo(function () {
         return {
-            courseSections: courseSections,
+            courseSections: collections.courseSections,
             schedules: availability.schedules,
             setSchedules: availability.setSchedules,
             scheduleDraft: availability.scheduleDraft,
@@ -559,42 +560,177 @@ export function useAppState() {
             removeFacultySlot: availability.removeFacultySlot,
             saveFacultySchedule: availability.saveFacultySchedule,
         };
-    }, [courseSections, availability.schedules, availability.setSchedules, availability.scheduleDraft,
-        availability.setScheduleDraft, availability.facultySchedule, availability.loadConsultationDetails,
-        availability.refreshFacultyAvailability, availability.updateFacultyStatus,
-        availability.saveFacultySlot, availability.removeFacultySlot, availability.saveFacultySchedule]);
+    }, [
+        collections.courseSections,
+        availability.schedules,
+        availability.setSchedules,
+        availability.scheduleDraft,
+        availability.setScheduleDraft,
+        availability.facultySchedule,
+        availability.loadConsultationDetails,
+        availability.refreshFacultyAvailability,
+        availability.updateFacultyStatus,
+        availability.saveFacultySlot,
+        availability.removeFacultySlot,
+        availability.saveFacultySchedule,
+    ]);
+}
+
+/**
+ * Root application state hook coordinating accounts, workspace hydration, appointments, and availability.
+ */
+export function useAppState() {
+    const now = useClock();
+    const today = localDate(now);
+    const collections = useWorkspaceCollections();
+
+    const appointments = useMemo(function () {
+        return applyAutoDecline(collections.rawAppointments, collections.slots, now);
+    }, [collections.rawAppointments, collections.slots, now]);
+
+    const accounts = useAccounts({
+        setSelection: collections.setSelection,
+        onSignOut: collections.clearWorkspaceCollections,
+    });
+
+    const user = useMemo(function () {
+        return buildEnrichedUser(accounts.user, accounts.session, accounts.students, accounts.faculty);
+    }, [accounts.user, accounts.session, accounts.students, accounts.faculty]);
+
+    const getFaculty = useCallback(function (id) {
+        return accounts.faculty.find(function (record) {
+            return record.id === id;
+        });
+    }, [accounts.faculty]);
+
+    const getStudent = useCallback(function (id) {
+        return accounts.students.find(function (record) {
+            return record.id === id;
+        });
+    }, [accounts.students]);
+
+    const syncBridge = useWorkspaceSyncBridge({
+        collections: collections,
+        setFaculty: accounts.setFaculty,
+        setStudents: accounts.setStudents,
+    });
+
+    const hydration = useWorkspaceHydration({
+        session: accounts.session,
+        accountsReady: accounts.ready,
+        sessionError: accounts.sessionError,
+        restoreSession: accounts.restoreSession,
+        applyWorkspaceData: syncBridge.applyWorkspaceData,
+    });
+
+    const slotSync = useWorkspaceSlotSync({
+        setFaculty: accounts.setFaculty,
+        setSlots: collections.setSlots,
+        markWorkspaceDataChanged: hydration.markWorkspaceDataChanged,
+    });
+
+    const appointmentActions = useAppointmentActions({
+        user: user,
+        appointments: appointments,
+        setAppointments: collections.setAppointments,
+        slots: collections.slots,
+        now: now,
+        syncFacultyAvailability: slotSync.syncFacultyAvailability,
+        syncCheckedSlot: slotSync.syncCheckedSlot,
+        markWorkspaceDataChanged: hydration.markWorkspaceDataChanged,
+    });
+
+    const availability = useFacultyAvailability({
+        schedules: collections.schedules,
+        setSchedules: collections.setSchedules,
+        user: user,
+        session: accounts.session,
+        setSlots: collections.setSlots,
+        setAppointments: collections.setAppointments,
+        markWorkspaceDataChanged: hydration.markWorkspaceDataChanged,
+        draftEpoch: collections.draftEpoch,
+    });
+
+    const recommendations = useStudentRecommendations({
+        user: user,
+        faculty: accounts.faculty,
+        slots: collections.slots,
+        appointments: appointments,
+        courseSections: collections.courseSections,
+        now: now,
+        isAvailable: appointmentActions.isAvailable,
+    });
+
+    const accountActions = useAccountActions({
+        accounts: accounts,
+        hydration: hydration,
+        setCourseSections: collections.setCourseSections,
+    });
+
+    const auth = useAuthContext({ user: user, accounts: accounts, accountActions: accountActions });
+    const support = useDirectoryAndControlContexts({
+        accounts: accounts,
+        getFaculty: getFaculty,
+        getStudent: getStudent,
+        now: now,
+        today: today,
+        hydration: hydration,
+        feedback: collections.feedback,
+        setFeedback: collections.setFeedback,
+    });
+    const appointmentData = useMemo(function () {
+        return {
+            slots: collections.slots,
+            appointments: appointments,
+            getSlot: appointmentActions.getSlot,
+            getAppointment: appointmentActions.getAppointment,
+            holderOf: appointmentActions.holderOf,
+        };
+    }, [
+        collections.slots,
+        appointments,
+        appointmentActions.getSlot,
+        appointmentActions.getAppointment,
+        appointmentActions.holderOf,
+    ]);
+    const studentWorkspace = useStudentWorkspaceContext({
+        collections: collections,
+        appointmentActions: appointmentActions,
+        recommendations: recommendations,
+        slotSync: slotSync,
+    });
+    const facultyWorkspace = useFacultyWorkspaceContext({
+        collections: collections,
+        availability: availability,
+    });
 
     return useMemo(function () {
         return {
             contexts: {
-                auth: authContext,
-                facultyRecords: facultyRecordsContext,
-                studentRecords: studentRecordsContext,
-                clock: clockContext,
-                workspaceControl: workspaceControlContext,
-                feedback: feedbackContext,
-                appointmentData: appointmentDataContext,
-                studentWorkspace: studentWorkspaceContext,
-                facultyWorkspace: facultyWorkspaceContext,
+                auth: auth,
+                facultyRecords: support.facultyRecords,
+                studentRecords: support.studentRecords,
+                clock: support.clock,
+                workspaceControl: support.workspaceControl,
+                feedback: support.feedback,
+                appointmentData: appointmentData,
+                studentWorkspace: studentWorkspace,
+                facultyWorkspace: facultyWorkspace,
             },
-            loading: loading,
-            loadError: loadError,
-            signInHydrationFailed: signInHydrationFailed,
-            reload: reload,
+            loading: hydration.loading,
+            loadError: hydration.loadError,
+            signInHydrationFailed: hydration.signInHydrationFailed,
+            reload: hydration.reload,
         };
     }, [
-        loading,
-        authContext,
-        facultyRecordsContext,
-        studentRecordsContext,
-        clockContext,
-        workspaceControlContext,
-        feedbackContext,
-        appointmentDataContext,
-        studentWorkspaceContext,
-        facultyWorkspaceContext,
-        loadError,
-        signInHydrationFailed,
-        reload,
+        auth,
+        support,
+        appointmentData,
+        studentWorkspace,
+        facultyWorkspace,
+        hydration.loading,
+        hydration.loadError,
+        hydration.signInHydrationFailed,
+        hydration.reload,
     ]);
 }

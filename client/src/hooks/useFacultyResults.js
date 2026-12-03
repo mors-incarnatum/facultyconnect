@@ -17,7 +17,9 @@ export function useFacultyResults() {
         ? 'Search terms must be 100 characters or fewer.'
         : /[\u0000-\u001f\u007f]/.test(rawQ)
             ? 'Remove control characters from the search.'
-            : (rawDept && !departments.includes(rawDept) ? 'Choose a valid department filter.' : '');
+            : (rawDept && !departments.includes(rawDept)
+                ? 'Choose a valid department filter.'
+                : '');
     const [results, setResults] = useState(faculty);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -58,7 +60,9 @@ export function useFacultyResults() {
             queryObj.dept = dept;
         }
         const queryString = new URLSearchParams(queryObj).toString();
-        const suffix = queryString ? `?${queryString}` : '';
+        const suffix = queryString
+            ? `?${queryString}`
+            : '';
 
         async function searchFaculty() {
             setLoading(true);
@@ -76,8 +80,12 @@ export function useFacultyResults() {
             setLoading(false);
         }
 
-        const delay = isInitial || deptChanged ? 0 : SEARCH_DEBOUNCE_MS;
-        const timer = delay > 0 ? setTimeout(searchFaculty, delay) : null;
+        const delay = isInitial || deptChanged
+            ? 0
+            : SEARCH_DEBOUNCE_MS;
+        const timer = delay > 0
+            ? setTimeout(searchFaculty, delay)
+            : null;
         if (delay === 0) {
             searchFaculty();
         }

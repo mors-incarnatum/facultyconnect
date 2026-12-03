@@ -17,14 +17,26 @@ export default function FacultyDirectoryList({
             </div>
             {results.map(function (f) {
                 const canConsult = canBookFaculty(f);
-                const next = canConsult ? availableSlotsFor(f.id)[0] : null;
+                const next = canConsult
+                    ? availableSlotsFor(f.id)[0]
+                    : null;
                 const selected = Boolean(selFaculty && selFaculty.id === f.id);
-                const specialties = Array.isArray(f.specialties) ? f.specialties : [];
+                const specialties = Array.isArray(f.specialties)
+                    ? f.specialties
+                    : [];
+                let accessLabel = 'Course students only';
+                if (f.offersGeneralConsultations === true) {
+                    accessLabel = 'Open to all students';
+                } else if (canConsult) {
+                    accessLabel = 'Your course faculty';
+                }
                 return (
                     <button
                         key={f.id}
                         type="button"
-                        className={`row faculty-result ${selected ? 'selected' : ''}`}
+                        className={`row faculty-result ${selected
+                            ? 'selected'
+                            : ''}`}
                         onClick={function () { onPickFaculty(f); }}
                         aria-pressed={selected}
                     >
@@ -41,7 +53,7 @@ export default function FacultyDirectoryList({
                                 </strong>
                                 <span className="muted small faculty-result__department">{f.department}</span>
                                 <span className="profile-tag faculty-result__access">
-                                    {f.offersGeneralConsultations === true ? 'Open to all students' : canConsult ? 'Your course faculty' : 'Course students only'}
+                                    {accessLabel}
                                 </span>
                                 {specialties.length > 0 && (
                                     <span
@@ -53,15 +65,19 @@ export default function FacultyDirectoryList({
                             </span>
                         </span>
                         <span className="when faculty-result__when">
-                            {next ? (
+                            {next
+                            ? (
                                 <>
                                     <strong>{fmtShort(next.date)} · {fmtTime(next.start)}</strong>
                                     <span className="muted small">
                                         {formatSlotLocation(next)}
                                     </span>
                                 </>
-                            ) : (
-                                <span className="muted small">{canConsult ? 'No open times' : 'Course access required'}</span>
+                            )
+                            : (
+                                <span className="muted small">{canConsult
+                                    ? 'No open times'
+                                    : 'Course access required'}</span>
                             )}
                         </span>
                     </button>

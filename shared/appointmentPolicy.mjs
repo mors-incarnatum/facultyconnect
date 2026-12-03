@@ -50,7 +50,9 @@ export function facultyTransitions(status, conditions) {
         return [];
     }
     if (status === PENDING) {
-        return conditions.requestOpen ? PENDING_TARGETS.slice() : [];
+        return conditions.requestOpen
+            ? PENDING_TARGETS.slice()
+            : [];
     }
     if (status === CONFIRMED) {
         if (conditions.slotEnded) {

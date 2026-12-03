@@ -14,6 +14,8 @@ const enrollment = require('../utils/enrollment.js');
 const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
+const User = require('../models/UserModel.js');
+const Appointment = require('../models/AppointmentModel.js');
 
 // summary vs. detail projections for faculty listings and full profile views
 const FACULTY_SUMMARY_PROJECTION = projections.PUBLIC_FACULTY_PROJECTION;
@@ -28,7 +30,9 @@ function publicSlot(slot) {
         end: slot.end,
         mode: slot.mode,
         // Online location contains a join secret; only an authorized appointment view may return it.
-        location: slot.mode === 'in-person' ? slot.location : '',
+        location: slot.mode === 'in-person'
+            ? slot.location
+            : '',
         campus: slot.campus || ''
     };
 }
@@ -39,6 +43,50 @@ function publicSlot(slot) {
 */
 const profileController = {
 
+    /* Serve a managed photo only when its opaque reference exactly matches the stored avatar. */
+    getProfilePhoto: async function (req, res) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.id || '')) {
+            return res.status(404).end();
+        }
+        try {
+            const avatar = '/api/profile-photos/' + req.params.id;
+            const user = await db.findOne(User, { photoId: req.params.id, avatar: avatar }, 'id role +photoData');
+            if (!user || !user.photoData) {
+                return res.status(404).end();
+            }
+            if (user.role === 'student') {
+                let authorized = Boolean(req.actor && req.actor.role === 'student' && req.actor.id === user.id);
+                if (!authorized && req.actor && req.actor.role === 'faculty') {
+                    const ownSlots = await db.findMany(Slot, { facultyId: req.actor.id }, 'id', { lean: true });
+                    const ownSlotIds = ownSlots.map(function (slot) { return slot.id; });
+                    if (ownSlotIds.length) {
+                        const appointment = await db.findOne(Appointment, { studentId: user.id, slotId: { $in: ownSlotIds } }, 'id');
+                        authorized = Boolean(appointment);
+                    }
+                }
+                if (!authorized) {
+                    return res.status(404).end();
+                }
+            }
+            if (user.role !== 'student' && user.role !== 'faculty') {
+                return res.status(404).end();
+            }
+            res.type('image/jpeg');
+            let photoData = user.photoData;
+            if (!Buffer.isBuffer(photoData)) {
+                if (typeof photoData.value === 'function') {
+                    photoData = photoData.value();
+                }
+                photoData = Buffer.from(photoData);
+            }
+            const bytes = photoData;
+            res.set('Content-Length', String(bytes.length));
+            return res.status(200).send(bytes);
+        } catch (err) {
+            return httpErrors.respondError(res, err, 'Unable to load profile photo.');
+        }
+    },
+
     /*
         executed when client requests `GET /api/faculty`
         searches the full faculty directory by optional text and department filters
@@ -47,9 +95,15 @@ const profileController = {
         validation.validateQuery(['q', 'dept'], [], { q: 100, dept: 120 })
     ], async function (req, res) {
         try {
-            var q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
-            var dept = typeof req.query.dept === 'string' ? req.query.dept.trim() : '';
-            var query = dept ? { department: dept } : {};
+            var q = typeof req.query.q === 'string'
+                ? req.query.q.trim().toLowerCase()
+                : '';
+            var dept = typeof req.query.dept === 'string'
+                ? req.query.dept.trim()
+                : '';
+            var query = dept
+                ? { department: dept }
+                : {};
 
             var allSections = await db.findMany(CourseSection, { term: classPolicy.CURRENT_TERM }, '-_id -__v', { lean: true });
 
@@ -148,9 +202,15 @@ const profileController = {
                 { lean: true }
             );
             var facultyIds = Array.from(new Set(sections.map(function (sec) { return sec.facultyId; }).filter(Boolean)));
-            var facultyDocs = facultyIds.length
-                ? await db.findMany(Faculty, { id: { $in: facultyIds } }, 'id name department avatar -_id', { lean: true })
-                : [];
+            var facultyDocs = [];
+            if (facultyIds.length) {
+                facultyDocs = await db.findMany(
+                    Faculty,
+                    { id: { $in: facultyIds } },
+                    'id name department avatar -_id',
+                    { lean: true }
+                );
+            }
             var facultyById = {};
             facultyDocs.forEach(function (f) {
                 facultyById[f.id] = f;
@@ -165,9 +225,15 @@ const profileController = {
             }).map(function (sec) {
                 var fac = facultyById[sec.facultyId] || null;
                 return Object.assign({}, sec, {
-                    facultyName: fac ? fac.name : '',
-                    facultyDepartment: fac ? fac.department : '',
-                    facultyAvatar: fac ? fac.avatar : ''
+                    facultyName: fac
+                        ? fac.name
+                        : '',
+                    facultyDepartment: fac
+                        ? fac.department
+                        : '',
+                    facultyAvatar: fac
+                        ? fac.avatar
+                        : ''
                 });
             });
 

@@ -8,6 +8,14 @@ function parseDate(iso) {
     return new Date(iso + 'T00:00:00.000Z');
 }
 
+function isValidDate(date) {
+    return date instanceof Date && !isNaN(date.getTime());
+}
+
+function isFiniteNumber(value) {
+    return typeof value === 'number' && isFinite(value);
+}
+
 function toIso(date) {
     if (!(date instanceof Date) || isNaN(date.getTime())) {
         return '';
@@ -17,7 +25,7 @@ function toIso(date) {
 
 function addDays(iso, n) {
     var d = parseDate(iso);
-    if (isNaN(d.getTime()) || typeof n !== 'number' || !isFinite(n)) {
+    if (!isValidDate(d) || !isFiniteNumber(n)) {
         return '';
     }
     d.setUTCDate(d.getUTCDate() + n);
@@ -34,7 +42,7 @@ function toMinutes(hhmm) {
 
 function addMinutes(hhmm, mins) {
     var base = toMinutes(hhmm);
-    if (isNaN(base) || typeof mins !== 'number' || !isFinite(mins)) {
+    if (isNaN(base) || !isFiniteNumber(mins)) {
         return '';
     }
     var total = base + mins;

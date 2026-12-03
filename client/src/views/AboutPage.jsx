@@ -26,6 +26,7 @@ const groups = [
             ['connect-mongo', '^5.1.0'],
             ['bcryptjs', '^3.0.2'],
             ['mongoose', '^7.3.4'],
+            ['sharp', '^0.35.6'],
             ['dotenv', '^18.0.10'],
         ],
     },

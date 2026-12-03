@@ -32,9 +32,13 @@ export default function StatusState({
   }
 
   const generatedId = useId();
-  const defaultHeadingTag = layout === 'page' ? 'h1' : 'h3';
+  const defaultHeadingTag = layout === 'page'
+      ? 'h1'
+      : 'h3';
   const Tag = HeadingTag || defaultHeadingTag;
-  const headingId = title ? generatedId : undefined;
+  const headingId = title
+      ? generatedId
+      : undefined;
 
   const renderIconContent = () => {
     if (resolvedIcon === 'spinner') {
@@ -132,7 +136,9 @@ export default function StatusState({
       <main
         className={`state-screen ${className}`.trim()}
         role={resolvedRole}
-        aria-busy={tone === 'loading' ? 'true' : undefined}
+        aria-busy={tone === 'loading'
+            ? 'true'
+            : undefined}
       >
         <div className="state-brand" aria-hidden="true">
           <span className="state-brand-mark">FC</span>
@@ -140,7 +146,9 @@ export default function StatusState({
         </div>
         <section
           className={`card status-state status-state--${tone}`}
-          aria-labelledby={title ? headingId : undefined}
+          aria-labelledby={title
+              ? headingId
+              : undefined}
         >
           {content}
         </section>
@@ -153,7 +161,9 @@ export default function StatusState({
       <div
         className={`status-state status-state--inline status-state--${tone} ${className}`.trim()}
         role={resolvedRole}
-        aria-busy={tone === 'loading' ? 'true' : undefined}
+        aria-busy={tone === 'loading'
+            ? 'true'
+            : undefined}
       >
         {content}
       </div>
@@ -164,7 +174,9 @@ export default function StatusState({
     <div
       className={`card status-state status-state--${tone} ${className}`.trim()}
       role={resolvedRole}
-      aria-busy={tone === 'loading' ? 'true' : undefined}
+      aria-busy={tone === 'loading'
+          ? 'true'
+          : undefined}
     >
       {content}
     </div>

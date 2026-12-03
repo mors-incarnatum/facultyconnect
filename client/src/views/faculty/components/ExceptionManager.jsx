@@ -28,7 +28,9 @@ export default function ExceptionManager({
     onAddException,
     onRemoveException,
 }) {
-    const horizonText = publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`;
+    const horizonText = publishWeeks === 1
+        ? '1 week'
+        : `${publishWeeks} weeks`;
 
     return (
         <section className="card" id="exceptions" tabIndex={-1}>
@@ -75,7 +77,9 @@ export default function ExceptionManager({
             </ul>
             <p className="muted small">
                 {exceptions.length
-                    ? `${exceptions.length} date ${exceptions.length === 1 ? 'exception' : 'exceptions'}.`
+                    ? `${exceptions.length} date ${exceptions.length === 1
+                        ? 'exception'
+                        : 'exceptions'}.`
                     : 'No exceptions added yet.'}{' '}
                 Save changes publishes the next {horizonText}.
             </p>

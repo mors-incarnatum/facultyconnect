@@ -16,21 +16,29 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function businessDate(now = new Date()) {
-    if (!(now instanceof Date) || !Number.isFinite(now.getTime())) return '';
+    if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
+        return '';
+    }
     const parts = Object.fromEntries(dateFormat.formatToParts(now).map(({ type, value }) => [type, value]));
     return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 export function businessClockTime(now = new Date()) {
-    if (!(now instanceof Date) || !Number.isFinite(now.getTime())) return '';
+    if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
+        return '';
+    }
     return timeFormat.format(now);
 }
 
 export function businessSlotTime(date, time) {
     if (typeof date !== 'string' || !DATE_PATTERN.test(date)
-        || typeof time !== 'string' || !TIME_PATTERN.test(time)) return NaN;
+        || typeof time !== 'string' || !TIME_PATTERN.test(time)) {
+        return NaN;
+    }
     const calendarDate = new Date(`${date}T00:00:00.000Z`);
-    if (!Number.isFinite(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== date) return NaN;
+    if (!Number.isFinite(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== date) {
+        return NaN;
+    }
     // Current Manila schedules use Philippine Standard Time (UTC+08:00).
     return Date.parse(`${date}T${time}:00.000+08:00`);
 }

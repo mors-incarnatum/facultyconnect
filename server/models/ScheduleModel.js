@@ -97,7 +97,9 @@ var ScheduleSchema = new mongoose.Schema({
 // preserves saved intervals on disabled rows so toggling a day back on restores its hours
 ScheduleSchema.pre('validate', function () {
     var seenDays = new Set();
-    var weekly = Array.isArray(this.weekly) ? this.weekly : [];
+    var weekly = Array.isArray(this.weekly)
+        ? this.weekly
+        : [];
 
     for (var r = 0; r < weekly.length; r++) {
         var row = weekly[r];
@@ -110,7 +112,9 @@ ScheduleSchema.pre('validate', function () {
         }
         seenDays.add(row.day);
 
-        var intervals = Array.isArray(row.intervals) ? row.intervals : [];
+        var intervals = Array.isArray(row.intervals)
+            ? row.intervals
+            : [];
         for (var i = 0; i < intervals.length; i++) {
             var interval = intervals[i];
             if (interval && interval.start && interval.end && !constants.isValidTimeRange(interval.start, interval.end)) {
@@ -144,7 +148,9 @@ ScheduleSchema.pre('validate', function () {
         }
     }
 
-    var exceptions = Array.isArray(this.exceptions) ? this.exceptions : [];
+    var exceptions = Array.isArray(this.exceptions)
+        ? this.exceptions
+        : [];
     for (var e = 0; e < exceptions.length; e++) {
         var range = exceptions[e];
         if (range && range.start && range.end && !constants.isValidDateRange(range.start, range.end)) {

@@ -64,12 +64,16 @@ export default function FacultySearchPage({ view }) {
     }
 
     function handleSelectView(nextView) {
-        const target = nextView === 'calendar' ? '/student/faculty/calendar' : '/student/faculty';
+        const target = nextView === 'calendar'
+            ? '/student/faculty/calendar'
+            : '/student/faculty';
         navigate(`${target}${location.search}`, { state: location.state });
     }
 
     const rawFacultyParam = params.get('faculty') || '';
-    const selectedFacultyParam = !rawFacultyParam || isSafeRecordId(rawFacultyParam) ? (rawFacultyParam || selection.facultyId) : null;
+    const selectedFacultyParam = !rawFacultyParam || isSafeRecordId(rawFacultyParam)
+        ? (rawFacultyParam || selection.facultyId)
+        : null;
     const selFaculty = results.find(function (f) {
         return f.id === selectedFacultyParam;
     }) || results[0] || null;
@@ -77,9 +81,13 @@ export default function FacultySearchPage({ view }) {
         return Boolean(faculty && (bookableFacultyIds.includes(faculty.id) || faculty.offersGeneralConsultations === true));
     }
     const canSelectFaculty = canBookFaculty(selFaculty);
-    const options = canSelectFaculty ? recommendedSlotsFor(selFaculty.id) : [];
+    const options = canSelectFaculty
+        ? recommendedSlotsFor(selFaculty.id)
+        : [];
     const rawSlotParam = params.get('slot') || '';
-    const chosen = getSlot(!rawSlotParam || isSafeRecordId(rawSlotParam) ? (rawSlotParam || selection.slotId) : null);
+    const chosen = getSlot(!rawSlotParam || isSafeRecordId(rawSlotParam)
+        ? (rawSlotParam || selection.slotId)
+        : null);
     const selSlot = canSelectFaculty && chosen?.facultyId === selFaculty.id && isAvailable(chosen)
         ? chosen
         : options[0] || null;
@@ -102,7 +110,9 @@ export default function FacultySearchPage({ view }) {
 
     function pickFaculty(f) {
         const firstSlot = recommendedSlotsFor(f.id)[0];
-        choose(f.id, firstSlot ? firstSlot.id : null);
+        choose(f.id, firstSlot
+            ? firstSlot.id
+            : null);
     }
 
     function pickSlot(s) {
@@ -114,14 +124,18 @@ export default function FacultySearchPage({ view }) {
             return;
         }
         pickSlot(pickedSlots[0]);
-        setSameTime(pickedSlots.length > 1 ? pickedSlots : []);
+        setSameTime(pickedSlots.length > 1
+            ? pickedSlots
+            : []);
     }
 
     const onward = Object.assign({}, location.state, {
         returnTo: location.pathname + location.search,
     });
     const bookableResults = results.filter(canBookFaculty);
-    const upNext = view === 'calendar' ? collectUpcomingSlots(bookableResults, recommendedSlotsFor) : [];
+    const upNext = view === 'calendar'
+        ? collectUpcomingSlots(bookableResults, recommendedSlotsFor)
+        : [];
     const showToolbar = view === 'list' || results.length === 0;
 
     return (
@@ -142,31 +156,42 @@ export default function FacultySearchPage({ view }) {
                 resultCount={results.length}
                 loading={loading}
                 error={error}
-                onRetry={invalidFilter ? handleClearSearch : retrySearch}
-                retryLabel={invalidFilter ? 'Clear search' : 'Try again'}
+                onRetry={invalidFilter
+                    ? handleClearSearch
+                    : retrySearch}
+                retryLabel={invalidFilter
+                    ? 'Clear search'
+                    : 'Try again'}
                 showToolbar={showToolbar || loading || stale}
                 onChange={handleChange}
                 onSubmit={handleSubmit}
                 onSelectView={handleSelectView}
             />
 
-            <div className={`two-col ${view === 'list' ? 'faculty-directory' : 'calendar-directory'}`}>
+            <div className={`two-col ${view === 'list'
+                ? 'faculty-directory'
+                : 'calendar-directory'}`}>
                 <div>
-                    {loading && results.length === 0 ? (
+                    {loading && results.length === 0
+                    ? (
                         <StatusState
                             tone="loading"
                             title="Loading faculty"
                             as="h2"
                             description="Fetching matching faculty profiles and schedules."
                         />
-                    ) : stale ? (
+                    )
+                    : stale
+                            ? (
                         <StatusState
                             tone="loading"
                             title="Updating faculty directory…"
                             as="h2"
                             description="Your previous results are being replaced. Choose a faculty member after the new search finishes."
                         />
-                    ) : error ? (
+                    )
+                            : error
+                                ? (
                         <StatusState
                             tone="error"
                             icon="wifi-off"
@@ -180,7 +205,9 @@ export default function FacultySearchPage({ view }) {
                                 </button>
                             }
                         />
-                    ) : results.length === 0 ? (
+                    )
+                                : results.length === 0
+                                    ? (
                         <StatusState
                             tone="empty"
                             icon="search"
@@ -199,7 +226,9 @@ export default function FacultySearchPage({ view }) {
                                 </>
                             }
                         />
-                    ) : view === 'list' ? (
+                    )
+                                    : view === 'list'
+                                        ? (
                         <FacultyDirectoryList
                             results={results}
                             selFaculty={selFaculty}
@@ -207,7 +236,8 @@ export default function FacultySearchPage({ view }) {
                             canBookFaculty={canBookFaculty}
                             onPickFaculty={pickFaculty}
                         />
-                    ) : (
+                    )
+                                        : (
                         <FacultyCalendarPane
                             results={bookableResults}
                             userId={user && user.id}
@@ -230,7 +260,9 @@ export default function FacultySearchPage({ view }) {
                         onward={onward}
                         previewRef={preview}
                         findClassConflict={findClassConflict}
-                        canConsult={selFaculty ? canBookFaculty(selFaculty) : false}
+                        canConsult={selFaculty
+                            ? canBookFaculty(selFaculty)
+                            : false}
                         onPickSlot={pickSlot}
                     />
                 )}

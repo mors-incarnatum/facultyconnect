@@ -41,7 +41,9 @@ export function defaultSlotDateTime(today, now) {
     const time = businessClockTime(deadline);
     const [hours, minutes] = time.split(':').map(Number);
     let nextMinutes = (Math.floor((hours * 60 + minutes) / 30) + 1) * 30;
-    if (nextMinutes < 9 * 60) nextMinutes = 9 * 60;
+    if (nextMinutes < 9 * 60) {
+        nextMinutes = 9 * 60;
+    }
     if (nextMinutes >= 23 * 60 + 30) {
         date = addDays(date, 1);
         nextMinutes = 9 * 60;

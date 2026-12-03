@@ -7,10 +7,17 @@ import AuthLayout from '../components/layout/AuthLayout.jsx';
 import FormErrorSummary from '../components/FormErrorSummary.jsx';
 import ClassScheduleEditor from '../components/ClassScheduleEditor.jsx';
 import CourseSectionSelector from '../components/CourseSectionSelector.jsx';
-import { getJson } from '../utils/api.js';
+import { loadCourseCatalog } from '../utils/courseCatalog.js';
 import { formatSectionSchedule } from '../utils/enrollment.js';
-import { validateEmail, normalizeFieldErrors } from '../utils/validation.js';
-import { newPasswordError } from '../../../shared/passwordPolicy.mjs';
+import { validateEmail } from '../utils/validation.js';
+import {
+    buildRegistrationPayload,
+    describeRegistrationFailure,
+    getNextRegistrationStep,
+    getRegistrationSubmissionErrors,
+    validateAccountStep,
+    validateAcademicStep,
+} from '../utils/registrationForm.js';
 import {
     CAMPUSES,
     YEAR_LEVELS,
@@ -30,50 +37,14 @@ function isAllowedReturnPath(path, targetRole) {
     return ['', '/', '?'].includes(path.charAt(targetRole.length + 1));
 }
 
-function validateAccountStep(account, emailTaken) {
-    const errors = {};
-    if (account.name.trim().length < 2) errors.name = 'Enter a name with at least 2 characters.';
-    else if (account.name.trim().length > 100) errors.name = 'Name must be 100 characters or fewer.';
-    const email = account.email.trim();
-    if (!email) errors.email = 'Enter your email address.';
-    else if (!validateEmail(email)) errors.email = 'Enter a valid email address (maximum 254 characters).';
-    else if (emailTaken) errors.email = 'An account with this email already exists.';
-    if (!account.password) errors.password = 'Enter a password.';
-    else {
-        const passwordError = newPasswordError(account.password);
-        if (passwordError) errors.password = passwordError;
-    }
-    if (!account.confirm) errors.confirm = 'Confirm your password.';
-    else if (account.password !== account.confirm) errors.confirm = 'Passwords do not match.';
-    return errors;
-}
-
-function validateAcademicStep(role, academic) {
-    const errors = {};
-    if (role === 'faculty') {
-        if (!departments.includes(academic.department)) {
-            errors.department = 'Choose a department.';
-        }
-        if (!CAMPUSES.includes(academic.campus)) {
-            errors.campus = 'Choose a campus.';
-        }
-    } else {
-        if (academic.program.trim().length > 120) {
-            errors.program = 'Program must be 120 characters or fewer.';
-        }
-        if (academic.yearLevel && !YEAR_LEVELS.includes(academic.yearLevel)) {
-            errors.yearLevel = 'Choose a valid year level.';
-        }
-    }
-    return errors;
-}
-
 function RegisterPage() {
     const { register, checkEmail, user } = useAuthState();
     const navigate = useNavigate();
     const { state } = useLocation();
     const [step, setStep] = useState(0);
-    const [role, setRole] = useState(state && state.role === 'faculty' ? 'faculty' : 'student');
+    const [role, setRole] = useState(state && state.role === 'faculty'
+        ? 'faculty'
+        : 'student');
     const [account, setAccount] = useState({
         name: '',
         email: '',
@@ -113,9 +84,9 @@ function RegisterPage() {
     function reloadCatalog() {
         setCatalogLoading(true);
         setCatalogError('');
-        getJson('/course-sections')
-            .then(function (data) {
-                setCatalog(Array.isArray(data?.courseSections) ? data.courseSections : []);
+        loadCourseCatalog()
+            .then(function (courseSections) {
+                setCatalog(courseSections);
             })
             .catch(function (err) {
                 setCatalogError(err?.message || 'Unable to load course sections.');
@@ -187,7 +158,9 @@ function RegisterPage() {
         setErrors(function (prev) {
             const next = Object.assign({}, prev);
             delete next[name];
-            if (name === 'password' || name === 'confirm') delete next.confirm;
+            if (name === 'password' || name === 'confirm') {
+                delete next.confirm;
+            }
             return next;
         });
         if (name === 'email') {
@@ -197,15 +170,16 @@ function RegisterPage() {
         setError('');
     }
 
-    function handleAcademicChange(event) {
-        const { name, value } = event.target;
+    function handleAcademicFieldChange(name, value) {
         setAcademicByRole(function (prev) {
             return Object.assign({}, prev, {
                 [role]: Object.assign({}, prev[role], { [name]: value }),
             });
         });
         setErrors(function (prev) {
-            if (!prev[name]) return prev;
+            if (!prev[name]) {
+                return prev;
+            }
             const next = Object.assign({}, prev);
             delete next[name];
             return next;
@@ -213,19 +187,13 @@ function RegisterPage() {
         setError('');
     }
 
+    function handleAcademicChange(event) {
+        const { name, value } = event.target;
+        handleAcademicFieldChange(name, value);
+    }
+
     function handleClassesChange(nextClasses) {
-        setAcademicByRole(function (prev) {
-            return Object.assign({}, prev, {
-                [role]: Object.assign({}, prev[role], { classes: nextClasses }),
-            });
-        });
-        setErrors(function (prev) {
-            if (!prev.classes) return prev;
-            const next = Object.assign({}, prev);
-            delete next.classes;
-            return next;
-        });
-        setError('');
+        handleAcademicFieldChange('classes', nextClasses);
     }
 
     function handleSectionIdsChange(sectionIds) {
@@ -256,35 +224,22 @@ function RegisterPage() {
     }
 
     function handleNextStep() {
-        if (step === 0) {
-            goToStep(1);
+        const result = getNextRegistrationStep({
+            step,
+            role,
+            account,
+            emailTaken,
+            academic: currentAcademic,
+            hasPendingClassDraft,
+        });
+        if (result.errors) {
+            setSubmitAttempt(function (count) { return count + 1; });
+            setErrors(result.errors);
+            setError('');
             return;
         }
-        if (step === 1) {
-            const validationErrors = validateAccountStep(account, emailTaken);
-            if (Object.keys(validationErrors).length) {
-                setSubmitAttempt(function (count) { return count + 1; });
-                setErrors(validationErrors);
-                setError('');
-                return;
-            }
-            goToStep(2);
-            return;
-        }
-        if (step === 2) {
-            const validationErrors = validateAcademicStep(role, currentAcademic);
-            if (Object.keys(validationErrors).length) {
-                setSubmitAttempt(function (count) { return count + 1; });
-                setErrors(validationErrors);
-                setError('');
-                return;
-            }
-            if (role === 'faculty' && hasPendingClassDraft) {
-                setError('Click Add or Save on your in-progress class entry before continuing, or click Skip for now.');
-                return;
-            }
-            goToStep(3);
-        }
+        if (result.error) return setError(result.error);
+        goToStep(result.nextStep);
     }
 
     function handleSkipAcademic() {
@@ -302,20 +257,11 @@ function RegisterPage() {
         if (submitting) {
             return;
         }
-        const accountErrors = validateAccountStep(account, emailTaken);
-        if (Object.keys(accountErrors).length) {
-            setStep(1);
+        const validation = getRegistrationSubmissionErrors(role, account, emailTaken, currentAcademic);
+        if (validation) {
+            setStep(validation.step);
             setSubmitAttempt(function (count) { return count + 1; });
-            setErrors(accountErrors);
-            setError('');
-            focusHeading();
-            return;
-        }
-        const academicErrors = validateAcademicStep(role, currentAcademic);
-        if (Object.keys(academicErrors).length) {
-            setStep(2);
-            setSubmitAttempt(function (count) { return count + 1; });
-            setErrors(academicErrors);
+            setErrors(validation.errors);
             setError('');
             focusHeading();
             return;
@@ -331,47 +277,22 @@ function RegisterPage() {
         setSubmitting(true);
         setError('');
 
-        const payload = role === 'faculty'
-            ? {
-                role: 'faculty',
-                name: account.name.trim(),
-                email: email,
-                department: currentAcademic.department,
-                campus: currentAcademic.campus,
-                classes: currentAcademic.classes,
-                password: account.password,
-                confirmPassword: account.confirm,
-            }
-            : {
-                role: 'student',
-                name: account.name.trim(),
-                email: email,
-                program: currentAcademic.program.trim(),
-                yearLevel: currentAcademic.yearLevel,
-                sectionIds: currentAcademic.sectionIds,
-                password: account.password,
-                confirmPassword: account.confirm,
-            };
+        const payload = buildRegistrationPayload(role, account, currentAcademic);
 
         try {
             const res = await register(payload);
             if (!res.ok) {
-                if (res.code === 'section_unavailable' || res.code === 'section_unassigned') {
-                    reloadCatalog();
-                }
-                if (res.fieldErrors && Object.keys(res.fieldErrors).length) {
-                    const normalized = normalizeFieldErrors(res.fieldErrors);
-                    const hasAccountField = ['name', 'email', 'password', 'confirm'].some(function (key) {
-                        return Boolean(normalized[key]);
-                    });
-                    setStep(hasAccountField ? 1 : 2);
+                const failure = describeRegistrationFailure(res);
+                if (failure.refreshCatalog) reloadCatalog();
+                if (failure.fieldErrors) {
+                    setStep(failure.fieldErrors.step);
                     setSubmitAttempt(function (count) { return count + 1; });
-                    setErrors(normalized);
-                    setError(res.error && !hasAccountField ? res.error : '');
+                    setErrors(failure.fieldErrors.errors);
+                    setError(failure.fieldErrors.error);
                     focusHeading();
                     return;
                 }
-                setError(res.error || 'Unable to create your account. Try again.');
+                setError(failure.message);
                 return;
             }
 
@@ -380,7 +301,9 @@ function RegisterPage() {
                     role: role,
                     name: account.name.trim(),
                     email: email,
-                    from: state ? state.from : undefined,
+                    from: state
+                        ? state.from
+                        : undefined,
                 },
             });
         } finally {
@@ -398,15 +321,21 @@ function RegisterPage() {
     }
 
     if (user) {
-        const from = state ? state.from : undefined;
-        const target = isAllowedReturnPath(from, user.role) ? from : `/${user.role}`;
+        const from = state
+            ? state.from
+            : undefined;
+        const target = isAllowedReturnPath(from, user.role)
+            ? from
+            : `/${user.role}`;
         return <Navigate to={target} replace />;
     }
 
     const headings = [
         'How will you use FacultyConnect?',
         'Create your account',
-        role === 'student' ? 'Set up your enrollment' : 'Set up your faculty record',
+        role === 'student'
+            ? 'Set up your enrollment'
+            : 'Set up your faculty record',
         'Review your account',
     ];
     const hints = [
@@ -431,10 +360,15 @@ function RegisterPage() {
                         return (
                             <li
                                 key={label}
-                                className={reached ? 'reached' : ''}
-                                aria-current={isCurrent ? 'step' : undefined}
+                                className={reached
+                                    ? 'reached'
+                                    : ''}
+                                aria-current={isCurrent
+                                    ? 'step'
+                                    : undefined}
                             >
-                                {isClickable ? (
+                                {isClickable
+                                ? (
                                     <button
                                         type="button"
                                         className="setup-step-btn"
@@ -442,7 +376,8 @@ function RegisterPage() {
                                     >
                                         {index + 1}. {label}
                                     </button>
-                                ) : (
+                                )
+                                : (
                                     <span>{index + 1}. {label}</span>
                                 )}
                             </li>
@@ -499,7 +434,9 @@ function RegisterPage() {
                                 value={account.email}
                                 name="email"
                                 onChange={handleAccountChange}
-                                placeholder={role === 'student' ? 'firstname_lastname@dlsu.edu.ph' : 'firstname.lastname@dlsu.edu.ph'}
+                                placeholder={role === 'student'
+                                    ? 'firstname_lastname@dlsu.edu.ph'
+                                    : 'firstname.lastname@dlsu.edu.ph'}
                                 autoComplete="email"
                                 spellCheck={false}
                                 aria-busy={emailChecking}
@@ -509,7 +446,9 @@ function RegisterPage() {
                             />
                             {(emailChecking || emailCheckMessage) && (
                                 <p className="muted small email-availability" role="status" aria-live="polite">
-                                    {emailChecking ? 'Checking email availability…' : emailCheckMessage}
+                                    {emailChecking
+                                        ? 'Checking email availability…'
+                                        : emailCheckMessage}
                                 </p>
                             )}
                         </div>
@@ -538,7 +477,8 @@ function RegisterPage() {
 
                 {step === 2 && (
                     <div className="setup-stack">
-                        {role === 'student' ? (
+                        {role === 'student'
+                        ? (
                             <div className="setup-grid">
                                 <Field
                                     label="Program"
@@ -563,7 +503,8 @@ function RegisterPage() {
                                     })}
                                 </Field>
                             </div>
-                        ) : (
+                        )
+                        : (
                             <div className="setup-grid">
                                 <Field
                                     label="Department"
@@ -594,7 +535,8 @@ function RegisterPage() {
                             </div>
                         )}
 
-                        {role === 'student' ? (
+                        {role === 'student'
+                        ? (
                             <CourseSectionSelector
                                 selectedIds={currentAcademic.sectionIds}
                                 onChange={handleSectionIdsChange}
@@ -605,7 +547,8 @@ function RegisterPage() {
                                 disabled={submitting}
                                 error={errors.sectionIds}
                             />
-                        ) : (
+                        )
+                        : (
                             <>
                                 <ClassScheduleEditor
                                     role={role}
@@ -638,7 +581,9 @@ function RegisterPage() {
                                 </button>
                             </div>
                             <dd>
-                                {account.name.trim()} · {account.email.trim().toLowerCase()} · {role === 'student' ? 'Student' : 'Faculty'}
+                                {account.name.trim()} · {account.email.trim().toLowerCase()} · {role === 'student'
+                                    ? 'Student'
+                                    : 'Faculty'}
                             </dd>
                         </div>
 
@@ -660,7 +605,9 @@ function RegisterPage() {
 
                         <div className="review-item">
                             <div className="review-item-head">
-                                <dt>{role === 'student' ? 'Enrollment' : 'Teaching load'}</dt>
+                                <dt>{role === 'student'
+                                    ? 'Enrollment'
+                                    : 'Teaching load'}</dt>
                                 <button
                                     type="button"
                                     className="btn sm"
@@ -672,8 +619,10 @@ function RegisterPage() {
                                 </button>
                             </div>
                             <dd>
-                                {role === 'student' ? (
-                                    currentAcademic.sectionIds.length ? (
+                                {role === 'student'
+                                    ? (
+                                    currentAcademic.sectionIds.length
+                                    ? (
                                         <ul className="review-class-list">
                                             {currentAcademic.sectionIds.map(function (sectionId) {
                                                 const sec = catalog.find(function (item) { return item.id === sectionId; });
@@ -683,17 +632,26 @@ function RegisterPage() {
                                                 return (
                                                     <li key={sec.id}>
                                                         <strong>{sec.courseCode} · {sec.section}</strong>
-                                                        {hasDistinctCourseName(sec) ? ` — ${sec.courseName}` : ''}
-                                                        {sec.facultyName ? ` · ${sec.facultyName}` : ''}
-                                                        {formatSectionSchedule(sec) ? ` · ${formatSectionSchedule(sec)}` : ''}
+                                                        {hasDistinctCourseName(sec)
+                                                            ? ` — ${sec.courseName}`
+                                                            : ''}
+                                                        {sec.facultyName
+                                                            ? ` · ${sec.facultyName}`
+                                                            : ''}
+                                                        {formatSectionSchedule(sec)
+                                                            ? ` · ${formatSectionSchedule(sec)}`
+                                                            : ''}
                                                     </li>
                                                 );
                                             })}
                                         </ul>
-                                    ) : (
+                                    )
+                                    : (
                                         'No course sections selected yet'
                                     )
-                                ) : currentAcademic.classes.length ? (
+                                )
+                                    : currentAcademic.classes.length
+                                        ? (
                                     <ul className="review-class-list">
                                         {currentAcademic.classes.map(function (entry, index) {
                                             return (
@@ -703,7 +661,8 @@ function RegisterPage() {
                                             );
                                         })}
                                     </ul>
-                                ) : (
+                                )
+                                        : (
                                     'No classes added yet'
                                 )}
                             </dd>
@@ -733,7 +692,11 @@ function RegisterPage() {
                         </button>
                     )}
                     <button className="btn primary" type="submit" disabled={submitting}>
-                        {step === 3 ? (submitting ? 'Creating account…' : 'Create account') : 'Continue'}
+                        {step === 3
+                            ? (submitting
+                                ? 'Creating account…'
+                                : 'Create account')
+                            : 'Continue'}
                     </button>
                 </div>
 

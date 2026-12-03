@@ -14,121 +14,106 @@ const CourseSection = require('../models/CourseSectionModel.js');
 const enrollment = require('../utils/enrollment.js');
 const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 
+const SLOT_FIELDS = ['date', 'start', 'end', 'mode', 'location', 'source'];
+
 function slotChanged(existing, desired) {
-    return existing.date !== desired.date
-        || existing.start !== desired.start
-        || existing.end !== desired.end
-        || existing.mode !== desired.mode
-        || existing.location !== desired.location
-        || (existing.campus || '') !== (desired.campus || '')
-        || existing.source !== desired.source;
+    return SLOT_FIELDS.some(field => existing[field] !== desired[field])
+        || (existing.campus || '') !== (desired.campus || '');
 }
 
-function buildReferencedMap(appointments) {
-    var referenced = {};
-    for (var i = 0; i < appointments.length; i++) {
-        referenced[appointments[i].slotId] = true;
-    }
-    return referenced;
+function referencedSlotIds(appointments) {
+    return new Set(appointments.map(appointment => appointment.slotId));
 }
 
 function slotKey(slot) {
     return slot.date + '|' + slot.start + '|' + slot.end;
 }
 
-function reconcileSlotIds(existingSlots, desiredSlots) {
-    var existingById = {};
-    var initialDesiredIds = {};
-    for (var i = 0; i < existingSlots.length; i++) {
-        existingById[existingSlots[i].id] = existingSlots[i];
-    }
-    for (var j = 0; j < desiredSlots.length; j++) {
-        initialDesiredIds[desiredSlots[j].id] = true;
-    }
-
-    var reusableByKey = {};
-    for (var k = 0; k < existingSlots.length; k++) {
-        var oldSlot = existingSlots[k];
-        if (oldSlot.source === 'weekly' && !isWeeklySlotId(oldSlot.id) && !initialDesiredIds[oldSlot.id]) {
-            reusableByKey[slotKey(oldSlot)] = oldSlot;
+function reconcileSlotIds(existingById, desiredSlots) {
+    const desiredIds = new Set(desiredSlots.map(slot => slot.id));
+    const reusableByKey = new Map();
+    for (const slot of existingById.values()) {
+        if (desiredIds.has(slot.id)) {
+            continue;
+        }
+        if (slot.source === 'weekly' && !isWeeklySlotId(slot.id)) {
+            reusableByKey.set(slotKey(slot), slot.id);
         }
     }
 
-    return desiredSlots.map(function (slot) {
-        if (existingById[slot.id]) {
+    return desiredSlots.map(slot => {
+        if (existingById.has(slot.id)) {
             return slot;
         }
-        var key = slotKey(slot);
-        var match = reusableByKey[key];
-        if (!match) {
+        const key = slotKey(slot);
+        const reusableId = reusableByKey.get(key);
+        if (reusableId === undefined) {
             return slot;
         }
-        delete reusableByKey[key];
-        return Object.assign({}, slot, { id: match.id });
+        reusableByKey.delete(key);
+        return { ...slot, id: reusableId };
     });
 }
 
 async function insertNewSlots(newSlots) {
-    for (var i = 0; i < newSlots.length; i++) {
-        var slot = newSlots[i];
+    for (const slot of newSlots) {
         try {
             await db.insertOne(Slot, slot);
         } catch (err) {
-            if (!isDuplicateKey(err, 'id')) throw err;
-            var existing = await db.findOne(Slot, { id: slot.id, facultyId: slot.facultyId });
-            if (!existing || slotChanged(existing, slot)) throw err;
+            if (!isDuplicateKey(err, 'id')) {
+                throw err;
+            }
+            const existing = await db.findOne(Slot, { id: slot.id, facultyId: slot.facultyId });
+            if (!existing || slotChanged(existing, slot)) {
+                throw err;
+            }
         }
     }
 }
 
-async function syncFacultySlots(facultyId, existingSlots, desiredSlots, appointments) {
-    var referenced = buildReferencedMap(appointments);
-    var reconciledDesired = reconcileSlotIds(existingSlots, desiredSlots);
-    var existingById = {};
-    var desiredById = {};
+function planSlotChanges(existingSlots, desiredSlots, appointments) {
+    const existingById = new Map(existingSlots.map(slot => [slot.id, slot]));
+    const reconciledSlots = reconcileSlotIds(existingById, desiredSlots);
+    const desiredIds = new Set(reconciledSlots.map(slot => slot.id));
+    const referencedIds = referencedSlotIds(appointments);
+    const staleIds = existingSlots.map(slot => slot.id)
+        .filter(id => !desiredIds.has(id) && !referencedIds.has(id));
 
-    for (var i = 0; i < existingSlots.length; i++) {
-        existingById[existingSlots[i].id] = existingSlots[i];
-    }
-    for (var j = 0; j < reconciledDesired.length; j++) {
-        desiredById[reconciledDesired[j].id] = reconciledDesired[j];
-    }
-
-    var staleIds = [];
-    for (var k = 0; k < existingSlots.length; k++) {
-        var oldSlot = existingSlots[k];
-        if (!desiredById[oldSlot.id] && !referenced[oldSlot.id]) {
-            staleIds.push(oldSlot.id);
-        }
-    }
-
-    var changedSlots = [];
-    var newSlots = [];
-    for (var m = 0; m < reconciledDesired.length; m++) {
-        var nextSlot = reconciledDesired[m];
-        var current = existingById[nextSlot.id];
+    const changedSlots = [];
+    const newSlots = [];
+    for (const nextSlot of reconciledSlots) {
+        const current = existingById.get(nextSlot.id);
         if (!current) {
             newSlots.push(nextSlot);
-        } else if (!referenced[current.id] && slotChanged(current, nextSlot)) {
+            continue;
+        }
+        if (!referencedIds.has(current.id) && slotChanged(current, nextSlot)) {
             changedSlots.push(nextSlot);
         }
     }
+    return { newSlots, changedSlots, staleIds };
+}
 
+async function removeUnreferencedSlots(facultyId, staleIds) {
+    if (!staleIds.length) {
+        return;
+    }
+    // Recheck references immediately before deleting stale slots.
+    const latestAppointments = await db.findMany(Appointment, { slotId: { $in: staleIds } });
+    const latestReferences = referencedSlotIds(latestAppointments);
+    const removableIds = staleIds.filter(id => !latestReferences.has(id));
+    if (removableIds.length) {
+        await db.deleteMany(Slot, { facultyId, id: { $in: removableIds } });
+    }
+}
+
+async function syncFacultySlots(facultyId, existingSlots, desiredSlots, appointments) {
+    const { newSlots, changedSlots, staleIds } = planSlotChanges(existingSlots, desiredSlots, appointments);
     await insertNewSlots(newSlots);
-
-    for (var u = 0; u < changedSlots.length; u++) {
-        var changed = changedSlots[u];
-        await db.updateOne(Slot, { id: changed.id, facultyId: facultyId }, { $set: changed });
+    for (const changed of changedSlots) {
+        await db.updateOne(Slot, { id: changed.id, facultyId }, { $set: changed });
     }
-
-    if (staleIds.length > 0) {
-        var latestAppointments = await db.findMany(Appointment, { slotId: { $in: staleIds } });
-        var latestReferences = buildReferencedMap(latestAppointments);
-        var removableIds = staleIds.filter(function (id) { return !latestReferences[id]; });
-        if (removableIds.length) {
-            await db.deleteMany(Slot, { facultyId: facultyId, id: { $in: removableIds } });
-        }
-    }
+    await removeUnreferencedSlots(facultyId, staleIds);
 }
 
 function normalizeExceptions(list) {
@@ -144,7 +129,9 @@ function normalizeExceptions(list) {
     sorted.forEach(function (range) {
         var previous = merged[merged.length - 1];
         if (previous && range.start <= format.addDays(previous.end, 1)) {
-            if (range.end > previous.end) previous.end = range.end;
+            if (range.end > previous.end) {
+                previous.end = range.end;
+            }
             return;
         }
         merged.push({ start: range.start, end: range.end });
@@ -172,95 +159,98 @@ function toFacultySlotRecords(slots, facultyId) {
         });
 }
 
+async function loadFacultyScheduleState(facultyId) {
+    var reads = await Promise.all([
+        db.findMany(Slot, { facultyId: facultyId }),
+        db.findMany(CourseSection, { facultyId: facultyId, term: classPolicy.CURRENT_TERM }, '-_id -__v', { lean: true })
+    ]);
+    var slots = reads[0];
+    var facultySlotIds = slots.map(function (slot) { return slot.id; });
+
+    await declineExpiredAppointments();
+    var appointments = facultySlotIds.length
+        ? await db.findMany(Appointment, { slotId: { $in: facultySlotIds } })
+        : [];
+
+    return { slots: slots, sections: reads[1], appointments: appointments };
+}
+
+function normalizePublishedSchedule(schedule, weekly) {
+    return {
+        weekly,
+        exceptions: normalizeExceptions(schedule.exceptions),
+        location: schedule.location.trim(),
+        campus: typeof schedule.campus === 'string' ? schedule.campus.trim() : 'Manila',
+        weeks: schedule.weeks
+    };
+}
+
+function findClassConflict(slots, sections) {
+    for (var i = 0; i < slots.length; i++) {
+        var slot = slots[i];
+        var conflict = enrollment.findClassScheduleConflict(slot, sections);
+        if (conflict) {
+            return {
+                error: 'Weekly schedule overlaps with your ' + conflict.courseCode + ' (' + conflict.section + ') class schedule on ' + slot.date + ' (' + slot.start + '–' + slot.end + ').'
+            };
+        }
+    }
+    return null;
+}
+
 async function publishFacultySchedule(facultyId, schedule) {
     if (!schedule || typeof schedule !== 'object') {
         return { status: 400, data: { ok: false, error: 'A valid schedule is required.' } };
     }
 
-    var rawLocation = schedule.location;
-    var rawExceptions = schedule.exceptions;
-    var clampedWeeks = schedule.weeks;
-    var normalizedWeekly = presentation.normalizeWeeklyRows(schedule.weekly);
-    var inputError = presentation.validateScheduleInputs(rawLocation, normalizedWeekly, rawExceptions);
+    const { location, exceptions, weeks, campus } = schedule;
+    const weekly = presentation.normalizeWeeklyRows(schedule.weekly);
+    const inputError = presentation.validateScheduleInputs(location, weekly, exceptions);
     if (inputError) {
         return { status: 400, data: { ok: false, error: inputError } };
     }
 
-    var faculty = await db.findOne(Faculty, { id: facultyId }, 'id');
+    const faculty = await db.findOne(Faculty, { id: facultyId }, 'id');
     if (faculty == null) {
         return { status: 404, data: { ok: false, error: 'Faculty account not found.' } };
     }
 
-    var reads = await Promise.all([
-        db.findMany(Slot, { facultyId: facultyId }),
-        db.findMany(CourseSection, { facultyId: facultyId, term: classPolicy.CURRENT_TERM }, '-_id -__v', { lean: true })
-    ]);
-    var existingFacultySlots = reads[0];
-    var facultySections = reads[1];
-    var facultySlotIds = existingFacultySlots.map(function (slot) { return slot.id; });
-
-    await declineExpiredAppointments();
-    var facultyAppointments = facultySlotIds.length
-        ? await db.findMany(Appointment, { slotId: { $in: facultySlotIds } })
-        : [];
-
-    var now = new Date();
-    var generated = presentation.publishSchedule({
-        slots: existingFacultySlots,
-        appointments: facultyAppointments,
-        facultyId: facultyId,
-        weekly: normalizedWeekly,
-        exceptions: rawExceptions,
-        location: rawLocation,
-        campus: typeof schedule.campus === 'string' ? schedule.campus.trim() : '',
+    const { slots, sections, appointments } = await loadFacultyScheduleState(facultyId);
+    const now = new Date();
+    const generated = presentation.publishSchedule({
+        slots,
+        appointments,
+        facultyId,
+        weekly,
+        exceptions,
+        location,
+        campus: typeof campus === 'string' ? campus.trim() : '',
         today: businessDate(now),
-        now: now,
-        weeks: clampedWeeks
+        now,
+        weeks
     });
     if (!generated.ok) {
         return { status: 409, data: generated };
     }
 
-    var scheduleDoc = {
-        facultyId: facultyId,
-        weekly: normalizedWeekly,
-        exceptions: normalizeExceptions(rawExceptions),
-        location: rawLocation.trim(),
-        campus: typeof schedule.campus === 'string' ? schedule.campus.trim() : 'Manila',
-        weeks: clampedWeeks
-    };
-
+    const publishedSchedule = normalizePublishedSchedule(schedule, weekly);
+    const scheduleDoc = { facultyId, ...publishedSchedule };
     await new Schedule(scheduleDoc).validate();
 
-    var desiredSlots = toFacultySlotRecords(generated.slots, facultyId);
-    for (var s = 0; s < desiredSlots.length; s++) {
-        var desiredSlot = desiredSlots[s];
-        var conflict = enrollment.findClassScheduleConflict(desiredSlot, facultySections);
-        if (conflict) {
-            return {
-                status: 409,
-                data: {
-                    ok: false,
-                    error: 'Weekly schedule overlaps with your ' + conflict.courseCode + ' (' + conflict.section + ') class schedule on ' + desiredSlot.date + ' (' + desiredSlot.start + '–' + desiredSlot.end + ').'
-                }
-            };
-        }
+    const desiredSlots = toFacultySlotRecords(generated.slots, facultyId);
+    const classConflict = findClassConflict(desiredSlots, sections);
+    if (classConflict) {
+        return { status: 409, data: { ok: false, error: classConflict.error } };
     }
-    await syncFacultySlots(facultyId, existingFacultySlots, desiredSlots, facultyAppointments);
-    await db.updateOne(Schedule, { facultyId: facultyId }, { $set: scheduleDoc }, { upsert: true });
-    var updatedSlots = await db.findMany(Slot, { facultyId: facultyId }, '-_id -__v');
+    await syncFacultySlots(facultyId, slots, desiredSlots, appointments);
+    await db.updateOne(Schedule, { facultyId }, { $set: scheduleDoc }, { upsert: true });
+    const updatedSlots = await db.findMany(Slot, { facultyId }, '-_id -__v');
 
     return {
         status: 200,
         data: {
             ok: true,
-            schedule: {
-                weekly: scheduleDoc.weekly,
-                exceptions: scheduleDoc.exceptions,
-                location: scheduleDoc.location,
-                campus: scheduleDoc.campus,
-                weeks: scheduleDoc.weeks
-            },
+            schedule: publishedSchedule,
             slots: updatedSlots
         }
     };

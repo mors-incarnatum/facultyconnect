@@ -8,11 +8,17 @@ function BookingStepper({ current = 3 }) {
                 return (
                     <li
                         key={label}
-                        className={step < current ? 'complete' : ''}
-                        aria-current={step === current ? 'step' : undefined}
+                        className={step < current
+                            ? 'complete'
+                            : ''}
+                        aria-current={step === current
+                            ? 'step'
+                            : undefined}
                     >
                         <span className="step-indicator" aria-hidden="true">
-                            {step < current ? '✓' : step}
+                            {step < current
+                                ? '✓'
+                                : step}
                         </span>
                         <span>
                             <span className="sr-only">Step </span>

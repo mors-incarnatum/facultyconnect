@@ -6,14 +6,16 @@ import {
     CLASS_MODALITIES,
     MAX_CLASS_ROWS,
     MEETING_DAY_PAIRS,
-    findIntervalByValue,
-    findClassScheduleConflict,
     formatCompactInterval,
     meetingDayLabel,
     modalityLabel,
-    normalizeClassRow,
     validateClassRows,
 } from '../../../shared/classSchedulePolicy.mjs';
+import {
+    clearClassDraftFieldErrors,
+    validateClassDraft,
+} from '../utils/classScheduleDraft.js';
+import { getClassScheduleEditorState } from '../utils/classScheduleEditorState.js';
 
 const EMPTY_DRAFT = {
     courseCode: '',
@@ -30,7 +32,9 @@ function draftFromEntry(entry) {
         courseCode: entry.courseCode || '',
         section: entry.section || '',
         meetingDays: entry.meetingDays || '',
-        interval: entry.startTime && entry.endTime ? `${entry.startTime}|${entry.endTime}` : '',
+        interval: entry.startTime && entry.endTime
+            ? `${entry.startTime}|${entry.endTime}`
+            : '',
         mode: entry.mode || '',
         campus: entry.campus || '',
         room: entry.room || '',
@@ -60,23 +64,14 @@ export default function ClassScheduleEditor({
     const courseCodeRef = useRef(null);
     const shouldFocusCourseRef = useRef(false);
 
-    const isStudent = role === 'student';
-    const heading = isStudent ? 'Your enrollment' : 'Your teaching load';
-    const totalCount = classes.length;
-    const isPanelVisible = !collapsible || panelOpen || editingIndex !== null || totalCount === 0;
-    const scheduleError = validateClassRows(classes);
-    const occupiedEntries = classes
-        .filter(function (_entry, index) { return index !== editingIndex; });
-    const intervalConflicts = new Map(CLASS_INTERVALS.map(function (item) {
-        const conflict = draft.meetingDays
-            ? findClassScheduleConflict({
-                meetingDays: draft.meetingDays,
-                startTime: item.start,
-                endTime: item.end,
-            }, occupiedEntries)
-            : null;
-        return [item.value, conflict];
-    }));
+    const {
+        isStudent,
+        heading,
+        totalCount,
+        isPanelVisible,
+        scheduleError,
+        intervalConflicts,
+    } = getClassScheduleEditorState({ role, classes, collapsible, panelOpen, editingIndex, draft });
     const selectedIntervalConflict = intervalConflicts.get(draft.interval);
 
     useEffect(function () {
@@ -99,97 +94,16 @@ export default function ClassScheduleEditor({
         setDraft(function (prev) {
             return Object.assign({}, prev, { [name]: value });
         });
-        setFieldErrors(function (prev) {
-            if (!prev[name] && !(name === 'meetingDays' && prev.interval)) return prev;
-            const next = Object.assign({}, prev);
-            delete next[name];
-            if (name === 'meetingDays') {
-                delete next.interval;
-            }
-            return next;
-        });
+        setFieldErrors(function (prev) { return clearClassDraftFieldErrors(prev, name); });
         setRowError('');
         setStatusMessage('');
     }
 
-    function validateDraft() {
-        const errors = {};
-        const courseCode = draft.courseCode.trim().toUpperCase();
-        const section = draft.section.trim().toUpperCase();
-        const meetingDays = draft.meetingDays.trim().toUpperCase();
-        const interval = findIntervalByValue(draft.interval);
-        const mode = draft.mode.trim().toLowerCase();
-        const campus = draft.campus.trim();
-        const room = draft.room.trim();
-
-        if (!courseCode || courseCode.length > 24) {
-            errors.courseCode = 'Enter a course code (1 to 24 characters).';
-        }
-        if (!section || section.length > 24) {
-            errors.section = 'Enter a section (1 to 24 characters).';
-        }
-        if (!MEETING_DAY_PAIRS.some(function (pair) { return pair.value === meetingDays; })) {
-            errors.meetingDays = 'Choose MH or TF.';
-        }
-        if (!interval) {
-            errors.interval = 'Choose one of the listed time intervals.';
-        }
-        if (!CLASS_MODALITIES.some(function (item) { return item.value === mode; })) {
-            errors.mode = 'Choose a modality.';
-        }
-        if (!CAMPUSES.includes(campus)) {
-            errors.campus = 'Choose Manila or Laguna.';
-        }
-        if (!room || room.length > 60) {
-            errors.room = 'Enter a room or meeting place (1 to 60 characters).';
-        }
-
-        if (Object.keys(errors).length) {
-            return {
-                ok: false,
-                fieldErrors: errors,
-                message: 'Complete all class details using valid values before saving this class.',
-            };
-        }
-
-        const candidate = normalizeClassRow({
-            courseCode: courseCode,
-            section: section,
-            meetingDays: meetingDays,
-            startTime: interval.start,
-            endTime: interval.end,
-            mode: mode,
-            campus: campus,
-            room: room,
-        });
-
-        const duplicateEditable = classes.some(function (entry, index) {
-            return index !== editingIndex
-                && entry.courseCode.toUpperCase() === candidate.courseCode
-                && entry.section.toUpperCase() === candidate.section;
-        });
-        if (duplicateEditable) {
-            return {
-                ok: false,
-                fieldErrors: { courseCode: 'Already listed.', section: 'Already listed.' },
-                message: 'That course code and section are already listed.',
-            };
-        }
-
-        if (editingIndex === null && totalCount >= MAX_CLASS_ROWS) {
-            return {
-                ok: false,
-                fieldErrors: {},
-                message: `You can list at most ${MAX_CLASS_ROWS} classes.`,
-            };
-        }
-
-        return { ok: true, candidate: candidate };
-    }
-
     function handleSaveClass() {
-        if (disabled) return;
-        const result = validateDraft();
+        if (disabled) {
+            return;
+        }
+        const result = validateClassDraft(draft, classes, editingIndex);
         if (!result.ok) {
             setFieldErrors(result.fieldErrors);
             setRowError(result.message);
@@ -199,7 +113,9 @@ export default function ClassScheduleEditor({
         const nextClasses = editingIndex === null
             ? classes.concat(result.candidate)
             : classes.map(function (entry, idx) {
-                return idx === editingIndex ? result.candidate : entry;
+                return idx === editingIndex
+                    ? result.candidate
+                    : entry;
             });
         const scheduleError = validateClassRows(nextClasses);
         if (scheduleError) {
@@ -226,7 +142,9 @@ export default function ClassScheduleEditor({
 
     function handleEditClass(index) {
         const entry = classes[index];
-        if (!entry || disabled) return;
+        if (!entry || disabled) {
+            return;
+        }
         setDraft(draftFromEntry(entry));
         setEditingIndex(index);
         setPanelOpen(true);
@@ -240,7 +158,9 @@ export default function ClassScheduleEditor({
     }
 
     function handleRemoveClass(index) {
-        if (disabled) return;
+        if (disabled) {
+            return;
+        }
         const target = classes[index];
         const nextClasses = classes.filter(function (_item, idx) { return idx !== index; });
         onChange(nextClasses);
@@ -268,7 +188,9 @@ export default function ClassScheduleEditor({
     }
 
     function handleOpenAddPanel() {
-        if (disabled) return;
+        if (disabled) {
+            return;
+        }
         setDraft(EMPTY_DRAFT);
         setEditingIndex(null);
         setFieldErrors({});
@@ -286,7 +208,9 @@ export default function ClassScheduleEditor({
         }
     }
 
-    const editingEntry = editingIndex !== null ? classes[editingIndex] : null;
+    const editingEntry = editingIndex !== null
+        ? classes[editingIndex]
+        : null;
 
     return (
         <div className="class-editor">
@@ -294,7 +218,9 @@ export default function ClassScheduleEditor({
                 <div className="class-editor-head-main">
                     <h2>{heading}</h2>
                     <span className="profile-count-chip">
-                        {totalCount} {totalCount === 1 ? 'class' : 'classes'}
+                        {totalCount} {totalCount === 1
+                            ? 'class'
+                            : 'classes'}
                     </span>
                 </div>
                 {collapsible && !isPanelVisible && totalCount < MAX_CLASS_ROWS && (
@@ -304,7 +230,9 @@ export default function ClassScheduleEditor({
                         disabled={disabled}
                         onClick={handleOpenAddPanel}
                     >
-                        {isStudent ? '+ Add course' : '+ Add class'}
+                        {isStudent
+                            ? '+ Add course'
+                            : '+ Add class'}
                     </button>
                 )}
             </div>
@@ -320,11 +248,15 @@ export default function ClassScheduleEditor({
                 </div>
             )}
 
-            {totalCount === 0 ? (
+            {totalCount === 0
+                ? (
                 <p className="muted small class-empty">
-                    No {isStudent ? 'classes' : 'teaching load'} added yet. Add each class using its MH or TF meeting pattern and 90-minute period.
+                    No {isStudent
+                        ? 'classes'
+                        : 'teaching load'} added yet. Add each class using its MH or TF meeting pattern and 90-minute period.
                 </p>
-            ) : (
+            )
+                : (
                 <ul className="class-rows">
                     {classes.map(function (entry, index) {
                         const label = `${entry.courseCode} ${entry.section}`;
@@ -332,7 +264,9 @@ export default function ClassScheduleEditor({
                         return (
                             <li
                                 key={`${entry.courseCode}-${entry.section}-${index}`}
-                                className={`class-row${isEditing ? ' is-editing' : ''}`}
+                                className={`class-row${isEditing
+                                    ? ' is-editing'
+                                    : ''}`}
                             >
                                 <div className="class-row-info">
                                     <div className="class-row-title">
@@ -377,7 +311,9 @@ export default function ClassScheduleEditor({
                     <div className="class-editor-panel-head">
                         <h3>
                             {editingIndex === null
-                                ? (isStudent ? 'Add a course' : 'Add a class')
+                                ? (isStudent
+                                    ? 'Add a course'
+                                    : 'Add a class')
                                 : `Editing ${editingEntry?.courseCode} · ${editingEntry?.section}`}
                         </h3>
                         <span className="muted small">
@@ -446,7 +382,9 @@ export default function ClassScheduleEditor({
                                         value={item.value}
                                         disabled={Boolean(conflict)}
                                     >
-                                        {conflict ? `${item.label} — conflicts with ${takenBy}` : item.label}
+                                        {conflict
+                                            ? `${item.label} — conflicts with ${takenBy}`
+                                            : item.label}
                                     </option>
                                 );
                             })}
@@ -486,7 +424,9 @@ export default function ClassScheduleEditor({
                                 value={draft.room}
                                 onChange={handleDraftChange}
                                 onKeyDown={handleInputKeyDown}
-                                placeholder={draft.mode === 'online' ? 'e.g., Zoom / Canvas' : 'e.g., GK201'}
+                                placeholder={draft.mode === 'online'
+                                    ? 'e.g., Zoom / Canvas'
+                                    : 'e.g., GK201'}
                                 maxLength={60}
                                 error={fieldErrors.room}
                                 disabled={disabled}
@@ -507,7 +447,11 @@ export default function ClassScheduleEditor({
                             disabled={disabled}
                             onClick={handleSaveClass}
                         >
-                            {editingIndex === null ? (isStudent ? 'Add course' : 'Add class') : 'Update class'}
+                            {editingIndex === null
+                                ? (isStudent
+                                    ? 'Add course'
+                                    : 'Add class')
+                                : 'Update class'}
                         </button>
                         {(editingIndex !== null || (collapsible && totalCount > 0)) && (
                             <button

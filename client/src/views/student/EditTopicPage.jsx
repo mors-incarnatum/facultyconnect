@@ -26,9 +26,19 @@ function validateTopicForm(form) {
     const subjectError = validateText(form.subject, { required: true, max: 120 });
     const topicError = validateText(form.topic, { required: true, max: 160 });
     const descriptionError = validateText(form.description, { max: 1000 });
-    if (subjectError) nextErrors.subject = subjectError === 'This field is required.' ? 'Enter the subject or course for this consultation.' : subjectError;
-    if (topicError) nextErrors.topic = topicError === 'This field is required.' ? 'Enter a consultation topic.' : topicError;
-    if (descriptionError) nextErrors.description = descriptionError;
+    if (subjectError) {
+        nextErrors.subject = subjectError === 'This field is required.'
+        ? 'Enter the subject or course for this consultation.'
+        : subjectError;
+    }
+    if (topicError) {
+        nextErrors.topic = topicError === 'This field is required.'
+        ? 'Enter a consultation topic.'
+        : topicError;
+    }
+    if (descriptionError) {
+        nextErrors.description = descriptionError;
+    }
     return nextErrors;
 }
 
@@ -37,7 +47,9 @@ function EditTopicPage() {
     const { now } = useClockState();
     const { updateTopic } = useStudentWorkspace();
     const navigate = useNavigate();
-    const appointmentId = a ? a.id : '';
+    const appointmentId = a
+        ? a.id
+        : '';
     const [form, setForm] = useState(function () {
         return buildTopicForm(a);
     });
@@ -78,7 +90,9 @@ function EditTopicPage() {
         }
         const isCourseSpecific = a.consultationType === 'course-specific';
         const nextErrors = validateTopicForm(form);
-        if (isCourseSpecific) delete nextErrors.subject;
+        if (isCourseSpecific) {
+            delete nextErrors.subject;
+        }
         if (Object.keys(nextErrors).length > 0) {
             setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
@@ -89,7 +103,9 @@ function EditTopicPage() {
         setError('');
         try {
             const result = await updateTopic(a.id, {
-                ...(isCourseSpecific ? {} : { subject: form.subject.trim() }),
+                ...(isCourseSpecific
+                    ? {}
+                    : { subject: form.subject.trim() }),
                 topic: form.topic.trim(),
                 description: form.description.trim(),
             });
@@ -115,7 +131,8 @@ function EditTopicPage() {
                 title="Edit consultation topic"
                 subtitle="Update what you would like to discuss before the consultation."
             />
-            {!editable ? (
+            {!editable
+            ? (
                 <div className="card">
                     <div className="notice warn">
                         Topics can only be changed before a pending or confirmed consultation starts.
@@ -124,19 +141,22 @@ function EditTopicPage() {
                         <Link className="btn" to={`/student/appointments?id=${a.id}`}>Back</Link>
                     </div>
                 </div>
-            ) : (
+            )
+            : (
                 <form className="card" onSubmit={handleSubmit} noValidate>
                     <h2 style={{ fontSize: 26, marginBottom: 16 }}>
                         {a.faculty.name} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
                     </h2>
                     {error && <div className="form-error" role="alert">{error}</div>}
                     <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
-                    {a.consultationType === 'course-specific' ? (
+                    {a.consultationType === 'course-specific'
+                    ? (
                         <div className="field">
                             <strong>Course</strong>
                             <div className="muted">{a.subject}</div>
                         </div>
-                    ) : <Field
+                    )
+                    : <Field
                         name="subject"
                         label="Subject / course"
                         required
@@ -165,7 +185,9 @@ function EditTopicPage() {
                     />
                     <div className="btn-row" style={{ marginTop: 0 }}>
                         <button className="btn primary" type="submit" disabled={submitting}>
-                            {submitting ? 'Saving…' : 'Save topic changes'}
+                            {submitting
+                                ? 'Saving…'
+                                : 'Save topic changes'}
                         </button>
                         <Link className="btn" to={`/student/appointments?id=${a.id}`}>Cancel</Link>
                         {a.topic && (

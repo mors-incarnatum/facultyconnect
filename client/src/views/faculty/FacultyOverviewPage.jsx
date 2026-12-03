@@ -59,7 +59,9 @@ function FacultyOverviewPage() {
                                     <div>
                                         <h3>
                                             {student.name || 'Student'}
-                                            {student.pronouns ? ` · ${student.pronouns}` : ''}
+                                            {student.pronouns
+                                                ? ` · ${student.pronouns}`
+                                                : ''}
                                         </h3>
                                         <div className="muted small">{student.program || 'Student'}</div>
                                     </div>

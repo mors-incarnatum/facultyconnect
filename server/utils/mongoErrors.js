@@ -1,5 +1,13 @@
+function isDuplicateKeyError(err) {
+    return Boolean(err && err.code === 11000);
+}
+
+function hasFields(fields) {
+    return Array.isArray(fields) && fields.length > 0;
+}
+
 function isDuplicateKey(err, field) {
-    if (!err || err.code !== 11000) {
+    if (!isDuplicateKeyError(err)) {
         return false;
     }
     if (err.keyPattern) {
@@ -9,23 +17,18 @@ function isDuplicateKey(err, field) {
 }
 
 function isDuplicateKeyOnFields(err, fields) {
-    if (!err || err.code !== 11000 || !Array.isArray(fields) || fields.length === 0) {
+    if (!isDuplicateKeyError(err) || !hasFields(fields)) {
         return false;
     }
-    if (err.keyPattern) {
-        var keys = Object.keys(err.keyPattern);
-        if (keys.length !== fields.length) {
-            return false;
-        }
-        for (var i = 0; i < fields.length; i++) {
-            if (!err.keyPattern[fields[i]]) {
-                return false;
-            }
-        }
-        return true;
+    if (!err.keyPattern) {
+        var indexName = 'index: ' + fields.map(function (f) { return f + '_1'; }).join('_') + ' ';
+        return typeof err.message === 'string' && err.message.indexOf(indexName) !== -1;
     }
-    var indexName = 'index: ' + fields.map(function (f) { return f + '_1'; }).join('_') + ' ';
-    return typeof err.message === 'string' && err.message.indexOf(indexName) !== -1;
+
+    var keys = Object.keys(err.keyPattern);
+    return keys.length === fields.length && keys.every(function (key) {
+        return fields.indexOf(key) !== -1;
+    });
 }
 
 module.exports = {

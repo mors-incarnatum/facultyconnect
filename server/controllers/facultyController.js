@@ -81,8 +81,12 @@ function findSlotById(slots, id) {
 }
 
 function withoutMongoMetadata(record) {
-    if (record == null) return record;
-    var result = record.toObject ? record.toObject() : Object.assign({}, record);
+    if (record == null) {
+        return record;
+    }
+    var result = record.toObject
+        ? record.toObject()
+        : Object.assign({}, record);
     delete result._id;
     delete result.__v;
     delete result.publication;
@@ -133,17 +137,27 @@ async function checkSlotEditable(id, facultyId, facultySlots, now) {
 */
 function buildSlotCandidate(body, facultyId, existing) {
     var mode = body.mode || 'in-person';
-    var rawCampus = typeof body.campus === 'string' ? body.campus.trim() : '';
+    var rawCampus = typeof body.campus === 'string'
+        ? body.campus.trim()
+        : '';
     var campus = mode === 'online'
         ? ''
         : (rawCampus || (existing && existing.campus) || 'Manila');
     return {
         facultyId: facultyId,
-        date: typeof body.date === 'string' ? body.date.trim() : '',
-        start: typeof body.start === 'string' ? body.start.trim() : '',
-        end: typeof body.end === 'string' ? body.end.trim() : '',
+        date: typeof body.date === 'string'
+            ? body.date.trim()
+            : '',
+        start: typeof body.start === 'string'
+            ? body.start.trim()
+            : '',
+        end: typeof body.end === 'string'
+            ? body.end.trim()
+            : '',
         mode: mode,
-        location: typeof body.location === 'string' ? body.location.trim() : '',
+        location: typeof body.location === 'string'
+            ? body.location.trim()
+            : '',
         campus: campus,
         source: 'manual'
     };
@@ -221,13 +235,15 @@ const facultyController = {
                 ? await db.findMany(Student, { id: { $in: studentIds } }, projections.STUDENT_SUMMARY_PROJECTION)
                 : [];
 
-            var schedule = scheduleDoc ? {
+            var schedule = scheduleDoc
+                ? {
                 weekly: scheduleDoc.weekly,
                 exceptions: scheduleDoc.exceptions || [],
                 location: scheduleDoc.location,
                 campus: scheduleDoc.campus || 'Manila',
                 weeks: scheduleDoc.weeks || 4
-            } : null;
+            }
+                : null;
 
             return res.send({
                 ok: true,
@@ -253,7 +269,9 @@ const facultyController = {
         try {
             var facultyId = req.actor.id;
 
-            var status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+            var status = typeof req.query.status === 'string'
+                ? req.query.status.trim()
+                : '';
             var slots = await db.findMany(Slot, { facultyId: facultyId }, 'id');
             var slotIds = slots.map(function (s) {
                 return s.id;
@@ -284,7 +302,9 @@ const facultyController = {
             var effective = related
                 ? await findAppointments({ id: req.params.id, slotId: related.slot.id }, null, [related.slot])
                 : [];
-            var result = effective.length ? effective[0] : null;
+            var result = effective.length
+                ? effective[0]
+                : null;
             if (result != null) {
                 return res.send({ ok: true, appointment: result });
             }
@@ -308,7 +328,9 @@ const facultyController = {
         try {
             var query = { id: req.params.id };
             var body = req.body || {};
-            var status = typeof body.status === 'string' ? body.status.trim() : '';
+            var status = typeof body.status === 'string'
+                ? body.status.trim()
+                : '';
 
             var related = await findFacultyAppointment(query.id, req.actor.id);
             if (related == null) {
@@ -392,7 +414,9 @@ const facultyController = {
                 validation.slotCheck
             )
         ];
-        if (req.params && req.params.id) checks.unshift(validation.validateIdParam);
+        if (req.params && req.params.id) {
+            checks.unshift(validation.validateIdParam);
+        }
         return checks;
     }, serializeFacultyWrite(async function (req, res) {
         try {
@@ -423,10 +447,14 @@ const facultyController = {
 
             var candidate = buildSlotCandidate(body, facultyId, existing);
             var error = presentation.validateSlot(candidate, facultySlots, id)
-                || (!clock.isFutureSlot(candidate, now) ? 'Choose a future date and start time.' : '');
+                || (!clock.isFutureSlot(candidate, now)
+                    ? 'Choose a future date and start time.'
+                    : '');
             if (error) {
                 var isOverlap = error === 'This time overlaps an existing slot.';
-                return res.status(isOverlap ? 409 : 400).send({ ok: false, error: error });
+                return res.status(isOverlap
+                    ? 409
+                    : 400).send({ ok: false, error: error });
             }
             if (!id && !presentation.isRequestOpen(candidate, now)) {
                 var cutoffError = 'Choose a start time more than ' + appointmentPolicy.AUTO_DECLINE_HOURS + ' hours away.';
@@ -448,7 +476,9 @@ const facultyController = {
             }
 
             if (id) {
-                var savedId = existing.source === 'weekly' && !isWeeklySlotId(id) ? weeklySlotId(existing) : id;
+                var savedId = existing.source === 'weekly' && !isWeeklySlotId(id)
+                    ? weeklySlotId(existing)
+                    : id;
                 var write = await db.updateOne(Slot, {
                     id: id,
                     facultyId: facultyId,

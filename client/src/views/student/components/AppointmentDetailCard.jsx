@@ -21,7 +21,9 @@ export default function AppointmentDetailCard({
     const rankDept = [faculty.rank, faculty.department].filter(Boolean).join(' · ');
     const manageable = Boolean(slot) && canManageAppointment(sel, slot, now);
     const hasDescription = Boolean(sel.description && sel.description.trim());
-    const joinLocation = sel.status === 'confirmed' ? sel.joinLocation || '' : '';
+    const joinLocation = sel.status === 'confirmed'
+        ? sel.joinLocation || ''
+        : '';
 
     return (
         <aside className="card detail" aria-label="Appointment details">
@@ -44,7 +46,8 @@ export default function AppointmentDetailCard({
             <button type="button" className="link-btn mobile-details-back" onClick={onBackToList}>
                 ← Back to appointment list
             </button>
-            {slot ? (
+            {slot
+            ? (
                 <>
                     <div className="day">{fmtLong(slot.date)}</div>
                     <div className="time">{fmtTime(slot.start)}–{fmtTime(slot.end)}</div>
@@ -55,25 +58,35 @@ export default function AppointmentDetailCard({
                     </p>
                     <AppointmentGuidance status={sel.status} autoDeclined={sel.autoDeclined} slot={slot} />
                 </>
-            ) : (
+            )
+            : (
                 <p className="muted">Schedule details are unavailable for this appointment.</p>
             )}
             <hr className="divider" />
             {sel.consultationType && (
                 <p className="muted small" style={{ marginTop: 0 }}>
-                    {sel.consultationType === 'course-specific' ? 'Course-specific consultation' : 'General consultation'}
+                    {sel.consultationType === 'course-specific'
+                        ? 'Course-specific consultation'
+                        : 'General consultation'}
                 </p>
             )}
-            <strong>{sel.subject}{sel.topic ? ` · ${sel.topic}` : ''}</strong>
-            {sel.topic ? (
+            <strong>{sel.subject}{sel.topic
+                ? ` · ${sel.topic}`
+                : ''}</strong>
+            {sel.topic
+            ? (
                 hasDescription && <p className="muted" style={{ marginTop: 8 }}>{sel.description}</p>
-            ) : (
+            )
+            : (
                 <p className="muted" style={{ marginTop: 8 }}>No topic added.</p>
             )}
-            {manageable ? (
+            {manageable
+            ? (
                 <div className="actions">
                     <button type="button" className="btn block" onClick={onEditTopic}>
-                        {sel.topic ? 'Edit Topic' : 'Add a topic'}
+                        {sel.topic
+                            ? 'Edit Topic'
+                            : 'Add a topic'}
                     </button>
                     <button type="button" className="link-btn danger" onClick={onCancelAppointment}>
                         Cancel Appointment
@@ -92,7 +105,8 @@ export default function AppointmentDetailCard({
                         </Link>
                     </div>
                 </div>
-            ) : (
+            )
+            : (
                 <p className="muted small" style={{ marginTop: 16 }}>
                     Editing is closed for this appointment.
                 </p>

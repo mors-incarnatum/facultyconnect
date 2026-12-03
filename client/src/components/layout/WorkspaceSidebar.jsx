@@ -64,7 +64,9 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
     const items = NAV[role] || [];
 
     return (
-        <aside className={`sidebar ${open ? 'open' : ''}`.trim()}>
+        <aside className={`sidebar ${open
+            ? 'open'
+            : ''}`.trim()}>
             <div className="mobile-bar">
                 <Link to={`/${role}`} className="brand">FacultyConnect</Link>
                 <button
@@ -75,7 +77,9 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                     aria-controls="workspace-primary-nav"
                     onClick={onToggle}
                 >
-                    {open ? 'Close' : 'Menu'}
+                    {open
+                        ? 'Close'
+                        : 'Menu'}
                 </button>
             </div>
             <div className="collapsible">
@@ -96,8 +100,12 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                             <Link
                                 key={item.to}
                                 to={item.to}
-                                className={active ? 'active' : ''}
-                                aria-current={active ? 'page' : undefined}
+                                className={active
+                                    ? 'active'
+                                    : ''}
+                                aria-current={active
+                                    ? 'page'
+                                    : undefined}
                             >
                                 {item.label}
                             </Link>
@@ -116,17 +124,23 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                         <div className="who" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {user.name}
                         </div>
-                        <div className="role">{role === 'student' ? 'Student' : user.department}</div>
+                        <div className="role">{role === 'student'
+                            ? 'Student'
+                            : user.department}</div>
                     </div>
                 </div>
-                <Link to={`/${role}/help`} aria-current={pathname === `/${role}/help` ? 'page' : undefined}>
+                <Link to={`/${role}/help`} aria-current={pathname === `/${role}/help`
+                    ? 'page'
+                    : undefined}>
                     Help &amp; support
                 </Link>
                 <Link to="/about">
                     About &amp; libraries
                 </Link>
                 <button type="button" className="link-btn" onClick={onSignOut} disabled={logoutPending}>
-                    {logoutPending ? 'Signing out…' : 'Sign out →'}
+                    {logoutPending
+                        ? 'Signing out…'
+                        : 'Sign out →'}
                 </button>
                 <p className="session-note">Connected workspace · changes saved to database.</p>
             </div>

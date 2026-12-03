@@ -12,8 +12,12 @@ export default function BookingConflictPage() {
     const { recommendedSlotsFor, setSelection } = useStudentWorkspace();
     const navigate = useNavigate();
     const rawSlotId = params.get('slot') || '';
-    const slot = getSlot(isSafeRecordId(rawSlotId) ? rawSlotId : null);
-    const f = slot ? getFaculty(slot.facultyId) : null;
+    const slot = getSlot(isSafeRecordId(rawSlotId)
+        ? rawSlotId
+        : null);
+    const f = slot
+        ? getFaculty(slot.facultyId)
+        : null;
     const others = slot && f
         ? recommendedSlotsFor(f.id)
             .filter(function (s) {
@@ -26,7 +30,9 @@ export default function BookingConflictPage() {
         if (f) {
             setSelection({ facultyId: f.id, slotId: (others[0] && others[0].id) || null });
         }
-        navigate(`/student/faculty/calendar${f ? `?faculty=${f.id}` : ''}`, { state: state });
+        navigate(`/student/faculty/calendar${f
+            ? `?faculty=${f.id}`
+            : ''}`, { state: state });
     }
 
     return (
@@ -37,11 +43,13 @@ export default function BookingConflictPage() {
             />
             <div className="card">
                 <span className="badge pending">Slot unavailable</span>
-                {slot && f ? (
+                {slot && f
+                ? (
                     <h2 style={{ fontSize: 26, margin: '14px 0 6px' }}>
                         {f.name} · {fmtLong(slot.date)} · {fmtRange(slot.start, slot.end)}
                     </h2>
-                ) : (
+                )
+                : (
                     <h2 style={{ fontSize: 26, margin: '14px 0 6px' }}>
                         The requested slot is no longer available
                     </h2>

@@ -20,7 +20,9 @@ export function useDetailed() {
         const slot = getSlot(appointment.slotId) || null;
         return Object.assign({}, appointment, {
             slot: slot,
-            faculty: getFaculty(slot ? slot.facultyId : undefined),
+            faculty: getFaculty(slot
+                ? slot.facultyId
+                : undefined),
             student: getStudent(appointment.studentId),
         });
     }, [getSlot, getFaculty, getStudent]);
@@ -87,5 +89,7 @@ export function useAppointment() {
     const ownsAppointment = user && user.role === 'student'
         ? appointment.studentId === user.id
         : Boolean(user && user.role === 'faculty' && slot.facultyId === user.id);
-    return ownsAppointment ? detail(appointment) : null;
+    return ownsAppointment
+        ? detail(appointment)
+        : null;
 }

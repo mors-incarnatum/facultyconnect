@@ -10,14 +10,22 @@ export function validateEmail(value) {
 }
 
 export function validateText(value, { required = false, max = 500 } = {}) {
-    const text = String(value == null ? '' : value);
-    if (required && !text.trim()) return 'This field is required.';
-    if (text.length > max) return `Use ${max} characters or fewer.`;
+    const text = String(value == null
+        ? ''
+        : value);
+    if (required && !text.trim()) {
+        return 'This field is required.';
+    }
+    if (text.length > max) {
+        return `Use ${max} characters or fewer.`;
+    }
     return '';
 }
 
 export function isCalendarDate(value) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) {
+        return false;
+    }
     const date = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
@@ -33,9 +41,13 @@ export function isSafeRecordId(value) {
 }
 
 export function normalizeFieldErrors(value) {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return {};
+    }
     return Object.keys(value).reduce(function (result, key) {
-        if (typeof value[key] !== 'string' || !value[key]) return result;
+        if (typeof value[key] !== 'string' || !value[key]) {
+            return result;
+        }
         const field = key === 'confirmPassword'
             ? 'confirm'
             : key.indexOf('weekly') >= 0

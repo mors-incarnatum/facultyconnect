@@ -7,7 +7,7 @@ import WorkspaceSidebar from './WorkspaceSidebar.jsx';
 import ScheduleDraftGuard from '../ScheduleDraftGuard.jsx';
 import ErrorPage from '../../views/ErrorPage.jsx';
 import {
-    isLeavingAvailability,
+    getDraftGuardTarget,
     useDraftGuardEffects,
     useRouteFocusAndScroll,
 } from './useShellNavigation.js';
@@ -62,7 +62,9 @@ export default function Shell({ role }) {
     }
 
     async function completeSignOut() {
-        if (signingOut) return;
+        if (signingOut) {
+            return;
+        }
         setSigningOut(true);
         loggingOut.current = true;
         try {
@@ -100,27 +102,21 @@ export default function Shell({ role }) {
     }
 
     function handleNavigation(event) {
-        if (
-            !scheduleDraft
-            || event.defaultPrevented
-            || (typeof event.button === 'number' && event.button !== 0)
-            || event.ctrlKey
-            || event.metaKey
-            || event.shiftKey
-            || event.altKey
-        ) {
+        const target = getDraftGuardTarget(event, scheduleDraft);
+        if (!target) {
             return;
         }
-        const target = event.target.closest('a')?.getAttribute('href')?.replace(/^#/, '');
-        if (isLeavingAvailability(target)) {
-            event.preventDefault();
-            event.stopPropagation();
-            handleBlockNavigation(target);
-        }
+        event.preventDefault();
+        event.stopPropagation();
+        handleBlockNavigation(target);
     }
 
-    if (!user && loggingOut.current) { return null; }
-    if (!user) { return <Navigate to="/login" replace state={{ from: pathname + search, role }} />; }
+    if (!user && loggingOut.current) {
+        return null;
+    }
+    if (!user) {
+        return <Navigate to="/login" replace state={{ from: pathname + search, role }} />;
+    }
     if (user.role !== role) {
         return <ErrorPage status={403} recoveryTo={`/${user.role}`} recoveryLabel="Open my workspace" />;
     }
@@ -146,7 +142,9 @@ export default function Shell({ role }) {
             />
             <main className="main" id="workspace-content" ref={main} tabIndex={-1}>
                 <div className="topline">
-                    <span className="eyebrow">{role === 'faculty' ? 'Faculty workspace' : 'Student workspace'}</span>
+                    <span className="eyebrow">{role === 'faculty'
+                        ? 'Faculty workspace'
+                        : 'Student workspace'}</span>
                     <span>{todayLabel(now)}</span>
                 </div>
                 {feedback && (

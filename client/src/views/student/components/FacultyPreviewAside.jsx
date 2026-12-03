@@ -9,9 +9,13 @@ function CalendarSelectionBar({ selFaculty, selSlot, onward, previewRef, conflic
             <div>
                 <strong>
                     {selFaculty.name}
-                    {selSlot ? ` · ${fmtShort(selSlot.date)} · ${fmtRange(selSlot.start, selSlot.end)}` : ''}
+                    {selSlot
+                        ? ` · ${fmtShort(selSlot.date)} · ${fmtRange(selSlot.start, selSlot.end)}`
+                        : ''}
                 </strong>
-                <p>{selSlot ? `${modeLabel(selSlot)} · ${formatSlotLocation(selSlot)}` : 'No open consultation times at the moment.'}</p>
+                <p>{selSlot
+                    ? `${modeLabel(selSlot)} · ${formatSlotLocation(selSlot)}`
+                    : 'No open consultation times at the moment.'}</p>
                 {conflict && (
                     <p className="class-conflict-note" role="status">
                         Overlaps with your {conflict.courseCode} ({conflict.section}) class ({fmtRange(conflict.start, conflict.end)}).
@@ -51,7 +55,9 @@ export default function FacultyPreviewAside({
         return null;
     }
 
-    const selConflict = selSlot && typeof findClassConflict === 'function' ? findClassConflict(selSlot) : null;
+    const selConflict = selSlot && typeof findClassConflict === 'function'
+        ? findClassConflict(selSlot)
+        : null;
 
     if (view === 'calendar') {
         return (
@@ -68,7 +74,9 @@ export default function FacultyPreviewAside({
 
     const subjectsText = (selFaculty.subjects || []).join(' · ');
     const coursesText = (selFaculty.courses || []).join(' and ');
-    const specialties = Array.isArray(selFaculty.specialties) ? selFaculty.specialties : [];
+    const specialties = Array.isArray(selFaculty.specialties)
+        ? selFaculty.specialties
+        : [];
     const otherSlots = selSlot
         ? options.filter(function (s) { return s.id !== selSlot.id; }).slice(0, 4)
         : [];
@@ -125,21 +133,29 @@ export default function FacultyPreviewAside({
                 </div>
             )}
             <hr className="divider" />
-            {selSlot ? (
+            {selSlot
+            ? (
                 <>
-                    <span className={`badge ${selConflict ? 'class-conflict-badge' : ''}`.trim()}>
-                        {selConflict ? `Class conflict · ${selConflict.courseCode} ${selConflict.section}` : 'Available'}
+                    <span className={`badge ${selConflict
+                        ? 'class-conflict-badge'
+                        : ''}`.trim()}>
+                        {selConflict
+                            ? `Class conflict · ${selConflict.courseCode} ${selConflict.section}`
+                            : 'Available'}
                     </span>
                     <div className="when-big">{fmtLong(selSlot.date)}</div>
                     <div className="time-big">{fmtRange(selSlot.start, selSlot.end)}</div>
                     <p className="muted" style={{ marginBottom: 16 }}>
                         {modeLabel(selSlot)} · 30 minutes<br />{formatSlotLocation(selSlot)}
                     </p>
-                    {selConflict ? (
+                    {selConflict
+                    ? (
                         <p className="class-conflict-note" role="status" style={{ marginBottom: 12 }}>
                             Overlaps with your {selConflict.courseCode} ({selConflict.section}) class ({fmtRange(selConflict.start, selConflict.end)}). Pick another time below.
                         </p>
-                    ) : canConsult ? (
+                    )
+                    : canConsult
+                            ? (
                         <Link
                             className="btn primary block"
                             to={`/student/request?slot=${selSlot.id}`}
@@ -147,7 +163,8 @@ export default function FacultyPreviewAside({
                         >
                             Request consultation →
                         </Link>
-                    ) : (
+                    )
+                            : (
                         <p className="notice" role="status">
                             {selFaculty.offersGeneralConsultations === true
                                 ? 'This faculty member accepts general consultation requests. Choose a time from the calendar.'
@@ -158,12 +175,16 @@ export default function FacultyPreviewAside({
                         <strong>Other available times</strong>
                         <ul>
                             {otherSlots.map(function (s) {
-                                const c = typeof findClassConflict === 'function' ? findClassConflict(s) : null;
+                                const c = typeof findClassConflict === 'function'
+                                    ? findClassConflict(s)
+                                    : null;
                                 return (
                                     <li key={s.id}>
                                         <button type="button" onClick={function () { onPickSlot(s); }}>
                                             {fmtShort(s.date)} · {fmtRange(s.start, s.end)}
-                                            {c ? ` (Conflicts with ${c.courseCode})` : ''}
+                                            {c
+                                                ? ` (Conflicts with ${c.courseCode})`
+                                                : ''}
                                         </button>
                                     </li>
                                 );
@@ -174,7 +195,8 @@ export default function FacultyPreviewAside({
                         </ul>
                     </div>
                 </>
-            ) : (
+            )
+            : (
                 <div className="notice warn">
                     {canConsult
                         ? 'No open consultation times at the moment.'

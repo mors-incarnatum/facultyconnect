@@ -16,23 +16,45 @@ const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 const MAX_ID_RETRIES = 3;
 
 function isDuplicateKey(err, field) {
-    if (!err || err.code !== 11000) return false;
+    if (!err || err.code !== 11000) {
+        return false;
+    }
     return Boolean(err.keyPattern && err.keyPattern[field]);
 }
 
 function parseAccountData(rawBody) {
     const body = rawBody || {};
     return {
-        role: typeof body.role === 'string' ? body.role.trim().toLowerCase() : '',
-        name: typeof body.name === 'string' ? body.name.trim() : '',
-        email: typeof body.email === 'string' ? body.email.trim().toLowerCase() : '',
-        department: typeof body.department === 'string' ? body.department.trim() : '',
-        campus: typeof body.campus === 'string' && body.campus.trim() ? body.campus.trim() : 'Manila',
-        program: typeof body.program === 'string' && body.program.trim() ? body.program.trim() : 'Undeclared',
-        yearLevel: typeof body.yearLevel === 'string' ? body.yearLevel.trim() : '',
-        sectionIds: Array.isArray(body.sectionIds) ? body.sectionIds : [],
-        classes: Array.isArray(body.classes) ? body.classes : [],
-        password: typeof body.password === 'string' ? body.password : ''
+        role: typeof body.role === 'string'
+            ? body.role.trim().toLowerCase()
+            : '',
+        name: typeof body.name === 'string'
+            ? body.name.trim()
+            : '',
+        email: typeof body.email === 'string'
+            ? body.email.trim().toLowerCase()
+            : '',
+        department: typeof body.department === 'string'
+            ? body.department.trim()
+            : '',
+        campus: typeof body.campus === 'string' && body.campus.trim()
+            ? body.campus.trim()
+            : 'Manila',
+        program: typeof body.program === 'string' && body.program.trim()
+            ? body.program.trim()
+            : 'Undeclared',
+        yearLevel: typeof body.yearLevel === 'string'
+            ? body.yearLevel.trim()
+            : '',
+        sectionIds: Array.isArray(body.sectionIds)
+            ? body.sectionIds
+            : [],
+        classes: Array.isArray(body.classes)
+            ? body.classes
+            : [],
+        password: typeof body.password === 'string'
+            ? body.password
+            : ''
     };
 }
 
@@ -69,7 +91,9 @@ async function createFacultyAccount(accountData) {
         bio: 'Profile details coming soon.'
     });
 
-    if (!faculty) return null;
+    if (!faculty) {
+        return null;
+    }
     let scheduleCreated = false;
     let syncResult = null;
     try {
@@ -81,7 +105,9 @@ async function createFacultyAccount(accountData) {
             campus: accountData.campus,
             weeks: 4
         });
-        if (!schedule) throw new Error('Schedule initialization failed.');
+        if (!schedule) {
+            throw new Error('Schedule initialization failed.');
+        }
         scheduleCreated = true;
 
         if (accountData.classes.length) {
@@ -142,7 +168,9 @@ async function createStudentAccount(accountData) {
         enrolledTerm: classPolicy.CURRENT_TERM,
         enrolledSectionIds: []
     });
-    if (!student) return null;
+    if (!student) {
+        return null;
+    }
 
     try {
         if (accountData.sectionIds.length > 0) {
@@ -182,7 +210,9 @@ async function createAccountWithRetry(createAccount, accountData) {
         try {
             return await createAccount(accountData);
         } catch (err) {
-            if (isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) continue;
+            if (isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) {
+                continue;
+            }
             throw err;
         }
     }

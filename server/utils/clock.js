@@ -9,7 +9,9 @@ function toNowMs(now) {
 
 function slotTime(slot, field) {
     var key = field || 'start';
-    return slot ? businessSlotTime(slot.date, slot[key]) : NaN;
+    return slot
+        ? businessSlotTime(slot.date, slot[key])
+        : NaN;
 }
 
 function hasEnded(slot, now) {

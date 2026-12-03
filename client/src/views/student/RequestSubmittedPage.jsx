@@ -13,7 +13,9 @@ export default function RequestSubmittedPage() {
         return <AppointmentNotFound />;
     }
 
-    const title = a.status === 'pending' ? 'Your request has been sent' : 'Your consultation request';
+    const title = a.status === 'pending'
+        ? 'Your request has been sent'
+        : 'Your consultation request';
     const subtitle = a.status === 'pending'
         ? 'Your time is reserved while you wait for faculty approval.'
         : 'View the latest status and details in My appointments.';

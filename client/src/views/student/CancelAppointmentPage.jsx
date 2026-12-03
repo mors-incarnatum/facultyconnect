@@ -10,7 +10,7 @@ import AppointmentConfirmCard from '../shared/AppointmentConfirmCard.jsx';
 export default function CancelAppointmentPage() {
     const a = useAppointment();
     const { now } = useClockState();
-    const { setStatus } = useStudentWorkspace();
+    const { cancelAppointment } = useStudentWorkspace();
     const navigate = useNavigate();
 
     if (!a || !a.slot || !a.faculty) {
@@ -20,7 +20,7 @@ export default function CancelAppointmentPage() {
     const active = canManageAppointment(a, a.slot, now);
 
     async function handleCancel() {
-        const result = await setStatus(a.id, 'cancelled');
+        const result = await cancelAppointment(a.id);
         if (result.ok) {
             navigate(`/student/appointments/${a.id}/cancelled`);
         }

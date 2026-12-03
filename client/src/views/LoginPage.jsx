@@ -29,8 +29,12 @@ function LoginPage() {
     const [retryingHydration, setRetryingHydration] = useState(false);
 
     function destination(role) {
-        const from = location.state ? location.state.from : undefined;
-        return isAllowedReturnPath(from, role) ? from : `/${role}`;
+        const from = location.state
+            ? location.state.from
+            : undefined;
+        return isAllowedReturnPath(from, role)
+            ? from
+            : `/${role}`;
     }
 
     function handleChange(event) {
@@ -53,10 +57,16 @@ function LoginPage() {
         }
         const email = form.email.trim().toLowerCase();
         const nextErrors = {};
-        if (!email) nextErrors.email = 'Enter your email address.';
-        else if (!validateEmail(email)) nextErrors.email = 'Enter a valid email address.';
-        if (!form.password) nextErrors.password = 'Enter your password.';
-        else if (utf8ByteLength(form.password) > 72) nextErrors.password = 'Password is too long. Use a shorter password.';
+        if (!email) {
+            nextErrors.email = 'Enter your email address.';
+        } else if (!validateEmail(email)) {
+            nextErrors.email = 'Enter a valid email address.';
+        }
+        if (!form.password) {
+            nextErrors.password = 'Enter your password.';
+        } else if (utf8ByteLength(form.password) > 72) {
+            nextErrors.password = 'Password is too long. Use a shorter password.';
+        }
         if (Object.keys(nextErrors).length) {
             setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
@@ -82,7 +92,9 @@ function LoginPage() {
     }
 
     async function retryWorkspace() {
-        if (retryingHydration || !user) return;
+        if (retryingHydration || !user) {
+            return;
+        }
         setRetryingHydration(true);
         setError('');
         try {
@@ -111,14 +123,18 @@ function LoginPage() {
                     <div className="form-error" role="alert">
                         {loadError || error}
                         <button className="btn" type="button" onClick={retryWorkspace} disabled={retryingHydration} style={{ marginLeft: 8 }}>
-                            {retryingHydration ? 'Retrying…' : 'Retry workspace load'}
+                            {retryingHydration
+                                ? 'Retrying…'
+                                : 'Retry workspace load'}
                         </button>
                     </div>
                 )}
                 <Field name="email" label="Email address" type="email" value={form.email} onChange={handleChange} autoComplete="username" spellCheck={false} error={errors.email} maxLength={254} required />
                 <Field name="password" label="Password" type="password" value={form.password} onChange={handleChange} autoComplete="current-password" error={errors.password} required />
                 <button className="btn primary block" type="submit" disabled={submitting}>
-                    {submitting ? 'Signing in…' : 'Sign in'}
+                    {submitting
+                        ? 'Signing in…'
+                        : 'Sign in'}
                 </button>
                 <p className="hint">Your account role determines the workspace you can access.</p>
 

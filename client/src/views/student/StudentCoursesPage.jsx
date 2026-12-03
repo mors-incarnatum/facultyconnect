@@ -45,11 +45,16 @@ export default function StudentCoursesPage() {
                 <div className="section-heading-row">
                     <div>
                         <h2>{user?.enrolledTerm || 'Current term'}</h2>
-                        <p className="muted small">{user?.program || 'Student'}{user?.yearLevel ? ` · ${user.yearLevel}` : ''}</p>
+                        <p className="muted small">{user?.program || 'Student'}{user?.yearLevel
+                            ? ` · ${user.yearLevel}`
+                            : ''}</p>
                     </div>
-                    <span className="profile-tag">{sections.length} enrolled {sections.length === 1 ? 'course' : 'courses'}</span>
+                    <span className="profile-tag">{sections.length} enrolled {sections.length === 1
+                        ? 'course'
+                        : 'courses'}</span>
                 </div>
-                {sections.length ? (
+                {sections.length
+                ? (
                     <div className="table-scroll">
                         <table className="table enrolled-schedule-table">
                             <thead><tr><th>Course</th><th>Section</th><th>Meeting days, times, and locations</th><th>Faculty</th></tr></thead>
@@ -60,7 +65,9 @@ export default function StudentCoursesPage() {
                                         <tr key={section.id}>
                                             <td>
                                                 <strong>{section.courseCode}</strong>
-                                                {hasDistinctCourseName(section) ? <div className="muted small">{section.courseName}</div> : null}
+                                                {hasDistinctCourseName(section)
+                                                    ? <div className="muted small">{section.courseName}</div>
+                                                    : null}
                                             </td>
                                             <td>{section.section}</td>
                                             <td>{formatSectionSchedule(section)}</td>
@@ -71,7 +78,8 @@ export default function StudentCoursesPage() {
                             </tbody>
                         </table>
                     </div>
-                ) : (
+                )
+                : (
                     <StatusState
                         layout="inline"
                         tone="empty"
@@ -84,7 +92,9 @@ export default function StudentCoursesPage() {
 
             <section className="card" style={{ marginTop: 20 }}>
                 <h2>Faculty for your enrolled courses</h2>
-                {!facultyRows.length ? <p className="muted">Faculty mappings will appear once your courses match a faculty member’s teaching load for this term.</p> : (
+                {!facultyRows.length
+                ? <p className="muted">Faculty mappings will appear once your courses match a faculty member’s teaching load for this term.</p>
+                : (
                     <div className="mapped-faculty-list">
                         {facultyRows.map(function (row) {
                             return (

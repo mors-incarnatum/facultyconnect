@@ -16,7 +16,9 @@ function PublishedSlotDay({ date, entries = [], referencedSlotIds }) {
             <summary>
                 <span className="published-day-title">{fmtShort(date)}</span>
                 <span className="published-day-counts">
-                    {entries.length} {entries.length === 1 ? 'slot' : 'slots'} · {entries.filter(function (entry) { return entry.requestOpen && !entry.holder; }).length} available · {reservedCount} reserved
+                    {entries.length} {entries.length === 1
+                        ? 'slot'
+                        : 'slots'} · {entries.filter(function (entry) { return entry.requestOpen && !entry.holder; }).length} available · {reservedCount} reserved
                 </span>
             </summary>
             <div className="published-day-slots">
@@ -32,15 +34,21 @@ function PublishedSlotDay({ date, entries = [], referencedSlotIds }) {
                                     {modeLabel(slot)} · {formatSlotLocation(slot)}{closedNote}
                                 </span>
                             </div>
-                            <StatusBadge status={(holder && holder.status) || (requestOpen ? 'available' : 'closed')} />
+                            <StatusBadge status={(holder && holder.status) || (requestOpen
+                                ? 'available'
+                                : 'closed')} />
                             <div className="slot-actions">
-                                {holder ? (
+                                {holder
+                                    ? (
                                     <Link className="btn" to={`/faculty/consultations/${holder.id}`}>
                                         View appointment
                                     </Link>
-                                ) : referencedSlotIds?.has(slot.id) ? (
+                                )
+                                    : referencedSlotIds?.has(slot.id)
+                                        ? (
                                     <span className="muted small">History retained</span>
-                                ) : (
+                                )
+                                        : (
                                     <>
                                         <Link className="btn" to={`/faculty/availability/${slot.id}/edit`}>Edit</Link>
                                         <Link className="btn" to={`/faculty/availability/${slot.id}/remove`}>Remove</Link>

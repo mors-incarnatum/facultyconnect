@@ -19,7 +19,9 @@ export default function FacultyCalendarPane({
                 viewActions={<ViewModeToggle view="calendar" onSelectView={onSelectView} />}
                 facultyIds={results.map(function (f) { return f.id; })}
                 studentId={userId}
-                pickedSlotId={selSlot ? selSlot.id : undefined}
+                pickedSlotId={selSlot
+                    ? selSlot.id
+                    : undefined}
                 onPick={onPickSlots}
             />
             {sameTime.length > 1 && (
@@ -37,7 +39,9 @@ export default function FacultyCalendarPane({
                                     className="btn sm"
                                     onClick={function () { onPickSlot(s); }}
                                 >
-                                    {match ? match.name : 'Faculty'}
+                                    {match
+                                        ? match.name
+                                        : 'Faculty'}
                                 </button>
                             );
                         })}
@@ -47,7 +51,8 @@ export default function FacultyCalendarPane({
             <details className="calendar-coming-up">
                 <summary>Coming up</summary>
                 <div className="next-week">
-                    {upNext.length ? (
+                    {upNext.length
+                    ? (
                         upNext.map(function ({ s, f }) {
                             const shortName = (f.name || '').replace(/^(Dr\.|Prof\.)\s*/, '');
                             return (
@@ -62,7 +67,8 @@ export default function FacultyCalendarPane({
                                 </button>
                             );
                         })
-                    ) : (
+                    )
+                    : (
                         <span className="muted">No open times for this search.</span>
                     )}
                 </div>

@@ -36,9 +36,11 @@ export default function HomePage() {
                         <div className="muted small">{UNIVERSITY}</div>
                     </div>
                     <div className="btn-row" style={{ margin: 0 }}>
-                        {user ? (
+                        {user
+                        ? (
                             <Link className="btn primary" to={`/${user.role}`}>Open my workspace</Link>
-                        ) : (
+                        )
+                        : (
                             <>
                                 <Link className="btn" to="/register">Register</Link>
                                 <Link className="btn primary" to="/login">Sign in</Link>
@@ -51,8 +53,12 @@ export default function HomePage() {
                     Faculty publish their consultation times. Students find the right person and request a time slot. Everyone can follow the request status in one place.
                 </p>
                 <div className="btn-row" style={{ marginTop: 0 }}>
-                    <Link to={user ? `/${user.role}` : '/login'} className="btn primary">
-                        {user ? 'Open my workspace' : 'Sign in to get started'}
+                    <Link to={user
+                        ? `/${user.role}`
+                        : '/login'} className="btn primary">
+                        {user
+                            ? 'Open my workspace'
+                            : 'Sign in to get started'}
                     </Link>
                     {!user && <Link to="/register" className="btn">Create an account</Link>}
                 </div>
@@ -76,7 +82,8 @@ export default function HomePage() {
                     <p className="muted" style={{ textAlign: 'center', marginBottom: 24, fontSize: 14 }}>
                         Connect with professors across Software Technology, Computer Technology, and Information Technology.
                     </p>
-                    {featuredFaculty.length === 0 ? (
+                    {featuredFaculty.length === 0
+                    ? (
                         <StatusState
                             tone="empty"
                             icon="user"
@@ -87,7 +94,8 @@ export default function HomePage() {
                                     : 'Sign in or create an account to explore faculty profiles and consultation hours.'
                             }
                         />
-                    ) : (
+                    )
+                    : (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
                             {featuredFaculty.map(function (f) {
                                 const subtitle = [f.rank, f.department].filter(Boolean).join(' · ');
@@ -99,11 +107,13 @@ export default function HomePage() {
                                             {subtitle && (
                                                 <div className="muted small" style={{ marginBottom: 6 }}>{subtitle}</div>
                                             )}
-                                            {f.motto ? (
+                                            {f.motto
+                                            ? (
                                                 <p className="muted small" style={{ fontStyle: 'italic', margin: 0, lineHeight: 1.4 }}>
                                                     “{f.motto}”
                                                 </p>
-                                            ) : null}
+                                            )
+                                            : null}
                                         </div>
                                     </div>
                                 );

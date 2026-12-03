@@ -1,6 +1,7 @@
 import Field from '../../../components/Field.jsx';
 import { CAMPUS_OPTIONS, intervalsOf } from '../../../utils/presentation.js';
 import CopyHoursDrawer from './CopyHoursDrawer.jsx';
+import { groupWeeklyScheduleRows } from './weeklyScheduleViewModel.js';
 
 const WEEK_OPTIONS = [
     { value: 1, label: '1 week' },
@@ -81,7 +82,8 @@ function IntervalRow({
                 })}
             </Field>
             <div className="interval-actions">
-                {intervalIndex === 0 ? (
+                {intervalIndex === 0
+                ? (
                     <>
                         <button
                             type="button"
@@ -94,7 +96,9 @@ function IntervalRow({
                         </button>
                         <button
                             type="button"
-                            className={`btn copy-btn ${isCopyingThisDay ? 'active' : ''}`}
+                            className={`btn copy-btn ${isCopyingThisDay
+                                ? 'active'
+                                : ''}`}
                             aria-label={`Copy ${row.day} hours to other days`}
                             aria-expanded={isCopyingThisDay}
                             disabled={!row.enabled}
@@ -104,7 +108,8 @@ function IntervalRow({
                             Copy to…
                         </button>
                     </>
-                ) : (
+                )
+                : (
                     <button
                         type="button"
                         className="btn interval-remove"
@@ -118,27 +123,6 @@ function IntervalRow({
             </div>
         </div>
     );
-}
-
-const SCHEDULE_GROUPS = [
-    { id: 'MH', title: 'MH · Monday & Thursday', days: ['Monday', 'Thursday'] },
-    { id: 'TF', title: 'TF · Tuesday & Friday', days: ['Tuesday', 'Friday'] },
-    { id: 'W', title: 'W · Wednesday', days: ['Wednesday'] },
-];
-
-function groupCampuses(rows) {
-    const set = new Set();
-    for (const item of rows) {
-        if (!item.row.enabled) {
-            continue;
-        }
-        for (const interval of intervalsOf(item.row)) {
-            if (interval.campus) {
-                set.add(interval.campus);
-            }
-        }
-    }
-    return Array.from(set).join(' / ');
 }
 
 export default function WeeklyScheduleEditor({
@@ -156,23 +140,10 @@ export default function WeeklyScheduleEditor({
     onCancelCopy,
     onWeeksChange,
 }) {
-    const horizonText = publishWeeks === 1 ? '1 week' : `${publishWeeks} weeks`;
-    const dayIndexByName = new Map();
-    draft.weekly.forEach(function (row, idx) {
-        dayIndexByName.set(row.day, idx);
-    });
-
-    const groupedRows = SCHEDULE_GROUPS.map(function (group) {
-        const items = group.days
-            .filter(function (day) { return dayIndexByName.has(day); })
-            .map(function (day) {
-                const dayIndex = dayIndexByName.get(day);
-                return { row: draft.weekly[dayIndex], dayIndex: dayIndex };
-            });
-        return Object.assign({}, group, { items: items, campuses: groupCampuses(items) });
-    }).filter(function (group) {
-        return group.items.length > 0;
-    });
+    const horizonText = publishWeeks === 1
+        ? '1 week'
+        : `${publishWeeks} weeks`;
+    const groupedRows = groupWeeklyScheduleRows(draft.weekly);
 
     return (
         <section className="card recurring-hours" id="weekly" tabIndex={-1}>
@@ -194,13 +165,17 @@ export default function WeeklyScheduleEditor({
                                 <div className="schedule-day" role="group" aria-label={`${row.day} hours`} key={row.day}>
                                     <span className="schedule-day-label">{row.day}</span>
                                     <button
-                                        className={`btn day-toggle ${row.enabled ? 'primary' : ''}`}
+                                        className={`btn day-toggle ${row.enabled
+                                            ? 'primary'
+                                            : ''}`}
                                         type="button"
                                         aria-label={`${row.day} availability`}
                                         aria-pressed={row.enabled}
                                         onClick={function () { onUpdateDay(dayIndex, { enabled: !row.enabled }); }}
                                     >
-                                        {row.enabled ? '● On' : '○ Off'}
+                                        {row.enabled
+                                            ? '● On'
+                                            : '○ Off'}
                                     </button>
                                     <div className="schedule-intervals">
                                         {intervals.map(function (interval, intervalIndex) {
@@ -232,7 +207,9 @@ export default function WeeklyScheduleEditor({
                                                         });
                                                     }}
                                                     onToggleCopyDrawer={function () {
-                                                        onToggleCopyDrawer(isCopyingThisDay ? null : dayIndex);
+                                                        onToggleCopyDrawer(isCopyingThisDay
+                                                            ? null
+                                                            : dayIndex);
                                                     }}
                                                 />
                                             );

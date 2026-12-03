@@ -88,10 +88,14 @@ export function fmtTime(hhmm, withSuffix = true) {
         return '';
     }
     let [h, m] = parts;
-    const suffix = h >= 12 ? 'PM' : 'AM';
+    const suffix = h >= 12
+        ? 'PM'
+        : 'AM';
     h = h % 12 || 12;
     const base = `${h}:${String(m).padStart(2, '0')}`;
-    return withSuffix ? `${base} ${suffix}` : base;
+    return withSuffix
+        ? `${base} ${suffix}`
+        : base;
 }
 
 export function fmtRange(start, end) {
@@ -100,8 +104,12 @@ export function fmtRange(start, end) {
     if (!startParts || !endParts) {
         return '';
     }
-    const sSuffix = startParts[0] >= 12 ? 'PM' : 'AM';
-    const eSuffix = endParts[0] >= 12 ? 'PM' : 'AM';
+    const sSuffix = startParts[0] >= 12
+        ? 'PM'
+        : 'AM';
+    const eSuffix = endParts[0] >= 12
+        ? 'PM'
+        : 'AM';
     if (sSuffix === eSuffix) {
         return `${fmtTime(start, false)}–${fmtTime(end)}`;
     }

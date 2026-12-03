@@ -23,26 +23,34 @@ function hasCompleteSlot(slot) {
 
 export default function AvailabilityOutcomePage({ removed = false }) {
     const { state } = useLocation();
-    const copy = removed ? OUTCOME_COPY.removed : OUTCOME_COPY.saved;
+    const copy = removed
+        ? OUTCOME_COPY.removed
+        : OUTCOME_COPY.saved;
     const weeks = Number(state && state.weeks) || 4;
     const slot = state && state.slot;
     const published = Boolean(state && state.published);
-    const horizonText = weeks === 1 ? '1 week' : `${weeks} weeks`;
+    const horizonText = weeks === 1
+        ? '1 week'
+        : `${weeks} weeks`;
 
     return (
         <>
             <PageHead title={copy.title} subtitle={copy.subtitle} />
             <div className="notice">{copy.notice}</div>
             <div className="card faculty-spaced">
-                {hasCompleteSlot(slot) ? (
+                {hasCompleteSlot(slot)
+                ? (
                     <>
                         <h2>{copy.slotHeading}</h2>
                         <p className="faculty-spaced">
                             {fmtShort(slot.date)} · {fmtRange(slot.start, slot.end)}
                         </p>
-                        <p className="muted">One appointment{slot.location ? ` · ${slot.location}` : ''}</p>
+                        <p className="muted">One appointment{slot.location
+                            ? ` · ${slot.location}`
+                            : ''}</p>
                     </>
-                ) : (
+                )
+                : (
                     <p>
                         {published
                             ? `Weekly hours and date exceptions have been published for the next ${horizonText}.`

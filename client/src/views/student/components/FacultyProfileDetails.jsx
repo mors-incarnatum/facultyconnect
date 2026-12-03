@@ -3,9 +3,15 @@ import Avatar from '../../../components/Avatar.jsx';
 export default function FacultyProfileDetails({ faculty }) {
     const f = faculty;
     const deptLine = [f.department, f.email].filter(Boolean).join(' · ');
-    const specialties = Array.isArray(f.specialties) ? f.specialties : [];
-    const subjects = Array.isArray(f.subjects) ? f.subjects : [];
-    const courses = Array.isArray(f.courses) ? f.courses : [];
+    const specialties = Array.isArray(f.specialties)
+        ? f.specialties
+        : [];
+    const subjects = Array.isArray(f.subjects)
+        ? f.subjects
+        : [];
+    const courses = Array.isArray(f.courses)
+        ? f.courses
+        : [];
 
     return (
         <div className="card profile-card">
@@ -83,7 +89,9 @@ export default function FacultyProfileDetails({ faculty }) {
                 <dt>Department</dt>
                 <dd>{f.department || '—'}</dd>
                 <dt>Subjects</dt>
-                <dd>{subjects.length ? subjects.join(', ') : '—'}</dd>
+                <dd>{subjects.length
+                    ? subjects.join(', ')
+                    : '—'}</dd>
                 <dt>Courses</dt>
                 <dd>
                     <div className="profile-tags" style={{ marginTop: 2 }}>

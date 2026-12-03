@@ -11,12 +11,16 @@ export default function FormErrorSummary({ errors, title = 'Please review the fo
 
     useEffect(function () {
         const submittedAgain = previousSubmitAttempt.current !== submitAttempt;
-        if (hasErrors && (!hadErrors.current || submittedAgain) && ref.current) ref.current.focus();
+        if (hasErrors && (!hadErrors.current || submittedAgain) && ref.current) {
+            ref.current.focus();
+        }
         hadErrors.current = hasErrors;
         previousSubmitAttempt.current = submitAttempt;
     }, [hasErrors, submitAttempt]);
 
-    if (!hasErrors) return null;
+    if (!hasErrors) {
+        return null;
+    }
     return (
         <div className="form-error" role="alert" tabIndex={-1} ref={ref} aria-label="Form errors">
             <strong>{title}</strong>

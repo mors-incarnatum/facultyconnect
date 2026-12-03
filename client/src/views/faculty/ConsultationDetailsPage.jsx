@@ -41,7 +41,9 @@ function ConsultationDetailsPage() {
         : Object.assign({}, appointment, { student: FALLBACK_STUDENT });
     const isActive = ACTIVE.includes(appointment.status);
     const showActions = isActive || appointment.autoDeclined;
-    const title = appointment.status === 'pending' ? 'Consultation request' : 'Consultation details';
+    const title = appointment.status === 'pending'
+        ? 'Consultation request'
+        : 'Consultation details';
     const returnTo = (state && state.returnTo) || '/faculty/consultations';
     const returnState = state && state.returnScroll !== undefined
         ? { returnScroll: state.returnScroll }

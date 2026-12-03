@@ -8,9 +8,13 @@ function passwordByteLength(password) {
 }
 
 function isPasswordWithinLimit(password) {
-    return typeof password === 'string'
-        && password.length > 0
-        && passwordByteLength(password) <= MAX_PASSWORD_BYTES;
+    if (typeof password !== 'string') {
+        return false;
+    }
+    if (password.length === 0) {
+        return false;
+    }
+    return passwordByteLength(password) <= MAX_PASSWORD_BYTES;
 }
 
 async function hashPassword(password) {
@@ -21,7 +25,13 @@ async function hashPassword(password) {
 }
 
 async function comparePassword(password, passwordHash) {
-    if (!isPasswordWithinLimit(password) || typeof passwordHash !== 'string' || !passwordHash) {
+    if (!isPasswordWithinLimit(password)) {
+        return false;
+    }
+    if (typeof passwordHash !== 'string') {
+        return false;
+    }
+    if (!passwordHash) {
         return false;
     }
     try {

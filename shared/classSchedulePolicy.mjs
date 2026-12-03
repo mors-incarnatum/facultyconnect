@@ -59,7 +59,10 @@ export function daysForMeetingPair(meetingDays) {
     const pair = MEETING_DAY_PAIRS.find(function (item) {
         return item.value === meetingDays;
     });
-    return pair ? pair.days.slice() : [];
+    if (!pair) {
+        return [];
+    }
+    return pair.days.slice();
 }
 
 export function meetingPairFromDays(days) {
@@ -83,7 +86,10 @@ export function meetingDayLabel(value) {
     const pair = MEETING_DAY_PAIRS.find(function (item) {
         return item.value === value;
     });
-    return pair ? pair.label : String(value || '');
+    if (pair) {
+        return pair.label;
+    }
+    return String(value || '');
 }
 
 export function formatCompactInterval(startTime, endTime) {
@@ -97,48 +103,103 @@ export function modalityLabel(value) {
     const match = CLASS_MODALITIES.find(function (item) {
         return item.value === value;
     });
-    return match ? match.label : String(value || '');
+    if (match) {
+        return match.label;
+    }
+    return String(value || '');
+}
+
+function trimText(value) {
+    if (typeof value !== 'string') {
+        return '';
+    }
+    return value.trim();
+}
+
+function trimUpper(value) {
+    return trimText(value).toUpperCase();
+}
+
+function trimLower(value) {
+    return trimText(value).toLowerCase();
+}
+
+function isPlainObject(value) {
+    return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function hasLengthWithin(value, max) {
+    return Boolean(value && value.length <= max);
+}
+
+function hasMatchingOption(options, value) {
+    return options.some((item) => item.value === value);
 }
 
 export function normalizeClassRow(raw) {
-    const row = raw && typeof raw === 'object' ? raw : {};
+    let row = {};
+    if (raw && typeof raw === 'object') {
+        row = raw;
+    }
     return {
-        courseCode: typeof row.courseCode === 'string' ? row.courseCode.trim().toUpperCase() : '',
-        section: typeof row.section === 'string' ? row.section.trim().toUpperCase() : '',
-        meetingDays: typeof row.meetingDays === 'string' ? row.meetingDays.trim().toUpperCase() : '',
-        startTime: typeof row.startTime === 'string' ? row.startTime.trim() : '',
-        endTime: typeof row.endTime === 'string' ? row.endTime.trim() : '',
-        mode: typeof row.mode === 'string' ? row.mode.trim().toLowerCase() : '',
-        campus: typeof row.campus === 'string' ? row.campus.trim() : '',
-        room: typeof row.room === 'string' ? row.room.trim() : '',
+        courseCode: trimUpper(row.courseCode),
+        section: trimUpper(row.section),
+        meetingDays: trimUpper(row.meetingDays),
+        startTime: trimText(row.startTime),
+        endTime: trimText(row.endTime),
+        mode: trimLower(row.mode),
+        campus: trimText(row.campus),
+        room: trimText(row.room),
     };
 }
 
+function classRowValidationRules(row) {
+    return [
+        [!hasLengthWithin(row.courseCode, 24), 'Enter a course code (1 to 24 characters).'],
+        [!hasLengthWithin(row.section, 24), 'Enter a section (1 to 24 characters).'],
+        [!hasMatchingOption(MEETING_DAY_PAIRS, row.meetingDays), 'Choose MH or TF for the meeting day.'],
+        [!findClassInterval(row.startTime, row.endTime), 'Choose one of the listed time intervals.'],
+        [!hasMatchingOption(CLASS_MODALITIES, row.mode), 'Choose In person or Online for the modality.'],
+        [!CAMPUSES.includes(row.campus), 'Choose Manila or Laguna for the campus.'],
+        [!hasLengthWithin(row.room, 60), 'Enter a room or meeting place (1 to 60 characters).'],
+    ];
+}
+
 export function validateSingleClassRow(raw) {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    if (!isPlainObject(raw)) {
         return 'Enter valid details for each class.';
     }
     const row = normalizeClassRow(raw);
-    if (!row.courseCode || row.courseCode.length > 24) {
-        return 'Enter a course code (1 to 24 characters).';
+    const failed = classRowValidationRules(row).find(([invalid]) => invalid);
+    if (!failed) {
+        return '';
     }
-    if (!row.section || row.section.length > 24) {
-        return 'Enter a section (1 to 24 characters).';
+    return failed[1];
+}
+
+function findDuplicateClassRowError(rows) {
+    const seen = new Set();
+    for (const raw of rows) {
+        const err = validateSingleClassRow(raw);
+        if (err) {
+            return err;
+        }
+        const normalized = normalizeClassRow(raw);
+        const key = `${normalized.courseCode}::${normalized.section}`;
+        if (seen.has(key)) {
+            return 'That course code and section are already listed.';
+        }
+        seen.add(key);
     }
-    if (!MEETING_DAY_PAIRS.some(function (pair) { return pair.value === row.meetingDays; })) {
-        return 'Choose MH or TF for the meeting day.';
-    }
-    if (!findClassInterval(row.startTime, row.endTime)) {
-        return 'Choose one of the listed time intervals.';
-    }
-    if (!CLASS_MODALITIES.some(function (item) { return item.value === row.mode; })) {
-        return 'Choose In person or Online for the modality.';
-    }
-    if (!CAMPUSES.includes(row.campus)) {
-        return 'Choose Manila or Laguna for the campus.';
-    }
-    if (!row.room || row.room.length > 60) {
-        return 'Enter a room or meeting place (1 to 60 characters).';
+    return '';
+}
+
+function findFirstListConflict(entries) {
+    for (let i = 0; i < entries.length; i += 1) {
+        const conflict = findClassScheduleConflict(entries[i], entries.slice(i + 1));
+        if (conflict) {
+            return conflict.message;
+        }
     }
     return '';
 }
@@ -153,27 +214,20 @@ export function validateClassRows(rows) {
     if (rows.length > MAX_CLASS_ROWS) {
         return `You can list at most ${MAX_CLASS_ROWS} classes.`;
     }
-    const seen = new Set();
-    for (let i = 0; i < rows.length; i += 1) {
-        const err = validateSingleClassRow(rows[i]);
-        if (err) {
-            return err;
+    return findDuplicateClassRowError(rows) || findFirstListConflict(rows);
+}
+
+function findDuplicateCourseCodeError(sections) {
+    const seenCodes = new Set();
+    for (const sec of sections) {
+        const code = trimUpper(sec && sec.courseCode);
+        if (!code) {
+            return 'Each selected section must have a course code.';
         }
-        const normalized = normalizeClassRow(rows[i]);
-        const key = `${normalized.courseCode}::${normalized.section}`;
-        if (seen.has(key)) {
-            return 'That course code and section are already listed.';
+        if (seenCodes.has(code)) {
+            return `You can only select one section for ${code}.`;
         }
-        seen.add(key);
-    }
-    for (let i = 0; i < rows.length; i += 1) {
-        const conflict = findClassScheduleConflict(
-            rows[i],
-            rows.slice(i + 1)
-        );
-        if (conflict) {
-            return conflict.message;
-        }
+        seenCodes.add(code);
     }
     return '';
 }
@@ -185,25 +239,7 @@ export function validateSelectedSections(sections) {
     if (sections.length > MAX_CLASS_ROWS) {
         return `You can select at most ${MAX_CLASS_ROWS} sections.`;
     }
-    const seenCodes = new Set();
-    for (let i = 0; i < sections.length; i += 1) {
-        const sec = sections[i];
-        const code = sec && typeof sec.courseCode === 'string' ? sec.courseCode.trim().toUpperCase() : '';
-        if (!code) {
-            return 'Each selected section must have a course code.';
-        }
-        if (seenCodes.has(code)) {
-            return `You can only select one section for ${code}.`;
-        }
-        seenCodes.add(code);
-    }
-    for (let i = 0; i < sections.length; i += 1) {
-        const conflict = findClassScheduleConflict(sections[i], sections.slice(i + 1));
-        if (conflict) {
-            return conflict.message;
-        }
-    }
-    return '';
+    return findDuplicateCourseCodeError(sections) || findFirstListConflict(sections);
 }
 
 export function hasDistinctCourseName(section) {
@@ -215,53 +251,76 @@ export function hasDistinctCourseName(section) {
     );
 }
 
+function hasTimeWindow(meeting) {
+    return Boolean(meeting && meeting.start && meeting.end);
+}
+
+function meetingsOverlap(a, b) {
+    if (!hasTimeWindow(a) || !hasTimeWindow(b)) {
+        return false;
+    }
+    if (a.day !== b.day) {
+        return false;
+    }
+    return a.start < b.end && b.start < a.end;
+}
+
+function formatConflictResult(first, second, firstMeeting, secondMeeting) {
+    let overlapStart = secondMeeting.start;
+    if (firstMeeting.start > secondMeeting.start) {
+        overlapStart = firstMeeting.start;
+    }
+    let overlapEnd = secondMeeting.end;
+    if (firstMeeting.end < secondMeeting.end) {
+        overlapEnd = firstMeeting.end;
+    }
+    const firstLabel = `${first.courseCode || 'Class'} (${first.section || 'section'})`;
+    const secondLabel = `${second.courseCode || 'Class'} (${second.section || 'section'})`;
+    return {
+        entry: second,
+        day: firstMeeting.day,
+        start: overlapStart,
+        end: overlapEnd,
+        message: `${firstLabel} overlaps ${secondLabel} on ${firstMeeting.day} (${overlapStart}–${overlapEnd}).`,
+    };
+}
+
+function findPairMeetingConflict(first, second) {
+    const firstMeetings = getScheduleMeetings(first);
+    const secondMeetings = getScheduleMeetings(second);
+    for (const firstMeeting of firstMeetings) {
+        const match = secondMeetings.find((secondMeeting) => meetingsOverlap(firstMeeting, secondMeeting));
+        if (match) {
+            return formatConflictResult(first, second, firstMeeting, match);
+        }
+    }
+    return null;
+}
+
 export function findClassScheduleConflict(candidate, existingEntries) {
     const first = unwrapScheduleEntry(candidate);
     if (!first || !Array.isArray(existingEntries)) {
         return null;
     }
 
-    const firstMeetings = getScheduleMeetings(first);
-    for (let i = 0; i < existingEntries.length; i += 1) {
-        const second = unwrapScheduleEntry(existingEntries[i]);
+    for (const rawEntry of existingEntries) {
+        const second = unwrapScheduleEntry(rawEntry);
         if (!second) {
             continue;
         }
-        const secondMeetings = getScheduleMeetings(second);
-        for (let firstIndex = 0; firstIndex < firstMeetings.length; firstIndex += 1) {
-            const firstMeeting = firstMeetings[firstIndex];
-            for (let secondIndex = 0; secondIndex < secondMeetings.length; secondIndex += 1) {
-                const secondMeeting = secondMeetings[secondIndex];
-                if (firstMeeting.day !== secondMeeting.day
-                    || !firstMeeting.start || !firstMeeting.end
-                    || !secondMeeting.start || !secondMeeting.end
-                    || firstMeeting.start >= secondMeeting.end
-                    || secondMeeting.start >= firstMeeting.end) {
-                    continue;
-                }
-                const overlapStart = firstMeeting.start > secondMeeting.start
-                    ? firstMeeting.start
-                    : secondMeeting.start;
-                const overlapEnd = firstMeeting.end < secondMeeting.end
-                    ? firstMeeting.end
-                    : secondMeeting.end;
-                const firstLabel = `${first.courseCode || 'Class'} (${first.section || 'section'})`;
-                const secondLabel = `${second.courseCode || 'Class'} (${second.section || 'section'})`;
-                return {
-                    entry: second,
-                    day: firstMeeting.day,
-                    start: overlapStart,
-                    end: overlapEnd,
-                    message: `${firstLabel} overlaps ${secondLabel} on ${firstMeeting.day} (${overlapStart}–${overlapEnd}).`,
-                };
-            }
+        const conflict = findPairMeetingConflict(first, second);
+        if (conflict) {
+            return conflict;
         }
     }
     return null;
 }
 
 function unwrapScheduleEntry(entry) {
-    return entry && entry.rawSection ? entry.rawSection : entry;
+    if (entry && entry.rawSection) {
+        return entry.rawSection;
+    }
+    return entry;
 }
 
 function getScheduleMeetings(entry) {
@@ -274,49 +333,94 @@ function getScheduleMeetings(entry) {
     return buildMeetingsFromClassRow(entry);
 }
 
+function buildClassEntryBase(sec) {
+    return {
+        id: sec.id || '',
+        courseCode: trimUpper(sec.courseCode),
+        courseName: trimText(sec.courseName),
+        section: trimUpper(sec.section),
+        facultyId: sec.facultyId || '',
+    };
+}
+
+function findSharedClassInterval(first, second) {
+    if (!first || !second) {
+        return null;
+    }
+    if (first.start !== second.start || first.end !== second.end) {
+        return null;
+    }
+    return findClassInterval(first.start, first.end);
+}
+
+function resolveSharedMode(first, second) {
+    const firstMode = (first && first.mode) || 'in-person';
+    const secondMode = (second && second.mode) || 'in-person';
+    if (firstMode === secondMode && hasMatchingOption(CLASS_MODALITIES, firstMode)) {
+        return firstMode;
+    }
+    return '';
+}
+
+function resolveSharedCampus(first, second) {
+    if (!first || !second) {
+        return '';
+    }
+    if (first.campus !== second.campus) {
+        return '';
+    }
+    if (!CAMPUSES.includes(first.campus)) {
+        return '';
+    }
+    return first.campus;
+}
+
+function resolveSharedRoom(first, second) {
+    const firstRoom = trimText(first && first.room);
+    const secondRoom = trimText(second && second.room);
+    if (firstRoom && firstRoom === secondRoom) {
+        return firstRoom;
+    }
+    return '';
+}
+
+function extractUniformMeetingDetails(meetings) {
+    if (meetings.length !== 2) {
+        return null;
+    }
+    const meetingDays = meetingPairFromDays(meetings.map((m) => m.day));
+    const [first, second] = meetings;
+    const interval = findSharedClassInterval(first, second);
+    const mode = resolveSharedMode(first, second);
+    const campus = resolveSharedCampus(first, second);
+    const room = resolveSharedRoom(first, second);
+    if (![meetingDays, interval, mode, campus, room].every(Boolean)) {
+        return null;
+    }
+    return {
+        editable: true,
+        meetingDays,
+        startTime: interval.start,
+        endTime: interval.end,
+        mode,
+        campus,
+        room,
+    };
+}
+
 export function courseSectionToClassEntry(sec) {
     if (!sec || typeof sec !== 'object') {
         return null;
     }
-    const base = {
-        id: sec.id || '',
-        courseCode: String(sec.courseCode || '').trim().toUpperCase(),
-        courseName: String(sec.courseName || '').trim(),
-        section: String(sec.section || '').trim().toUpperCase(),
-        facultyId: sec.facultyId || '',
-    };
-
-    const meetings = Array.isArray(sec.meetings) ? sec.meetings : [];
-
-    if (meetings.length === 2) {
-        const meetingDays = meetingPairFromDays(meetings.map(function (m) { return m.day; }));
-        const first = meetings[0];
-        const second = meetings[1];
-        const interval = first && second && first.start === second.start && first.end === second.end
-            ? findClassInterval(first.start, first.end)
-            : null;
-        const firstMode = first && (first.mode || 'in-person');
-        const secondMode = second && (second.mode || 'in-person');
-        const sameMode = Boolean(firstMode) && firstMode === secondMode && CLASS_MODALITIES.some(function (m) { return m.value === firstMode; });
-        const sameCampus = Boolean(first && second && first.campus && first.campus === second.campus && CAMPUSES.includes(first.campus));
-        const firstRoom = first && typeof first.room === 'string' ? first.room.trim() : '';
-        const secondRoom = second && typeof second.room === 'string' ? second.room.trim() : '';
-        const sameRoom = Boolean(firstRoom) && firstRoom === secondRoom;
-
-        if (meetingDays && interval && sameMode && sameCampus && sameRoom) {
-            return Object.assign({}, base, {
-                editable: true,
-                meetingDays: meetingDays,
-                startTime: interval.start,
-                endTime: interval.end,
-                mode: firstMode,
-                campus: first.campus,
-                room: firstRoom,
-            });
-        }
+    let meetings = [];
+    if (Array.isArray(sec.meetings)) {
+        meetings = sec.meetings;
     }
-
-    return null;
+    const details = extractUniformMeetingDetails(meetings);
+    if (!details) {
+        return null;
+    }
+    return Object.assign(buildClassEntryBase(sec), details);
 }
 
 export function buildMeetingsFromClassRow(raw) {

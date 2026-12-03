@@ -67,9 +67,11 @@ export default function WorkspaceTrail({ role }) {
                 return (
                     <Fragment key={crumb.label}>
                         {index > 0 && <span aria-hidden="true">/</span>}
-                        {isLast ? (
+                        {isLast
+                            ? (
                             <span aria-current="page">{crumb.label}</span>
-                        ) : (
+                        )
+                            : (
                             <Link to={crumb.to} aria-label={crumb.ariaLabel}>
                                 {crumb.label}
                             </Link>

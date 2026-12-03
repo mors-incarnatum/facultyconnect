@@ -81,7 +81,9 @@ function validateSeedFixtures(fixtures) {
                 && appointment.subject === section.courseCode, 'INVALID_SEED_COURSE_APPOINTMENT');
         }
         requireFixture(!findClassScheduleConflict(slot, enrolled), 'CONFLICTING_SEED_STUDENT_CLASS');
-        if (!ACTIVE.includes(appointment.status)) continue;
+        if (!ACTIVE.includes(appointment.status)) {
+            continue;
+        }
 
         const otherSlots = activeSlotsByStudent.get(student.id) || [];
         requireFixture(!takenSlots.has(slot.id) && !otherSlots.some(function (other) { return slotsOverlap(slot, other); }),

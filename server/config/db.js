@@ -11,8 +11,11 @@ const database = {
         connects to database
     */
     connect: async function (options) {
-        const dbName = process.env.NODE_ENV === 'test' ? 'facultyconnect_test' : process.env.MONGODB_DB_NAME;
-        const connectionOptions = Object.assign({}, options, dbName ? { dbName: dbName } : {});
+        let dbName = process.env.MONGODB_DB_NAME;
+        if (process.env.NODE_ENV === 'test' || !dbName) {
+            dbName = 'facultyconnect_test';
+        }
+        const connectionOptions = Object.assign({}, options, { dbName: dbName });
         await mongoose.connect(url, connectionOptions);
         console.log('Connected to MongoDB database: ' + mongoose.connection.name);
     },

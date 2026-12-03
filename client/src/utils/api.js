@@ -1,38 +1,22 @@
+import { readApiBody, responseError } from './apiResult.js';
+
+export { parseJsonBody, responseError } from './apiResult.js';
+
 const isFileProtocol = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 let sessionExpiredHandler = null;
 
 export function setSessionExpiredHandler(handler) {
-    sessionExpiredHandler = typeof handler === 'function' ? handler : null;
+    sessionExpiredHandler = typeof handler === 'function'
+        ? handler
+        : null;
 }
 
 export function apiUrl(path) {
-    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    const normalizedPath = path.startsWith('/')
+        ? path
+        : `/${path}`;
     return `${API_BASE_URL}${normalizedPath}`;
-}
-
-export function parseJsonBody(text, contentType) {
-    if (!text || !text.trim()) {
-        return { parsed: true, data: null };
-    }
-    if (!contentType.includes('application/json')) {
-        return { parsed: false, data: null };
-    }
-    try {
-        return { parsed: true, data: JSON.parse(text) };
-    } catch (err) {
-        return { parsed: false, data: null };
-    }
-}
-
-export function responseError(status, data) {
-    if (data && typeof data.error === 'string' && data.error) return data.error;
-    if (status === 401) return 'Your session has ended. Sign in again to continue.';
-    if (status === 403) return 'You do not have permission to complete this action.';
-    if (status === 404) return 'This item is no longer available.';
-    if (status === 409) return 'This request conflicts with a recent change. Review the details and try again.';
-    if (status >= 500) return 'The service is temporarily unavailable. Please try again.';
-    return (data && data.error) || `Request failed (${status}).`;
 }
 
 async function requestJson(path, fetchOptions) {
@@ -47,9 +31,7 @@ async function requestJson(path, fetchOptions) {
 
     try {
         const response = await fetch(apiUrl(path), fetchOptions);
-        const contentType = (response.headers.get('content-type') || '').toLowerCase();
-        const text = await response.text();
-        const { parsed, data } = parseJsonBody(text, contentType);
+        const { parsed, data } = await readApiBody(response);
 
         if (response.status === 401 && !/^\/(login|register|session|logout)(\/|\?|$)/.test(path) && sessionExpiredHandler) {
             sessionExpiredHandler();

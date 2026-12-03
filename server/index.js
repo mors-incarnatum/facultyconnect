@@ -18,22 +18,43 @@ const httpErrors = require('./utils/httpErrors.js');
 const app = express();
 const clientDistDir = path.resolve(__dirname, '..', 'client', 'dist');
 const clientDistIndex = path.join(clientDistDir, 'index.html');
-const configuredPort = Number(process.env.PORT);
-const port = Number.isInteger(configuredPort) && configuredPort >= 1 && configuredPort <= 65535
-    ? configuredPort
-    : 5000;
+const port = resolvePort(process.env.PORT);
 
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 app.use(express.json({ limit: '64kb', strict: true }));
 
-function configureTrustProxy() {
-    const rawHops = process.env.TRUST_PROXY_HOPS;
-    const hops = Number(rawHops);
-    if (rawHops !== undefined && rawHops !== '' && Number.isInteger(hops) && hops >= 1) {
-        app.set('trust proxy', hops);
-        return;
+function resolvePort(rawPort) {
+    const configuredPort = Number(rawPort);
+    if (isValidPort(configuredPort)) {
+        return configuredPort;
     }
-    app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
+    return 5000;
+}
+
+function isValidPort(port) {
+    return Number.isInteger(port) && port >= 1 && port <= 65535;
+}
+
+function resolveTrustProxy(rawHops, nodeEnv) {
+    const hops = Number(rawHops);
+    if (Number.isInteger(hops) && hops >= 1) {
+        return hops;
+    }
+    if (nodeEnv === 'production') {
+        return 1;
+    }
+    return false;
+}
+
+function shouldServeClientApp(req) {
+    if (req.method !== 'GET') {
+        return false;
+    }
+    const requestPath = req.path;
+    if (requestPath === '/api' || requestPath.startsWith('/api/')) {
+        return false;
+    }
+    return path.extname(requestPath) === '';
 }
 
 function configureStaticClient() {
@@ -42,7 +63,7 @@ function configureStaticClient() {
     }
     app.use(express.static(clientDistDir, { index: 'index.html' }));
     app.use(function (req, res, next) {
-        if (req.method !== 'GET' || req.path === '/api' || req.path.startsWith('/api/') || path.extname(req.path)) {
+        if (!shouldServeClientApp(req)) {
             return next();
         }
         return res.sendFile(clientDistIndex);
@@ -70,7 +91,9 @@ function configureSession(secret, store) {
         res.status(404).send('Not found.');
     });
     app.use(function (err, req, res, next) {
-        if (res.headersSent) return next(err);
+        if (res.headersSent) {
+            return next(err);
+        }
         if (err && err.type === 'entity.too.large') {
             return res.status(413).send({ ok: false, error: 'Request body is too large.' });
         }
@@ -80,12 +103,39 @@ function configureSession(secret, store) {
 
 function resolveSessionSecret() {
     const configured = process.env.SESSION_SECRET;
-    if (process.env.NODE_ENV === 'production' && (!configured || Buffer.byteLength(configured.trim(), 'utf8') < 32)) {
+    if (isInvalidProductionSessionSecret(configured)) {
         const err = new Error();
         err.code = 'INVALID_SESSION_SECRET';
         throw err;
     }
     return configured || randomBytes(32).toString('hex');
+}
+
+function isInvalidProductionSessionSecret(secret) {
+    return process.env.NODE_ENV === 'production' && !isStrongSessionSecret(secret);
+}
+
+function isStrongSessionSecret(secret) {
+    return Boolean(secret) && Buffer.byteLength(secret.trim(), 'utf8') >= 32;
+}
+
+function getStartupErrorName(err) {
+    const name = err?.name;
+    if (typeof name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,79}$/.test(name)) {
+        return name;
+    }
+    return 'Error';
+}
+
+function formatStartupErrorCode(err) {
+    const code = err?.code;
+    if (Number.isSafeInteger(code)) {
+        return ` (code ${code})`;
+    }
+    if (typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,39}$/.test(code)) {
+        return ` (code ${code})`;
+    }
+    return '';
 }
 
 async function sweepExpiredAppointments() {
@@ -105,7 +155,7 @@ async function main() {
     let databaseStarted = false;
     try {
         const secret = resolveSessionSecret();
-        configureTrustProxy();
+        app.set('trust proxy', resolveTrustProxy(process.env.TRUST_PROXY_HOPS, process.env.NODE_ENV));
 
         startupStep = 'MongoDB connection';
         databaseStarted = true;
@@ -127,11 +177,8 @@ async function main() {
         void sweepExpiredAppointments();
     } catch (err) {
         // Error messages can contain credentials or database data; log only safe identifiers.
-        const errorName = typeof err?.name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,79}$/.test(err.name)
-            ? err.name : 'Error';
-        const safeCode = (typeof err?.code === 'number' && Number.isSafeInteger(err.code))
-            || (typeof err?.code === 'string' && /^[A-Z][A-Z0-9_]{0,39}$/.test(err.code));
-        const errorCode = safeCode ? ` (code ${err.code})` : '';
+        const errorName = getStartupErrorName(err);
+        const errorCode = formatStartupErrorCode(err);
         console.error(`Application startup failed during ${startupStep}: ${errorName}${errorCode}.`);
         process.exitCode = 1;
         if (databaseStarted) {

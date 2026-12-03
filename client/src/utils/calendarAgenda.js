@@ -8,11 +8,15 @@ export const PERIODS = {
 export const DOW_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function inPeriod(slot, period) {
-    return period === 'morning' ? slot.start < '12:00' : slot.start >= '12:00';
+    return period === 'morning'
+        ? slot.start < '12:00'
+        : slot.start >= '12:00';
 }
 
 export function shortFacultyName(faculty) {
-    const raw = typeof faculty === 'string' ? faculty : (faculty?.name || '');
+    const raw = typeof faculty === 'string'
+        ? faculty
+        : (faculty?.name || '');
     return raw.replace(/^(Dr\.|Prof\.)\s*/, '') || 'Faculty';
 }
 
@@ -20,14 +24,19 @@ export function safeFaculty(faculty, fallbackId) {
     if (faculty && faculty.id) {
         return faculty;
     }
+    return buildSafeFaculty(faculty, fallbackId);
+}
+
+function buildSafeFaculty(faculty, fallbackId) {
+    const details = faculty || {};
     return {
         id: fallbackId || 'unknown',
-        name: faculty?.name || 'Faculty',
-        pronouns: faculty?.pronouns || '',
-        rank: faculty?.rank || '',
-        department: faculty?.department || 'Other',
-        avatar: faculty?.avatar,
-        photo: faculty?.photo,
+        name: details.name || 'Faculty',
+        pronouns: details.pronouns || '',
+        rank: details.rank || '',
+        department: details.department || 'Other',
+        avatar: details.avatar,
+        photo: details.photo,
     };
 }
 
@@ -36,11 +45,17 @@ function compareSlotStart(a, b) {
 }
 
 function compareFacultyEntryByTime(a, b) {
-    const timeDiff = (a.slots[0]?.start || '').localeCompare(b.slots[0]?.start || '');
-    if (timeDiff !== 0) {
-        return timeDiff;
-    }
-    return (a.faculty?.name || '').localeCompare(b.faculty?.name || '');
+    return compareStringWithTieBreak(
+        a.slots[0]?.start,
+        b.slots[0]?.start,
+        a.faculty?.name,
+        b.faculty?.name,
+    );
+}
+
+function compareStringWithTieBreak(primaryA, primaryB, secondaryA, secondaryB) {
+    const primary = (primaryA || '').localeCompare(primaryB || '');
+    return primary || (secondaryA || '').localeCompare(secondaryB || '');
 }
 
 function mapDateEntries(dateMap) {
@@ -60,7 +75,7 @@ export function getOpenSlots(slots, facultyIds, isAvailable, getFaculty) {
     const facultySet = new Set(facultyIds || []);
     return (slots || [])
         .filter(function (slot) {
-            return facultySet.has(slot.facultyId) && isAvailable(slot);
+            return isOpenForFaculty(slot, facultySet, isAvailable);
         })
         .sort(function (a, b) {
             const diff = (a.date + a.start).localeCompare(b.date + b.start);
@@ -73,22 +88,27 @@ export function getOpenSlots(slots, facultyIds, isAvailable, getFaculty) {
         });
 }
 
+function isOpenForFaculty(slot, facultySet, isAvailable) {
+    return facultySet.has(slot.facultyId) && isAvailable(slot);
+}
+
 function matchesDateScope(date, filters) {
-    if (filters.scope === 'this-week') {
-        return date >= filters.startThisWeek && date <= filters.endThisWeek;
-    }
-    if (filters.scope === 'next-week') {
-        return date >= filters.startNextWeek && date <= filters.endNextWeek;
-    }
-    if (filters.scope === 'custom') {
-        if (filters.fromDate && date < filters.fromDate) {
-            return false;
-        }
-        if (filters.toDate && date > filters.toDate) {
-            return false;
-        }
-    }
+    return matchesPresetWeek(date, filters) && matchesCustomRange(date, filters);
+}
+
+function matchesPresetWeek(date, filters) {
+    if (filters.scope === 'this-week') return isDateInRange(date, filters.startThisWeek, filters.endThisWeek);
+    if (filters.scope === 'next-week') return isDateInRange(date, filters.startNextWeek, filters.endNextWeek);
     return true;
+}
+
+function matchesCustomRange(date, filters) {
+    return (!filters.fromDate || date >= filters.fromDate)
+        && (!filters.toDate || date <= filters.toDate);
+}
+
+function isDateInRange(date, start, end) {
+    return date >= start && date <= end;
 }
 
 export function filterAgendaSlots(openSlots, filters) {
@@ -253,33 +273,139 @@ export function findNextOpenSlot(openSlots, today) {
     }) || openSlots[0] || null;
 }
 
-export function buildWeekGridCells(slots, appointments, facultyIds, days, studentId, isAvailable) {
-    const facultySet = new Set(facultyIds || []);
-    const daySet = new Set(days || []);
+function isInCalendarScope(slot, facultySet, daySet) {
+    return facultySet.has(slot.facultyId) && daySet.has(slot.date);
+}
+
+function classifyCalendarSlot(slot, appointment, studentId, isAvailable) {
+    if (!appointment && !isAvailable(slot)) return null;
+    const type = appointment
+        ? (appointment.studentId === studentId ? 'own' : 'reserved')
+        : 'open';
+    return { type, slot, appt: appointment || null };
+}
+
+function appendCalendarCell({ cells, slot, appointment, studentId, isAvailable }) {
+    const item = classifyCalendarSlot(slot, appointment, studentId, isAvailable);
+    if (!item) return;
+    const key = `${slot.date}|${slot.start}`;
+    if (!cells[key]) cells[key] = [];
+    cells[key].push(item);
+}
+
+function getActiveAppointmentsBySlot(appointments) {
     const activeBySlot = new Map();
     for (const appointment of appointments || []) {
         if (ACTIVE.includes(appointment.status) && !activeBySlot.has(appointment.slotId)) {
             activeBySlot.set(appointment.slotId, appointment);
         }
     }
+    return activeBySlot;
+}
 
+export function buildWeekGridCells({ slots, appointments, facultyIds, days, studentId, isAvailable }) {
+    const facultySet = new Set(facultyIds || []);
+    const daySet = new Set(days || []);
     const cells = {};
+
+    // Resolve appointments first, then classify each scoped slot in input
+    // order. An occupied slot skips its availability check, while other
+    // faculty at the same date|start retain their entries and order.
+    const activeBySlot = getActiveAppointmentsBySlot(appointments);
     for (const slot of slots || []) {
-        if (!facultySet.has(slot.facultyId) || !daySet.has(slot.date)) {
-            continue;
+        if (isInCalendarScope(slot, facultySet, daySet)) {
+            const appointment = activeBySlot.get(slot.id) || null;
+            appendCalendarCell({ cells, slot, appointment, studentId, isAvailable });
         }
-        const holder = activeBySlot.get(slot.id) || null;
-        if (!holder && !isAvailable(slot)) {
-            continue;
-        }
-        const type = holder && holder.studentId === studentId ? 'own' : holder ? 'reserved' : 'open';
-        const key = `${slot.date}|${slot.start}`;
-        if (!cells[key]) {
-            cells[key] = [];
-        }
-        cells[key].push({ type, slot, appt: holder });
     }
     return cells;
+}
+
+export function buildClassMeetingsByDay(enrolledSections, weekDates, getMeetings, getWeekday) {
+    const byDate = new Map((weekDates || []).map(function (date) { return [date, []]; }));
+    const byWeekday = new Map((weekDates || []).map(function (date) {
+        return [getWeekday(date), byDate.get(date)];
+    }));
+
+    (enrolledSections || []).forEach(function (section) {
+        (getMeetings(section) || []).forEach(function (meeting, index) {
+            addValidClassMeeting(byWeekday, section, meeting, index);
+        });
+    });
+    byDate.forEach(function (entries) {
+        entries.sort(function (a, b) { return a.meeting.start.localeCompare(b.meeting.start); });
+    });
+    return byDate;
+}
+
+function addValidClassMeeting(byWeekday, section, meeting, index) {
+    if (!hasValidMeetingTime(meeting)) return;
+    byWeekday.get(meeting.day)?.push({ key: `${section.id}-${index}`, section, meeting });
+}
+
+function hasValidMeetingTime(meeting) {
+    return Boolean(meeting?.start && meeting.end && meeting.start < meeting.end);
+}
+
+export function deriveWeekGrid({ days, times, cells, classMeetingsByDay, period }) {
+    const classCounts = { morning: 0, afternoon: 0 };
+    const columns = (days || []).map(function (day) {
+        return { day, events: deriveDayEvents({ day, times, cells, classMeetingsByDay, period, classCounts }) };
+    });
+    return { columns, classCounts };
+}
+
+function deriveDayEvents({ day, times, cells, classMeetingsByDay, period, classCounts }) {
+    const events = deriveClassEvents(day, classMeetingsByDay, period, classCounts);
+    appendSlotEvents(events, day, times, cells);
+    return events.sort(function (a, b) { return a.start.localeCompare(b.start); });
+}
+
+function deriveClassEvents(day, classMeetingsByDay, period, classCounts) {
+    return (classMeetingsByDay?.get(day) || []).filter(function ({ meeting }) {
+        const shown = meetingMatchesPeriod(meeting, period);
+        countMeetingPeriods(meeting, classCounts);
+        return shown;
+    }).map(function (entry) {
+        return { ...entry, start: entry.meeting.start };
+    });
+}
+
+function countMeetingPeriods(meeting, classCounts) {
+    if (meeting.start < '12:00') classCounts.morning += 1;
+    if (meeting.end > '12:00') classCounts.afternoon += 1;
+}
+
+function meetingMatchesPeriod(meeting, period) {
+    return period === 'morning' ? meeting.start < '12:00' : meeting.end > '12:00';
+}
+
+function appendSlotEvents(events, day, times, cells) {
+    (times || []).forEach(function (time) {
+        const items = cells?.[`${day}|${time}`];
+        if (items?.length) events.push({ key: time, start: time, items });
+    });
+}
+
+function meetingPeriod(meeting) {
+    if (meeting.start < '12:00') return 'morning';
+    return 'afternoon';
+}
+
+export function deriveAgendaGroups(agenda, selectedDate, getFaculty) {
+    const byDate = groupSlotsByDate(agenda, getFaculty);
+    const byFaculty = groupSlotsByFaculty(agenda, getFaculty);
+    const byDepartment = groupSlotsByDepartment(agenda, getFaculty);
+    const dateCounts = countSlotsByDate(agenda);
+    const selectedDaySlots = agenda.filter(function (slot) { return slot.date === selectedDate; });
+    return {
+        byDate,
+        byFaculty,
+        byDepartment,
+        dateCounts,
+        selectedDaySlots,
+        selectedDayFaculty: groupDaySlotsByFaculty(selectedDaySlots, getFaculty),
+    };
 }
 
 export function countOpenByPeriod(openSlots, days) {
@@ -303,11 +429,15 @@ export function getPeriodTimes(slots, facultyIds, days, period) {
     const daySet = new Set(days || []);
     const timeSet = new Set(PERIODS[period].times);
     for (const slot of slots || []) {
-        if (facultySet.has(slot.facultyId) && daySet.has(slot.date) && inPeriod(slot, period)) {
+        if (isPeriodSlot(slot, facultySet, daySet, period)) {
             timeSet.add(slot.start);
         }
     }
     return Array.from(timeSet).sort();
+}
+
+function isPeriodSlot(slot, facultySet, daySet, period) {
+    return facultySet.has(slot.facultyId) && daySet.has(slot.date) && inPeriod(slot, period);
 }
 
 export function weekOverlapsScope(weekDays, filters) {

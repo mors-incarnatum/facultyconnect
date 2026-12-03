@@ -20,7 +20,9 @@ export function useClock() {
         function tick() {
             const current = new Date();
             setNow(function (prev) {
-                return minuteBucket(current) !== minuteBucket(prev) ? current : prev;
+                return minuteBucket(current) !== minuteBucket(prev)
+                    ? current
+                    : prev;
             });
             scheduleNext(current);
         }

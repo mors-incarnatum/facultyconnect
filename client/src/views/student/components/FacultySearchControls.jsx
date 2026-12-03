@@ -40,7 +40,9 @@ export default function FacultySearchControls({
     return (
         <>
             <details
-                className={`faculty-search-options ${view === 'list' ? 'list-search-options' : ''}`}
+                className={`faculty-search-options ${view === 'list'
+                    ? 'list-search-options'
+                    : ''}`}
                 open={view === 'list'}
             >
                 <summary>Search and filter faculty</summary>
@@ -75,7 +77,9 @@ export default function FacultySearchControls({
                     <strong className="muted small" role="status">
                         {loading
                             ? 'Searching faculty…'
-                            : `${resultCount} faculty · ${dept || 'All departments'}${q ? ` · “${q}”` : ''}`}
+                            : `${resultCount} faculty · ${dept || 'All departments'}${q
+                                ? ` · “${q}”`
+                                : ''}`}
                     </strong>
                     <ViewModeToggle view={view} onSelectView={onSelectView} />
                 </div>

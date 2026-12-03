@@ -19,7 +19,9 @@ async function startAuthenticatedSession(req, userId, passwordHash) {
     const stamp = credentialStamp(actorId, passwordHash).toString('hex');
     await new Promise(function (resolve, reject) {
         req.session.regenerate(function (err) {
-            if (err) return reject(err);
+            if (err) {
+                return reject(err);
+            }
             resolve();
         });
     });
@@ -29,7 +31,9 @@ async function startAuthenticatedSession(req, userId, passwordHash) {
     try {
         await new Promise(function (resolve, reject) {
             req.session.save(function (err) {
-                if (err) return reject(err);
+                if (err) {
+                    return reject(err);
+                }
                 resolve();
             });
         });
@@ -43,7 +47,9 @@ async function startAuthenticatedSession(req, userId, passwordHash) {
 function safeUser(user) {
     const result = {};
     ['id', 'role', 'name', 'email', 'pronouns', 'avatar'].forEach(function (key) {
-        if (user[key] !== undefined) result[key] = user[key];
+        if (user[key] !== undefined) {
+            result[key] = user[key];
+        }
     });
     return result;
 }
@@ -54,12 +60,30 @@ function sendUnavailable(res) {
 
 function destroySession(req) {
     return new Promise(function (resolve, reject) {
-        if (!req.session) return resolve();
+        if (!req.session) {
+            return resolve();
+        }
         req.session.destroy(function (err) {
-            if (err) return reject(err);
+            if (err) {
+                return reject(err);
+            }
             resolve();
         });
     });
+}
+
+function hasValidStoredStamp(stamp) {
+    return typeof stamp === 'string' && /^[a-f0-9]{64}$/.test(stamp);
+}
+
+function isValidActor(user, actorId, storedStamp) {
+    return Boolean(user && user.id && user.passwordHash && ['student', 'faculty'].includes(user.role)
+        && timingSafeEqual(Buffer.from(storedStamp, 'hex'), credentialStamp(actorId, user.passwordHash)));
+}
+
+async function rejectCurrentActor(req) {
+    await destroySession(req);
+    return null;
 }
 
 async function loadCurrentActor(req) {
@@ -68,16 +92,13 @@ async function loadCurrentActor(req) {
     }
 
     const { actorId, credentialStamp: storedStamp } = req.session;
-    if (typeof storedStamp !== 'string' || !/^[a-f0-9]{64}$/.test(storedStamp)) {
-        await destroySession(req);
-        return null;
+    if (!hasValidStoredStamp(storedStamp)) {
+        return rejectCurrentActor(req);
     }
 
     const user = await db.findOne(User, { _id: actorId }, AUTH_CREDENTIAL_PROJECTION);
-    if (!user || !user.id || !user.passwordHash || !['student', 'faculty'].includes(user.role)
-        || !timingSafeEqual(Buffer.from(storedStamp, 'hex'), credentialStamp(actorId, user.passwordHash))) {
-        await destroySession(req);
-        return null;
+    if (!isValidActor(user, actorId, storedStamp)) {
+        return rejectCurrentActor(req);
     }
 
     return safeUser(user);

@@ -23,7 +23,9 @@ export default function AgendaAllDaysView({
                                 {isToday && <span className="agenda-today-tag">Today</span>}
                             </div>
                             <span className="agenda-day-count">
-                                {group.count} {group.count === 1 ? 'time' : 'times'} available
+                                {group.count} {group.count === 1
+                                    ? 'time'
+                                    : 'times'} available
                             </span>
                         </div>
 
@@ -32,7 +34,9 @@ export default function AgendaAllDaysView({
                                 const primaryLocation = formatSlotLocation(fItem.slots[0]);
                                 const subtitle = (
                                     <>
-                                        <span>{fItem.faculty.rank ? `${fItem.faculty.rank} · ` : ''}{fItem.faculty.department}</span>
+                                        <span>{fItem.faculty.rank
+                                            ? `${fItem.faculty.rank} · `
+                                            : ''}{fItem.faculty.department}</span>
                                         {primaryLocation && <span> · {primaryLocation}</span>}
                                     </>
                                 );
@@ -55,7 +59,11 @@ export default function AgendaAllDaysView({
             })}
 
             {sortBy === 'faculty' && groupedByFaculty.map(function (fGroup) {
-                const subtitle = `${fGroup.faculty.rank ? `${fGroup.faculty.rank} · ` : ''}${fGroup.faculty.department} · ${fGroup.count} available ${fGroup.count === 1 ? 'time' : 'times'}`;
+                const subtitle = `${fGroup.faculty.rank
+                    ? `${fGroup.faculty.rank} · `
+                    : ''}${fGroup.faculty.department} · ${fGroup.count} available ${fGroup.count === 1
+                    ? 'time'
+                    : 'times'}`;
                 return (
                     <AgendaFacultyCard
                         key={fGroup.faculty.id}
@@ -75,12 +83,16 @@ export default function AgendaAllDaysView({
                         <div className="agenda-dept-header">
                             {department} ·{' '}
                             <span className="muted small" style={{ fontWeight: 500 }}>
-                                {totalDeptSlots} available {totalDeptSlots === 1 ? 'time' : 'times'}
+                                {totalDeptSlots} available {totalDeptSlots === 1
+                                    ? 'time'
+                                    : 'times'}
                             </span>
                         </div>
 
                         {facultyList.map(function (fGroup) {
-                            const subtitle = `${fGroup.faculty.rank || 'Faculty'} · ${fGroup.count} available ${fGroup.count === 1 ? 'time' : 'times'}`;
+                            const subtitle = `${fGroup.faculty.rank || 'Faculty'} · ${fGroup.count} available ${fGroup.count === 1
+                                ? 'time'
+                                : 'times'}`;
                             return (
                                 <AgendaFacultyCard
                                     key={fGroup.faculty.id}

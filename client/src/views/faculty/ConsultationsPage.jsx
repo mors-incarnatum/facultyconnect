@@ -14,7 +14,9 @@ function ConsultationsPage() {
     const records = useFacultyRecords();
     const [params, setParams] = useSearchParams();
     const rawStatus = params.get('status') || '';
-    const status = STATUSES.includes(rawStatus) ? rawStatus : '';
+    const status = STATUSES.includes(rawStatus)
+        ? rawStatus
+        : '';
     const invalidStatus = Boolean(rawStatus && !STATUSES.includes(rawStatus));
     const list = records.filter(function (a) {
         return !status || a.status === status;
@@ -25,7 +27,9 @@ function ConsultationsPage() {
 
     function handleStatusChange(event) {
         const { value } = event.target;
-        setParams(value ? { status: value } : {});
+        setParams(value
+            ? { status: value }
+            : {});
     }
 
     return (

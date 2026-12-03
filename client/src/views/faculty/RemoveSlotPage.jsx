@@ -79,7 +79,9 @@ function RemoveSlotPage() {
                         disabled={locked || submitting}
                         onClick={handleRemove}
                     >
-                        {submitting ? 'Removing…' : 'Remove time slot'}
+                        {submitting
+                            ? 'Removing…'
+                            : 'Remove time slot'}
                     </button>
                     <Link className="btn" to="/faculty/availability/slots">Keep time slot</Link>
                 </div>

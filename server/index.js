@@ -16,12 +16,14 @@ const sessionAuth = require('./middleware/sessionAuth.js');
 const { declineExpiredAppointments } = require('./services/appointmentService.js');
 const httpErrors = require('./utils/httpErrors.js');
 const { renderConsolePage } = require('./utils/consolePage.js');
+const { ACTIVITY_PATH, getActivityAccess, recordServerActivity, streamActivity, trackHttpRequest } = require('./utils/backendActivity.js');
 
 const app = express();
 const clientDistDir = path.resolve(__dirname, '..', 'client', 'dist');
 const clientDistIndex = path.join(clientDistDir, 'index.html');
 const port = resolvePort(process.env.PORT);
 
+app.use(trackHttpRequest);
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 app.use(express.json({ limit: '64kb', strict: true }));
 
@@ -73,6 +75,7 @@ function sendConsolePage(req, res, clientDistExists) {
         uptimeSeconds: process.uptime(),
         dbReadyState: mongoose.connection.readyState,
         clientDistExists: clientDistExists,
+        activityAccess: getActivityAccess(req),
         generatedAt: new Date().toISOString()
     });
     res.set('Cache-Control', 'no-store');
@@ -82,6 +85,7 @@ function sendConsolePage(req, res, clientDistExists) {
 
 function configureStaticClient() {
     const clientDistExists = fs.existsSync(clientDistIndex);
+    app.get(ACTIVITY_PATH, streamActivity);
     app.get('/console', function (req, res) {
         return sendConsolePage(req, res, clientDistExists);
     });
@@ -171,8 +175,9 @@ function formatStartupErrorCode(err) {
 async function sweepExpiredAppointments() {
     try {
         await declineExpiredAppointments();
+        recordServerActivity('Scheduled consultation expiry sweep', 'completed');
     } catch (err) {
-        console.error('Unable to expire pending consultations.');
+        recordServerActivity('Scheduled consultation expiry sweep', 'failed');
     } finally {
         // Consultation start times have minute precision. Finish before scheduling the next sweep.
         const delay = 60000 - (Date.now() % 60000);
@@ -190,8 +195,16 @@ async function main() {
         startupStep = 'MongoDB connection';
         databaseStarted = true;
         await db.connect();
+        recordServerActivity('MongoDB connection', 'connected');
+        mongoose.connection.on('disconnected', function () {
+            recordServerActivity('MongoDB connection', 'disconnected');
+        });
+        mongoose.connection.on('reconnected', function () {
+            recordServerActivity('MongoDB connection', 'reconnected');
+        });
         startupStep = 'sample data initialization';
         await seed.seedIfEmpty();
+        recordServerActivity('Sample data initialization', 'completed');
 
         startupStep = 'session store initialization';
         const store = sessionStoreConfig.createSessionStore();
@@ -203,19 +216,19 @@ async function main() {
         startupStep = 'HTTP server startup';
         const server = app.listen(port);
         await once(server, 'listening');
-        console.log('app listening at port ' + port);
+        recordServerActivity('HTTP server', 'listening', `Port ${port}`);
         void sweepExpiredAppointments();
     } catch (err) {
         // Error messages can contain credentials or database data; log only safe identifiers.
         const errorName = getStartupErrorName(err);
         const errorCode = formatStartupErrorCode(err);
-        console.error(`Application startup failed during ${startupStep}: ${errorName}${errorCode}.`);
+        recordServerActivity('Application startup', 'failed', `${errorName}${errorCode} during ${startupStep}`);
         process.exitCode = 1;
         if (databaseStarted) {
             try {
                 await db.disconnect();
             } catch (disconnectError) {
-                console.error('Unable to close the database connection after startup failure.');
+                recordServerActivity('MongoDB shutdown after startup failure', 'failed');
             }
         }
     }

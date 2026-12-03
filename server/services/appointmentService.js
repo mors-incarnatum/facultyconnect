@@ -4,6 +4,7 @@ const Slot = require('../models/SlotModel.js');
 const clock = require('../utils/clock.js');
 const enrollment = require('../utils/enrollment.js');
 const presentation = require('../utils/presentation.js');
+const { recordServerActivity } = require('../utils/backendActivity.js');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 
 /*
@@ -28,9 +29,12 @@ async function declineExpiredAppointments(now) {
     const pending = await db.findMany(Appointment, { status: appointmentPolicy.PENDING }, 'slotId status');
     const expired = await expiredSlotIds(pending, now || new Date());
     if (expired.size) {
-        await db.updateMany(Appointment, { slotId: { $in: [...expired] }, status: appointmentPolicy.PENDING }, {
+        const result = await db.updateMany(Appointment, { slotId: { $in: [...expired] }, status: appointmentPolicy.PENDING }, {
             $set: { status: appointmentPolicy.DECLINED, autoDeclined: true }
         });
+        if (result.modifiedCount > 0) {
+            recordServerActivity('Expired consultations declined', 'completed', `${result.modifiedCount} updated`);
+        }
     }
 }
 

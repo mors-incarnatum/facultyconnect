@@ -1,3 +1,5 @@
+const { ACTIVITY_PATH, HISTORY_LIMIT } = require('./backendActivity.js');
+
 const DB_STATE_LABELS = {
     0: 'Disconnected',
     1: 'Connected',
@@ -113,6 +115,9 @@ function renderConsolePage(meta) {
 
     const clientBootstrap = safeJsonForScript({
         initialUptimeSeconds: uptimeSeconds,
+        activityAccess: info.activityAccess || 'disabled',
+        activityPath: ACTIVITY_PATH,
+        activityLimit: HISTORY_LIMIT,
         routes: API_ROUTE_INVENTORY
     });
 
@@ -436,6 +441,29 @@ function renderConsolePage(meta) {
       color: var(--text);
       white-space: nowrap;
     }
+    .activity-card { margin-bottom: 22px; }
+    .activity-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+    .activity-controls[hidden] { display: none; }
+    .activity-controls label:not([hidden]) { display: grid; gap: 5px; font-size: 0.82rem; }
+    .activity-controls input { max-width: 100%; }
+    .activity-window {
+      max-height: 320px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+    .activity-window th { position: sticky; top: 0; background: var(--surface-2); }
+    .activity-window tbody td { font: 0.8rem/1.45 var(--mono); }
+    .activity-window .activity-time, .activity-window .activity-duration { color: var(--muted); white-space: nowrap; }
+    .activity-window .activity-error { color: #fca5a5; }
+    .activity-empty { margin: 0; padding: 12px; color: var(--muted); font-size: 0.85rem; }
     .auth-pill {
       font-size: 0.75rem;
       padding: 2px 8px;
@@ -524,6 +552,34 @@ function renderConsolePage(meta) {
       </div>
     </section>
 
+    <section class="card activity-card" aria-labelledby="activity-title">
+      <div class="card-head">
+        <h2 id="activity-title">Live Server Activity</h2>
+        <span class="badge" id="activity-status" role="status">Disconnected</span>
+      </div>
+      <form class="activity-controls" id="activity-form" hidden>
+        <label id="activity-token-label" hidden>
+          Operator token
+          <input id="activity-token" type="password" autocomplete="off" spellcheck="false" />
+        </label>
+        <button id="activity-connect" type="submit">Connect</button>
+      </form>
+      <div class="activity-window" role="region" aria-label="Recent server activity" tabindex="0">
+        <p class="activity-empty" id="activity-empty">Waiting for server activity.</p>
+        <table id="activity-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Request or event</th>
+              <th scope="col">Result</th>
+              <th scope="col">Duration</th>
+            </tr>
+          </thead>
+          <tbody id="activity-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="card">
       <div class="card-head">
         <h2>API Route Inventory</h2>
@@ -565,6 +621,150 @@ function renderConsolePage(meta) {
 
       let uptime = BOOT.initialUptimeSeconds;
       let activeCategory = 'All';
+
+      function setupActivity() {
+        const form = document.getElementById('activity-form');
+        const button = document.getElementById('activity-connect');
+        const tokenInput = document.getElementById('activity-token');
+        const status = document.getElementById('activity-status');
+        const empty = document.getElementById('activity-empty');
+        const table = document.getElementById('activity-table');
+        const rows = document.getElementById('activity-rows');
+        const tokenRequired = BOOT.activityAccess === 'token';
+        let connection;
+
+        function setStatus(label, tone) {
+          status.textContent = label;
+          status.className = 'badge ' + tone;
+        }
+
+        function showActivity(entry) {
+          const row = rows.insertRow(0);
+          const time = row.insertCell();
+          time.className = 'activity-time';
+          time.textContent = new Date(entry.time).toLocaleTimeString();
+          time.title = entry.time;
+          const event = row.insertCell();
+          const result = row.insertCell();
+          const duration = row.insertCell();
+          duration.className = 'activity-duration';
+          if (entry.type === 'http') {
+            event.textContent = entry.method + ' ' + entry.route;
+            result.textContent = entry.outcome;
+            if (entry.status !== null) {
+              result.textContent = String(entry.status);
+              if (entry.outcome !== 'completed') {
+                result.textContent += ' ' + entry.outcome;
+              }
+            }
+            if (entry.status >= 400 || entry.outcome === 'aborted') {
+              result.className = 'activity-error';
+            }
+            duration.textContent = entry.durationMs + ' ms';
+          } else {
+            event.textContent = entry.event;
+            if (entry.detail) {
+              event.textContent += ' (' + entry.detail + ')';
+            }
+            result.textContent = entry.outcome;
+            if (entry.outcome === 'failed') {
+              result.className = 'activity-error';
+            }
+          }
+          if (rows.rows.length > BOOT.activityLimit) {
+            rows.deleteRow(-1);
+          }
+          empty.hidden = true;
+          table.hidden = false;
+        }
+
+        async function readActivity(body) {
+          const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+          let pending = '';
+          try {
+            let chunk = await reader.read();
+            while (!chunk.done) {
+              const lines = (pending + chunk.value).split('\\n');
+              pending = lines.pop();
+              for (const line of lines) {
+                if (line) {
+                  showActivity(JSON.parse(line));
+                }
+              }
+              chunk = await reader.read();
+            }
+          } finally {
+            reader.releaseLock();
+          }
+        }
+
+        async function connect() {
+          const request = new AbortController();
+          connection = request;
+          const headers = {};
+          if (tokenRequired) {
+            headers.Authorization = 'Bearer ' + tokenInput.value.trim();
+            tokenInput.value = '';
+          }
+          tokenInput.disabled = true;
+          button.textContent = 'Disconnect';
+          setStatus('Connecting', 'warn');
+          try {
+            const response = await fetch(BOOT.activityPath, {
+              cache: 'no-store', credentials: 'omit', redirect: 'error', headers, signal: request.signal
+            });
+            if (response.status === 401) {
+              setStatus('Invalid operator token', 'err');
+              return;
+            }
+            const contentType = response.headers.get('Content-Type') || '';
+            if (!response.ok || !contentType.startsWith('application/x-ndjson')) {
+              setStatus('Feed unavailable (' + response.status + ')', 'err');
+              return;
+            }
+            rows.replaceChildren();
+            empty.hidden = false;
+            empty.textContent = 'Waiting for server activity.';
+            table.hidden = true;
+            setStatus('Live', 'ok');
+            await readActivity(response.body);
+            setStatus('Disconnected', 'warn');
+          } catch (_) {
+            if (request.signal.aborted) {
+              setStatus('Disconnected', 'warn');
+            } else {
+              setStatus('Connection lost', 'err');
+            }
+          } finally {
+            request.abort();
+            connection = null;
+            tokenInput.disabled = false;
+            button.textContent = 'Connect';
+          }
+        }
+
+        if (BOOT.activityAccess === 'disabled') {
+          setStatus('Unavailable', 'warn');
+          empty.textContent = 'Server activity is available in the backend process logs.';
+          return;
+        }
+        form.hidden = false;
+        document.getElementById('activity-token-label').hidden = !tokenRequired;
+        if (tokenRequired) {
+          tokenInput.required = true;
+          empty.textContent = 'Enter the operator token to watch server activity.';
+        } else {
+          connect();
+        }
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          if (connection) {
+            connection.abort();
+            return;
+          }
+          connect();
+        });
+      }
 
       function formatUptimeClient(totalSeconds) {
         const s = Math.max(0, Math.floor(totalSeconds));
@@ -827,6 +1027,7 @@ function renderConsolePage(meta) {
 
       renderTabs();
       renderRoutes();
+      setupActivity();
       runProbes();
     })();
   </script>

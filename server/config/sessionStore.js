@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const MongoStore = require('connect-mongo');
+const { recordServerActivity } = require('../utils/backendActivity.js');
 
 const COOKIE_NAME = 'fc.sid';
 const COOKIE_MAX_AGE_MS = 8 * 60 * 60 * 1000;
@@ -33,7 +34,7 @@ function createSessionStore() {
     });
 
     store.on('error', function () {
-        console.error('Session store emitted an operational error.');
+        recordServerActivity('Session store', 'failed');
     });
 
     return store;

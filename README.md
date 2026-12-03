@@ -8,24 +8,23 @@
     <img src="client/public/favicon.svg" alt="FacultyConnect Logo" width="80" height="80">
   </a>
 
-  <h3 align="center">FacultyConnect</h3>
+  <h1 align="center">FacultyConnect</h1>
 
   <p align="center">
-    MERN-stack faculty consultation scheduling and availability management platform
+    Book consultations and publish faculty availability
   </p>
 </div>
 
-## About The Project
+<!-- ABOUT THE PROJECT -->
+## About the project
 
-**FacultyConnect** is a CBAPDEV Phase 3 web application for scheduling consultations between students and faculty.
+FacultyConnect is a CBAPDEV Phase 3 project for booking consultations between students and faculty. Students can manage enrollment and use their class calendar to find time for consultations. Faculty can manage teaching loads, publish weekly availability, and approve, decline, or complete requests. Both roles can edit their profiles and upload photos.
 
-- **Students** manage course enrollment, browse faculty profiles, and see enrolled classes alongside consultation availability in the week and agenda views. They can request course-specific consultations for enrolled sections or general consultations with faculty who opt in. Students can track appointments, edit or remove consultation topics, and cancel eligible appointments.
-- **Faculty** manage their teaching load, draft and publish weekly availability, and manage individual consultation slots. They can opt in to general consultations and approve, decline, or complete consultation requests.
-- **Accounts** support registration, profile and password changes, and profile photo uploads. Faculty photos are public. A student photo is available to the student and faculty with a linked consultation.
+[Open FacultyConnect on Vercel](https://facultyconnect-kappa.vercel.app/) or [open it on Render](https://facultyconnect-ykhj.onrender.com/). See the [About & libraries page](https://facultyconnect-kappa.vercel.app/#/about) for packages and third-party assets.
 
-The React client and Express API share booking and scheduling rules. The API validates input, enforces role and record access, and stores bcrypt password hashes and session records in MongoDB. Session cookies are HTTP-only and use `SameSite=Lax` and the `Secure` flag in production. The **About & libraries** page (`/#/about`) lists the project's packages and third-party assets.
+Express stores sessions in MongoDB and uses bcrypt to hash passwords. Session cookies use `HttpOnly` and `SameSite=Lax`.
 
-### Built With
+### Built with
 
 * [![MongoDB][MongoDB]][MongoDB-url]
 * [![Express.js][Express.js]][Express-url]
@@ -34,25 +33,42 @@ The React client and Express API share booking and scheduling rules. The API val
 * [![Vite][Vite]][Vite-url]
 * [![Mongoose][Mongoose]][Mongoose-url]
 
-## Project Structure
+<!-- PROJECT STRUCTURE -->
+## Project structure
 
-| Path | Contents |
-| --- | --- |
-| [`client/`](client/) | React 19, React Router, and Vite. Includes the public pages and the student and faculty workspaces. |
-| [`server/`](server/) | Express 5 JSON API, Mongoose models, MongoDB-backed sessions, and sample data initialization. |
-| [`shared/`](shared/) | Rules for enrollment, scheduling, availability, and appointments used by the client and server. |
-| [`scripts/`](scripts/) | Static checks for conditionals and predicates. |
+The `client` and `server` npm workspaces use the same booking and scheduling rules in `shared/`.
 
-## Getting Started
+```text
+facultyconnect/
+├── client/             # React and Vite
+│   ├── public/         # Static assets and default avatars
+│   └── src/
+│       ├── components/ # Shared layouts, forms, and calendars
+│       ├── hooks/      # Session and workspace state
+│       ├── styles/     # Stylesheets
+│       ├── utils/      # API requests and validation
+│       └── views/      # Public, student, and faculty pages
+├── server/             # Express and Mongoose
+│   ├── config/         # MongoDB connection and session store
+│   ├── controllers/    # Request handlers
+│   ├── data/           # Sample records and startup seeding
+│   ├── middleware/     # Session and role checks
+│   ├── models/         # Database schemas
+│   ├── routes/         # Endpoints under /api
+│   ├── services/       # Booking, enrollment, and schedule updates
+│   └── utils/          # Password hashing and validation
+├── shared/             # Booking, class, and availability rules
+└── render.yaml         # Render Blueprint
+```
 
-### Prerequisites
+<!-- GETTING STARTED -->
+## Getting started
 
-- Node.js 22.12 or newer and npm.
-- A transaction-capable MongoDB deployment, such as MongoDB Atlas or a local replica set. Startup seeding and academic profile updates use transactions. [MongoDB transaction requirements](https://www.mongodb.com/docs/manual/core/transactions/)
+You’ll need Node.js 22.12 or later, npm, and a MongoDB deployment that supports transactions. Use a local replica set or a dedicated MongoDB Atlas cluster. [MongoDB transaction requirements](https://www.mongodb.com/docs/manual/core/transactions/)
 
-### Local Development
+### Local development
 
-1. Clone the repository and install both workspaces from the repository root.
+1. Clone the repository and install the dependencies.
 
    ```sh
    git clone https://github.com/mors-incarnatum/facultyconnect.git
@@ -60,77 +76,96 @@ The React client and Express API share booking and scheduling rules. The API val
    npm ci
    ```
 
-2. Create `server/.env` and set `MONGODB_URI` and `MONGODB_DB_NAME` for your development database. For a local replica set named `rs0` on port 27017, use the following settings.
+2. Set `MONGODB_URI` and `MONGODB_DB_NAME` in `server/.env`. Here’s an example for a local replica set named `rs0`.
 
    ```dotenv
    MONGODB_URI=mongodb://127.0.0.1:27017/?replicaSet=rs0
    MONGODB_DB_NAME=facultyconnect_dev
    ```
 
-   Set `SESSION_SECRET` if you want local sessions to survive server restarts. The development server otherwise generates a new secret each time it starts.
+   Set `SESSION_SECRET` to keep sessions valid across local server restarts. If you’re starting with an empty database, prepare the [sample accounts](#local-sample-accounts) before continuing.
 
-3. If your database is empty, prepare the [local sample accounts](#local-sample-accounts) before starting the server.
-
-4. Start both workspaces.
+3. Start the app.
 
    ```sh
    npm run dev
    ```
 
-   Open [the Vite client](http://localhost:3000). Vite proxies `/api` to Express on port 5000. The [backend console](http://localhost:5000/console) shows service status and local activity.
+   Open [FacultyConnect on port 3000](http://localhost:3000). Vite forwards requests under `/api` to Express on port 5000.
 
-### Local Sample Accounts
+### Serve the built app locally
 
-On an empty database, the server inserts the fixtures from [`server/data/initialData.json`](server/data/initialData.json) in one transaction. The fixtures include faculty, students, course sections, schedules, slots, and appointments. The seed skips databases that already contain application data.
+Build the React app and start Express to serve the frontend and `/api` on port 5000.
 
-The seeder expects a private JSON file keyed by fixture user ID, with one separately salted bcrypt cost-10 hash per student and faculty account. It uses `server/data/.seed-password-hashes.json` by default on a local machine. Set `SEED_PASSWORD_HASH_FILE` to use another file.
+```sh
+npm run build
+npm start
+```
 
-To generate sample credentials for an isolated local database, run `node` from the repository root and enter these lines in the Node REPL.
+Open [FacultyConnect on port 5000](http://localhost:5000).
+
+### Deployment
+
+The project adopted separate frontend and backend components to meet the course’s architecture requirement. The initial Phase 3 setup served both the built React app and `/api` from one Express service on Render. The Phase 3 release published the React frontend to Vercel and kept the Express service on Render.
+
+Vercel builds the app from `client/` and forwards requests under `/api` to Render. The rewrite keeps sign-in and session requests on the app’s origin, so the browser sends the session cookie there. Express handles authentication and stores session data in MongoDB. [Vercel configuration](client/vercel.json)
+
+Render deployed the `Phase-3` branch as a Node.js web service. Express stays running to handle requests and expire pending consultations on schedule. The Render Blueprint builds the app, starts Express with `npm start`, and uses `/api/session` as the health check. Express can also serve the frontend when the client build is present. [Render Blueprint](render.yaml)
+
+The release used a fresh MongoDB database and kept the previous database available for rollback. On first startup, the seed inserted the sample accounts and related records in one transaction so they would commit together. [Startup seeding](server/data/seed.js)
+
+### Local sample accounts
+
+On first startup with an empty database, Express loads the sample records. Save a private JSON file at `server/data/.seed-password-hashes.json` first. It needs one separately salted bcrypt hash at cost 10 for each student and faculty ID. [Sample records](server/data/initialData.json)
+
+<details>
+<summary>Generate local sample credentials</summary>
+
+Run `node` from the repository root and enter the following code in the Node.js prompt. It creates the hash file and prints a password for your local sample accounts.
 
 ```js
 const { writeFileSync } = require('node:fs');
 const { randomBytes } = require('node:crypto');
 const { hashSync } = require('bcryptjs');
-const { initialFaculty, initialStudents } = require('./server/data/initialData.json');
-const localPassword = randomBytes(18).toString('base64url');
-const users = [...initialFaculty, ...initialStudents];
-const hashes = Object.fromEntries(users.map(({ id }) => [id, hashSync(localPassword, 10)]));
-writeFileSync('server/data/.seed-password-hashes.json', JSON.stringify(hashes), { flag: 'wx' });
-console.log(localPassword);
+const fixtures = require('./server/data/initialData.json');
+const password = randomBytes(18).toString('base64url');
+const users = fixtures.initialFaculty.concat(fixtures.initialStudents);
+const entries = users.map(({ id }) => [id, hashSync(password, 10)]);
+const hashes = Object.fromEntries(entries);
+const file = 'server/data/.seed-password-hashes.json';
+writeFileSync(file, JSON.stringify(hashes), { flag: 'wx' });
+console.log(password);
 ```
 
-Enter `.exit` to leave the REPL. After seeding, sign in using any fixture email and the generated local password. The hash file is ignored by Git.
+Enter `.exit` to close the prompt. After seeding, sign in with an email from the sample records and the generated password.
 
-### Available Scripts
+</details>
+
+### Available scripts
 
 Run these commands from the repository root.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Vite client on port 3000 and Express on port 5000. |
-| `npm run dev:test` | Start the client on port 3001 and Express on port 5001. The server selects `facultyconnect_test` on the configured `MONGODB_URI`. Use a disposable local MongoDB instance or a dedicated test host. |
-| `npm run lint` | Check the source for ternary expressions, complex conditionals, and predicate rules. |
-| `npm run build` | Run lint and build the standard React bundle into `client/dist/`. |
-| `npm start` | Start Express. After a build, serve the React app and `/api` from port 5000 by default. |
-| `npm run dev --workspace client` | Start Vite on its own. |
-| `npm run dev --workspace server` | Start Express on its own. |
-| `npm run build:static --workspace client` | Build a single HTML file in `client/dist-static/`. App features still use the API. |
-| `npm run preview --workspace client` | Preview the built client bundle. |
+* `npm run dev` starts Vite on port 3000 and Express on port 5000.
+* `npm run dev:test` starts Vite on port 3001 and Express on port 5001. It uses the `facultyconnect_test` database on your configured MongoDB host. Use a disposable local instance or a dedicated test host.
+* `npm run lint` runs the code checks.
+* `npm run build` runs the checks and builds the app in `client/dist/`.
+* `npm start` starts Express and serves the built app if it’s available.
 
-## Deployment
+Run an individual workspace command when you only need one part of the app.
 
-- **Vercel frontend.** [`client/vercel.json`](client/vercel.json) forwards same-origin `/api` requests to Render and sends frontend routes to the React entry point. [FacultyConnect on Vercel](https://facultyconnect-kappa.vercel.app/)
-- **Render backend.** [`render.yaml`](render.yaml) defines a Node web service on `Phase-3`. It installs dependencies and runs `npm run build`, starts Express with `npm start`, and uses `/api/session` as its health check. Express can serve the built client from the same origin. [FacultyConnect on Render](https://facultyconnect-ykhj.onrender.com/)
-- **Deployment configuration.** Set `MONGODB_URI` for the Render service. The Blueprint sets `MONGODB_DB_NAME` and generates `SESSION_SECRET`. If you set the session secret manually, use a high-entropy value of at least 32 UTF-8 bytes. For an empty Render database, provide the fixture hashes as a private secret file named `seed-password-hashes.json` or point `SEED_PASSWORD_HASH_FILE` at the provisioned file.
+* `npm run dev --workspace client` starts Vite.
+* `npm run dev --workspace server` starts Express.
+* `npm run build:static --workspace client` builds a single HTML file in `client/dist-static/`. Sign-in and booking still need the Express server.
+* `npm run preview --workspace client` previews the built frontend.
 
 <!-- TEAM MEMBERS -->
-## Team Members
+## Team members
 
 * **Sean Marthy Arambulo** (`sean_arambulo@dlsu.edu.ph`)
 * **Zachary Andre Cruz** (`zachary_andre_cruz@dlsu.edu.ph`)
 
 <!-- TOP CONTRIBUTORS -->
-## Top Contributors
+## Top contributors
 
 <a href="https://github.com/mors-incarnatum/facultyconnect/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=mors-incarnatum/facultyconnect" />

@@ -1,3 +1,4 @@
+/tmp/
 node_modules/
 .vite/
 dist/
@@ -5,10 +6,28 @@ dist-static/
 .env
 .env.*
 !.env.example
+/server/facultyconnect-backend.env
+/server/data/.seed-password-hashes.json
 *.log
 
 /client/tests
 /client/verification
 
 AGENTS.md
+CLAUDE.md
+GEMINI.md
 implementation_plan.md
+.repowise/
+graphify-out/
+
+/.agents
+/.claude
+/.codex
+/.gemini
+/.paul
+
+/.facultyconnect-qa-db-5378
+/.facultyconnect-qa-db-55181
+
+/docs
+

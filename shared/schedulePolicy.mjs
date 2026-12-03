@@ -228,14 +228,23 @@ export function exceptionIncludes(exceptions, date) {
 
 export function isValidException(exception) {
     const range = normalizeExceptionRange(exception);
-    return isValidCalendarDate(range.start)
-        && isValidCalendarDate(range.end)
-        && range.start <= range.end;
+    if (!isValidCalendarDate(range.start)) {
+        return false;
+    }
+    if (!isValidCalendarDate(range.end)) {
+        return false;
+    }
+    return range.start <= range.end;
 }
 
 export function hasCompleteScheduleWeek(rows) {
-    return Array.isArray(rows) && rows.length === SCHEDULE_WEEKDAYS.length
-        && SCHEDULE_WEEKDAYS.every((day) => rows.some((row) => row?.day === day));
+    if (!Array.isArray(rows)) {
+        return false;
+    }
+    if (rows.length !== SCHEDULE_WEEKDAYS.length) {
+        return false;
+    }
+    return SCHEDULE_WEEKDAYS.every((day) => rows.some((row) => row?.day === day));
 }
 
 function isValidIntervalRange(interval) {
@@ -299,11 +308,18 @@ function resolveDayLocationFn(options) {
     return (interval) => interval && interval.location;
 }
 
+function isEnabledDayMissingIntervals(row, intervals) {
+    if (!row || !row.enabled) {
+        return false;
+    }
+    return intervals.length === 0;
+}
+
 function checkDayIntervalCount(row, intervals) {
     if (intervals.length > MAX_INTERVALS_PER_DAY) {
         return { code: 'tooManyIntervals' };
     }
-    if (row && row.enabled && intervals.length === 0) {
+    if (isEnabledDayMissingIntervals(row, intervals)) {
         return { code: 'missingIntervals' };
     }
     return null;

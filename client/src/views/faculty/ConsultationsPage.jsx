@@ -14,22 +14,26 @@ function ConsultationsPage() {
     const records = useFacultyRecords();
     const [params, setParams] = useSearchParams();
     const rawStatus = params.get('status') || '';
-    const status = STATUSES.includes(rawStatus)
-        ? rawStatus
-        : '';
+    let status = '';
+    if (STATUSES.includes(rawStatus)) {
+        status = rawStatus;
+    }
     const invalidStatus = Boolean(rawStatus && !STATUSES.includes(rawStatus));
     const list = records.filter(function (a) {
         return !status || a.status === status;
     });
-    const returnTo = status
-        ? `/faculty/consultations?status=${encodeURIComponent(status)}`
-        : '/faculty/consultations';
+    let returnTo = '/faculty/consultations';
+    if (status) {
+        returnTo = `/faculty/consultations?status=${encodeURIComponent(status)}`;
+    }
 
     function handleStatusChange(event) {
         const { value } = event.target;
-        setParams(value
-            ? { status: value }
-            : {});
+        if (value) {
+            setParams({ status: value });
+        } else {
+            setParams({});
+        }
     }
 
     return (

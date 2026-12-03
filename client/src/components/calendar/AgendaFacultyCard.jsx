@@ -15,13 +15,35 @@ export default function AgendaFacultyCard({
     const safeName = faculty?.name || 'Faculty';
     const isGrouped = variant === 'grouped';
 
+    let cardClass = 'agenda-faculty-card';
+    let headClass = 'agenda-faculty-top';
+    let bodyContent = (
+        <div className="agenda-pills-wrap" role="group" aria-label={`Available times for ${safeName}`}>
+            <div className="agenda-pill-label">{pillsLabel}</div>
+            <SlotPillList
+                slots={slots}
+                facultyName={safeName}
+                pickedSlotId={pickedSlotId}
+                onPick={onPick}
+            />
+        </div>
+    );
+    if (isGrouped) {
+        cardClass = 'agenda-grouped-card';
+        headClass = 'agenda-grouped-head';
+        bodyContent = (
+            <GroupedDateList
+                dates={dates}
+                facultyName={safeName}
+                pickedSlotId={pickedSlotId}
+                onPick={onPick}
+            />
+        );
+    }
+
     return (
-        <article className={isGrouped
-            ? 'agenda-grouped-card'
-            : 'agenda-faculty-card'}>
-            <div className={isGrouped
-                ? 'agenda-grouped-head'
-                : 'agenda-faculty-top'}>
+        <article className={cardClass}>
+            <div className={headClass}>
                 <Avatar person={faculty} size="md" />
                 <div className="agenda-faculty-details">
                     <div className="agenda-faculty-name-wrap">
@@ -34,26 +56,7 @@ export default function AgendaFacultyCard({
                 </div>
             </div>
 
-            {isGrouped
-                ? (
-                <GroupedDateList
-                    dates={dates}
-                    facultyName={safeName}
-                    pickedSlotId={pickedSlotId}
-                    onPick={onPick}
-                />
-            )
-                : (
-                <div className="agenda-pills-wrap" role="group" aria-label={`Available times for ${safeName}`}>
-                    <div className="agenda-pill-label">{pillsLabel}</div>
-                    <SlotPillList
-                        slots={slots}
-                        facultyName={safeName}
-                        pickedSlotId={pickedSlotId}
-                        onPick={onPick}
-                    />
-                </div>
-            )}
+            {bodyContent}
         </article>
     );
 }

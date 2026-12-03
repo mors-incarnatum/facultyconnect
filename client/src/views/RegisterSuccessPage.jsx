@@ -19,12 +19,14 @@ const ROLE_COPY = {
 export default function RegisterSuccessPage() {
     const { state } = useLocation();
     const copy = (state && ROLE_COPY[state.role]) || ROLE_COPY.default;
-    const greeting = state && state.name
-        ? `Welcome, ${state.name}. `
-        : '';
-    const loginState = state
-        ? { email: state.email, from: state.from }
-        : undefined;
+    let greeting = '';
+    if (state && state.name) {
+        greeting = `Welcome, ${state.name}. `;
+    }
+    let loginState;
+    if (state) {
+        loginState = { email: state.email, from: state.from };
+    }
 
     return (
         <AuthLayout>

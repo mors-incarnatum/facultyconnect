@@ -3,6 +3,16 @@ import StatusBadge from './StatusBadge.jsx';
 import { formatSlotLocation, modeLabel } from '../utils/presentation.js';
 import { fmtLong, fmtRange } from '../utils/format.js';
 
+function hasSlotLocation(slot, appointment) {
+    if (!slot) {
+        return false;
+    }
+    if (appointment.joinLocation) {
+        return true;
+    }
+    return Boolean(slot.location);
+}
+
 function AppointmentSummary({ appointment, children }) {
     if (!appointment) {
         return null;
@@ -11,9 +21,27 @@ function AppointmentSummary({ appointment, children }) {
     const { status, student, slot, subject, topic, description, consultationType } = appointment;
     const studentName = student?.name || 'Student';
     const studentMeta = [student?.email, student?.yearLevel].filter(Boolean).join(' · ');
-    const notesText = description || (!topic
-        ? 'No topic added.'
-        : null);
+    let notesText = description;
+    if (!notesText && !topic) {
+        notesText = 'No topic added.';
+    } else if (!notesText) {
+        notesText = null;
+    }
+
+    let slotLocationText = '';
+    if (hasSlotLocation(slot, appointment)) {
+        slotLocationText = ` · ${formatSlotLocation(Object.assign({}, slot, { location: appointment.joinLocation || slot.location }))}`;
+    }
+
+    let consultationTypeLabel = 'General consultation';
+    if (consultationType === 'course-specific') {
+        consultationTypeLabel = 'Course-specific consultation';
+    }
+
+    let topicSuffix = '';
+    if (topic) {
+        topicSuffix = ` · ${topic}`;
+    }
 
     return (
         <div className="card detail consultation-summary">
@@ -39,21 +67,15 @@ function AppointmentSummary({ appointment, children }) {
             )}
             {slot && (
                 <p className="muted faculty-spaced">
-                    {modeLabel(slot)}{(appointment.joinLocation || slot.location)
-                        ? ` · ${formatSlotLocation(Object.assign({}, slot, { location: appointment.joinLocation || slot.location }))}`
-                        : ''}
+                    {modeLabel(slot)}{slotLocationText}
                 </p>
             )}
             {consultationType && (
                 <p className="muted small" style={{ marginBottom: 4 }}>
-                    {consultationType === 'course-specific'
-                        ? 'Course-specific consultation'
-                        : 'General consultation'}
+                    {consultationTypeLabel}
                 </p>
             )}
-            <strong>{subject}{topic
-                ? ` · ${topic}`
-                : ''}</strong>
+            <strong>{subject}{topicSuffix}</strong>
             {notesText && <p className="muted faculty-spaced">{notesText}</p>}
             {children}
         </div>

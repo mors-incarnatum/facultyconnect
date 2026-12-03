@@ -89,7 +89,10 @@ function findSectionConflict(sec, dayName, slot) {
     const meeting = getSectionMeetings(sec).find((candidate) => (
         slotMatchesSectionDay(candidate, dayName) && intervalsOverlap(candidate, slot)
     ));
-    return meeting ? toConflictSection(sec, meeting) : null;
+    if (!meeting) {
+        return null;
+    }
+    return toConflictSection(sec, meeting);
 }
 
 export function findClassScheduleConflict(slot, enrolledSections) {

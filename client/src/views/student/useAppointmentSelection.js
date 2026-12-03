@@ -4,10 +4,21 @@ import { isCurrentAppointment, STATUSES } from '../../utils/presentation.js';
 import { isSafeRecordId } from '../../utils/validation.js';
 import { countByStatus } from '../shared/statusCounts.js';
 
+function hasAppointmentSlotTime(appointment) {
+    if (!appointment || !appointment.slot) {
+        return false;
+    }
+    if (!appointment.slot.date) {
+        return false;
+    }
+    return Boolean(appointment.slot.start);
+}
+
 function appointmentStamp(appointment) {
-    return appointment && appointment.slot && appointment.slot.date && appointment.slot.start
-        ? appointment.slot.date + appointment.slot.start
-        : '';
+    if (hasAppointmentSlotTime(appointment)) {
+        return appointment.slot.date + appointment.slot.start;
+    }
+    return '';
 }
 
 function buildOrderedPool(records, now) {
@@ -26,8 +37,12 @@ function buildOrderedPool(records, now) {
 }
 
 function resolveStatusFilter(rawStatus) {
+    let status = '';
+    if (STATUSES.includes(rawStatus)) {
+        status = rawStatus;
+    }
     return {
-        status: STATUSES.includes(rawStatus) ? rawStatus : '',
+        status: status,
         invalidStatus: Boolean(rawStatus && !STATUSES.includes(rawStatus)),
     };
 }
@@ -39,7 +54,13 @@ function selectAppointment(list, rawId, invalidId) {
 }
 
 function shouldRestoreCancelledSelection(mode, status, selected) {
-    return mode === 'cancel' && Boolean(status) && Boolean(selected);
+    if (mode !== 'cancel') {
+        return false;
+    }
+    if (!status) {
+        return false;
+    }
+    return Boolean(selected);
 }
 
 export default function useAppointmentSelection({ records, now, listHeadingRef, detailHeadingRef }) {
@@ -53,9 +74,10 @@ export default function useAppointmentSelection({ records, now, listHeadingRef, 
     const invalidId = Boolean(rawId && !isSafeRecordId(rawId));
     const pool = buildOrderedPool(records, now);
     const statusCounts = countByStatus(pool);
-    const list = status
-        ? pool.filter(function (appointment) { return appointment.status === status; })
-        : pool;
+    let list = pool;
+    if (status) {
+        list = pool.filter(function (appointment) { return appointment.status === status; });
+    }
     const selected = selectAppointment(list, rawId, invalidId);
 
     function handleFilter(key, value) {

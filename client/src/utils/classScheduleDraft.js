@@ -12,19 +12,23 @@ import {
 export function getClassIntervalConflicts(draft, classes, editingIndex) {
     const occupiedEntries = classes.filter(function (_entry, index) { return index !== editingIndex; });
     return new Map(CLASS_INTERVALS.map(function (item) {
-        const conflict = draft.meetingDays
-            ? findClassScheduleConflict({
+        let conflict = null;
+        if (draft.meetingDays) {
+            conflict = findClassScheduleConflict({
                 meetingDays: draft.meetingDays,
                 startTime: item.start,
                 endTime: item.end,
-            }, occupiedEntries)
-            : null;
+            }, occupiedEntries);
+        }
         return [item.value, conflict];
     }));
 }
 
 export function clearClassDraftFieldErrors(errors, changedField) {
-    const intervalError = changedField === 'meetingDays' ? errors.interval : '';
+    let intervalError = '';
+    if (changedField === 'meetingDays') {
+        intervalError = errors.interval;
+    }
     if (!errors[changedField] && !intervalError) return errors;
     const next = Object.assign({}, errors);
     delete next[changedField];
@@ -69,9 +73,10 @@ function getMeetingDetailErrors(fields) {
 }
 
 function getRoomError(fields) {
-    return !fields.room || fields.room.length > 60
-        ? { room: 'Enter a room or meeting place (1 to 60 characters).' }
-        : {};
+    if (!fields.room || fields.room.length > 60) {
+        return { room: 'Enter a room or meeting place (1 to 60 characters).' };
+    }
+    return {};
 }
 
 function getCandidate(fields) {
@@ -102,11 +107,19 @@ export function validateClassDraft(draft, classes, editingIndex) {
         return getValidationFailure(errors, 'Complete all class details using valid values before saving this class.');
     }
 
+function isDuplicateClassEntry(entry, index, editingIndex, candidate) {
+    if (index === editingIndex) {
+        return false;
+    }
+    if (entry.courseCode.toUpperCase() !== candidate.courseCode) {
+        return false;
+    }
+    return entry.section.toUpperCase() === candidate.section;
+}
+
     const candidate = getCandidate(fields);
     const duplicate = classes.some(function (entry, index) {
-        return index !== editingIndex
-            && entry.courseCode.toUpperCase() === candidate.courseCode
-            && entry.section.toUpperCase() === candidate.section;
+        return isDuplicateClassEntry(entry, index, editingIndex, candidate);
     });
     if (duplicate) {
         return getValidationFailure(

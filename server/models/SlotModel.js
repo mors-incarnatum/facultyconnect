@@ -53,9 +53,16 @@ var SlotSchema = new mongoose.Schema({
     }
 });
 
+function hasInvalidSlotTimes(slot) {
+    if (!slot.start || !slot.end) {
+        return false;
+    }
+    return !constants.isValidTimeRange(slot.start, slot.end);
+}
+
 // enforce valid time range and mode-specific campus rules on document validation
 SlotSchema.pre('validate', function () {
-    if (this.start && this.end && !constants.isValidTimeRange(this.start, this.end)) {
+    if (hasInvalidSlotTimes(this)) {
         this.invalidate('end', 'Slot end time must be after start time.');
     }
 

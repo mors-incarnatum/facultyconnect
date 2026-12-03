@@ -21,9 +21,75 @@ export default function AppointmentDetailCard({
     const rankDept = [faculty.rank, faculty.department].filter(Boolean).join(' · ');
     const manageable = Boolean(slot) && canManageAppointment(sel, slot, now);
     const hasDescription = Boolean(sel.description && sel.description.trim());
-    const joinLocation = sel.status === 'confirmed'
-        ? sel.joinLocation || ''
-        : '';
+    let joinLocation = '';
+    if (sel.status === 'confirmed') {
+        joinLocation = sel.joinLocation || '';
+    }
+
+    let slotSection = (
+        <p className="muted">Schedule details are unavailable for this appointment.</p>
+    );
+    if (slot) {
+        let locationText = `${modeLabel(slot)} · ${formatSlotLocation(slot)}`;
+        if (slot.mode === 'online') {
+            locationText = formatSlotLocation(Object.assign({}, slot, { location: joinLocation }));
+        }
+        slotSection = (
+            <>
+                <div className="day">{fmtLong(slot.date)}</div>
+                <div className="time">{fmtTime(slot.start)}–{fmtTime(slot.end)}</div>
+                <p className="muted">
+                    {locationText}
+                </p>
+                <AppointmentGuidance status={sel.status} autoDeclined={sel.autoDeclined} slot={slot} />
+            </>
+        );
+    }
+
+    let consultationTypeLabel = 'General consultation';
+    if (sel.consultationType === 'course-specific') {
+        consultationTypeLabel = 'Course-specific consultation';
+    }
+
+    let topicSuffix = '';
+    let topicDescription = <p className="muted" style={{ marginTop: 8 }}>No topic added.</p>;
+    let topicButtonLabel = 'Add a topic';
+    if (sel.topic) {
+        topicSuffix = ` · ${sel.topic}`;
+        topicDescription = hasDescription && <p className="muted" style={{ marginTop: 8 }}>{sel.description}</p>;
+        topicButtonLabel = 'Edit Topic';
+    }
+
+    let actionsSection = (
+        <p className="muted small" style={{ marginTop: 16 }}>
+            Editing is closed for this appointment.
+        </p>
+    );
+    if (manageable) {
+        actionsSection = (
+            <div className="actions">
+                <button type="button" className="btn block" onClick={onEditTopic}>
+                    {topicButtonLabel}
+                </button>
+                <button type="button" className="link-btn danger" onClick={onCancelAppointment}>
+                    Cancel Appointment
+                </button>
+                <div className="muted small" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', justifyContent: 'center', paddingTop: 4 }}>
+                    <Link to={`/student/appointments/${sel.id}/edit-topic`}>
+                        Full edit page
+                    </Link>
+                    {sel.topic && (
+                        <Link to={`/student/appointments/${sel.id}/delete-topic`}>
+                            Delete topic
+                        </Link>
+                    )}
+                    <Link to={`/student/appointments/${sel.id}/cancel`}>
+                        Cancel page
+                    </Link>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <aside className="card detail" aria-label="Appointment details">
@@ -46,71 +112,16 @@ export default function AppointmentDetailCard({
             <button type="button" className="link-btn mobile-details-back" onClick={onBackToList}>
                 ← Back to appointment list
             </button>
-            {slot
-            ? (
-                <>
-                    <div className="day">{fmtLong(slot.date)}</div>
-                    <div className="time">{fmtTime(slot.start)}–{fmtTime(slot.end)}</div>
-                    <p className="muted">
-                        {slot.mode === 'online'
-                            ? formatSlotLocation(Object.assign({}, slot, { location: joinLocation }))
-                            : `${modeLabel(slot)} · ${formatSlotLocation(slot)}`}
-                    </p>
-                    <AppointmentGuidance status={sel.status} autoDeclined={sel.autoDeclined} slot={slot} />
-                </>
-            )
-            : (
-                <p className="muted">Schedule details are unavailable for this appointment.</p>
-            )}
+            {slotSection}
             <hr className="divider" />
             {sel.consultationType && (
                 <p className="muted small" style={{ marginTop: 0 }}>
-                    {sel.consultationType === 'course-specific'
-                        ? 'Course-specific consultation'
-                        : 'General consultation'}
+                    {consultationTypeLabel}
                 </p>
             )}
-            <strong>{sel.subject}{sel.topic
-                ? ` · ${sel.topic}`
-                : ''}</strong>
-            {sel.topic
-            ? (
-                hasDescription && <p className="muted" style={{ marginTop: 8 }}>{sel.description}</p>
-            )
-            : (
-                <p className="muted" style={{ marginTop: 8 }}>No topic added.</p>
-            )}
-            {manageable
-            ? (
-                <div className="actions">
-                    <button type="button" className="btn block" onClick={onEditTopic}>
-                        {sel.topic
-                            ? 'Edit Topic'
-                            : 'Add a topic'}
-                    </button>
-                    <button type="button" className="link-btn danger" onClick={onCancelAppointment}>
-                        Cancel Appointment
-                    </button>
-                    <div className="muted small" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', justifyContent: 'center', paddingTop: 4 }}>
-                        <Link to={`/student/appointments/${sel.id}/edit-topic`}>
-                            Full edit page
-                        </Link>
-                        {sel.topic && (
-                            <Link to={`/student/appointments/${sel.id}/delete-topic`}>
-                                Delete topic
-                            </Link>
-                        )}
-                        <Link to={`/student/appointments/${sel.id}/cancel`}>
-                            Cancel page
-                        </Link>
-                    </div>
-                </div>
-            )
-            : (
-                <p className="muted small" style={{ marginTop: 16 }}>
-                    Editing is closed for this appointment.
-                </p>
-            )}
+            <strong>{sel.subject}{topicSuffix}</strong>
+            {topicDescription}
+            {actionsSection}
         </aside>
     );
 }

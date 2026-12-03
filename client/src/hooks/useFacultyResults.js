@@ -13,13 +13,14 @@ export function useFacultyResults() {
     const rawDept = params.get('dept') || '';
     const q = rawQ;
     const dept = rawDept;
-    const queryError = rawQ.length > 100
-        ? 'Search terms must be 100 characters or fewer.'
-        : /[\u0000-\u001f\u007f]/.test(rawQ)
-            ? 'Remove control characters from the search.'
-            : (rawDept && !departments.includes(rawDept)
-                ? 'Choose a valid department filter.'
-                : '');
+    let queryError = '';
+    if (rawQ.length > 100) {
+        queryError = 'Search terms must be 100 characters or fewer.';
+    } else if (/[\u0000-\u001f\u007f]/.test(rawQ)) {
+        queryError = 'Remove control characters from the search.';
+    } else if (rawDept && !departments.includes(rawDept)) {
+        queryError = 'Choose a valid department filter.';
+    }
     const [results, setResults] = useState(faculty);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -60,9 +61,10 @@ export function useFacultyResults() {
             queryObj.dept = dept;
         }
         const queryString = new URLSearchParams(queryObj).toString();
-        const suffix = queryString
-            ? `?${queryString}`
-            : '';
+        let suffix = '';
+        if (queryString) {
+            suffix = `?${queryString}`;
+        }
 
         async function searchFaculty() {
             setLoading(true);
@@ -80,12 +82,14 @@ export function useFacultyResults() {
             setLoading(false);
         }
 
-        const delay = isInitial || deptChanged
-            ? 0
-            : SEARCH_DEBOUNCE_MS;
-        const timer = delay > 0
-            ? setTimeout(searchFaculty, delay)
-            : null;
+        let delay = SEARCH_DEBOUNCE_MS;
+        if (isInitial || deptChanged) {
+            delay = 0;
+        }
+        let timer = null;
+        if (delay > 0) {
+            timer = setTimeout(searchFaculty, delay);
+        }
         if (delay === 0) {
             searchFaculty();
         }

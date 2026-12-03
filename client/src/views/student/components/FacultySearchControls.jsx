@@ -37,12 +37,23 @@ export default function FacultySearchControls({
     onSubmit,
     onSelectView,
 }) {
+    let optionsClass = 'faculty-search-options ';
+    if (view === 'list') {
+        optionsClass = 'faculty-search-options list-search-options';
+    }
+
+    let statusText = `${resultCount} faculty · ${dept || 'All departments'}`;
+    if (q) {
+        statusText += ` · “${q}”`;
+    }
+    if (loading) {
+        statusText = 'Searching faculty…';
+    }
+
     return (
         <>
             <details
-                className={`faculty-search-options ${view === 'list'
-                    ? 'list-search-options'
-                    : ''}`}
+                className={optionsClass}
                 open={view === 'list'}
             >
                 <summary>Search and filter faculty</summary>
@@ -75,11 +86,7 @@ export default function FacultySearchControls({
             {showToolbar && (
                 <div className="toolbar">
                     <strong className="muted small" role="status">
-                        {loading
-                            ? 'Searching faculty…'
-                            : `${resultCount} faculty · ${dept || 'All departments'}${q
-                                ? ` · “${q}”`
-                                : ''}`}
+                        {statusText}
                     </strong>
                     <ViewModeToggle view={view} onSelectView={onSelectView} />
                 </div>

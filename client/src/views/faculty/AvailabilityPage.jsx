@@ -32,9 +32,10 @@ function AvailabilityPage() {
     const [submittingSchedule, setSubmittingSchedule] = useState(false);
 
     const savedOrDraft = scheduleDraft || facultySchedule;
-    const weekdayRows = Array.isArray(savedOrDraft.weekly)
-        ? savedOrDraft.weekly
-        : [];
+    let weekdayRows = [];
+    if (Array.isArray(savedOrDraft.weekly)) {
+        weekdayRows = savedOrDraft.weekly;
+    }
     const draft = {
         ...savedOrDraft,
         weekly: SCHEDULE_WEEKDAYS.map(function (day) {
@@ -58,9 +59,10 @@ function AvailabilityPage() {
         if (location.hash === '#add-slot') {
             const nextParams = new URLSearchParams(searchParams);
             nextParams.delete('add');
-            const suffix = nextParams.toString()
-                ? `?${nextParams.toString()}`
-                : '';
+            let suffix = '';
+            if (nextParams.toString()) {
+                suffix = `?${nextParams.toString()}`;
+            }
             navigate(`${location.pathname}${suffix}`, { replace: true });
         }
     }
@@ -81,26 +83,49 @@ function AvailabilityPage() {
         setScheduleErrors({});
     }
 
+    function shouldSeedDefaultIntervals(fields, row, intervals) {
+        if (fields.enabled !== true) {
+            return false;
+        }
+        if (row.enabled) {
+            return false;
+        }
+        return intervals.length === 0;
+    }
+
+    function isExceptionWithinHorizon(start, end, today, lastDate) {
+        if (!isValidException({ start, end })) {
+            return false;
+        }
+        if (start < today) {
+            return false;
+        }
+        return end <= lastDate;
+    }
+
     function updateDay(dayIndex, fields) {
         changeDraft(Object.assign({}, draft, {
             weekly: draft.weekly.map(function (row, index) {
                 if (index !== dayIndex) {
                     return row;
                 }
-                let intervals = fields.intervals !== undefined
-                    ? fields.intervals
-                    : intervalsOf(row);
-                if (fields.enabled === true && !row.enabled && intervals.length === 0) {
+                let intervals = intervalsOf(row);
+                if (fields.intervals !== undefined) {
+                    intervals = fields.intervals;
+                }
+                if (shouldSeedDefaultIntervals(fields, row, intervals)) {
                     const defaultRow = defaultWeeklyHours(defaultLocation, defaultCampus).find(function (item) {
                         return item.day === row.day;
                     });
                     intervals = intervalsOf(defaultRow);
                 }
+                let nextEnabled = row.enabled;
+                if (fields.enabled !== undefined) {
+                    nextEnabled = fields.enabled;
+                }
                 return {
                     day: row.day,
-                    enabled: fields.enabled !== undefined
-                        ? fields.enabled
-                        : row.enabled,
+                    enabled: nextEnabled,
                     intervals: intervals,
                 };
             }),
@@ -110,9 +135,10 @@ function AvailabilityPage() {
     function handleIntervalChange(dayIndex, intervalIndex, event) {
         const { name, value } = event.target;
         const intervals = intervalsOf(draft.weekly[dayIndex]).map(function (interval, index) {
-            return index === intervalIndex
-                ? Object.assign({}, interval, { [name]: value })
-                : interval;
+            if (index === intervalIndex) {
+                return Object.assign({}, interval, { [name]: value });
+            }
+            return interval;
         });
         updateDay(dayIndex, { intervals: intervals });
     }
@@ -124,9 +150,10 @@ function AvailabilityPage() {
 
     function handleToggleCopyTarget(dayIndex) {
         setCopyTargetDays(function (prev) {
-            return prev.includes(dayIndex)
-                ? prev.filter(function (d) { return d !== dayIndex; })
-                : prev.concat([dayIndex]);
+            if (prev.includes(dayIndex)) {
+                return prev.filter(function (d) { return d !== dayIndex; });
+            }
+            return prev.concat([dayIndex]);
         });
     }
 
@@ -167,12 +194,15 @@ function AvailabilityPage() {
             exceptions: prunedExceptions,
         }));
         if (removedCount > 0) {
-            const label = removedCount === 1
-                ? 'exception'
-                : 'exceptions';
-            setFeedback(`Removed ${removedCount} out-of-range ${label} beyond ${nextWeeks} ${nextWeeks === 1
-                ? 'week'
-                : 'weeks'}.`);
+            let label = 'exceptions';
+            if (removedCount === 1) {
+                label = 'exception';
+            }
+            let weekUnit = 'weeks';
+            if (nextWeeks === 1) {
+                weekUnit = 'week';
+            }
+            setFeedback(`Removed ${removedCount} out-of-range ${label} beyond ${nextWeeks} ${weekUnit}.`);
         }
     }
 
@@ -185,23 +215,29 @@ function AvailabilityPage() {
             return next;
         });
         setEndDate(function (prev) {
-            return prev < value
-                ? value
-                : prev;
+            if (prev < value) {
+                return value;
+            }
+            return prev;
         });
     }
 
+    function formatHorizonText(weeks) {
+        if (weeks === 1) {
+            return '1 week';
+        }
+        return `${weeks} weeks`;
+    }
+
     function handleAddException() {
-        const horizonText = publishWeeks === 1
-            ? '1 week'
-            : `${publishWeeks} weeks`;
+        const horizonText = formatHorizonText(publishWeeks);
         const exceptionError = validateExceptionAddition({
             date,
             endDate,
             exceptions: draft.exceptions,
             horizonText,
             isValidRange: function (start, end) {
-                return isValidException({ start, end }) && start >= today && end <= lastDate;
+                return isExceptionWithinHorizon(start, end, today, lastDate);
             },
         });
         if (exceptionError) {
@@ -252,9 +288,7 @@ function AvailabilityPage() {
                 }
                 return;
             }
-            const horizonText = publishWeeks === 1
-                ? '1 week'
-                : `${publishWeeks} weeks`;
+            const horizonText = formatHorizonText(publishWeeks);
             navigate('/faculty/availability/saved', {
                 state: {
                     published: true,
@@ -276,6 +310,19 @@ function AvailabilityPage() {
         setFeedback('Draft discarded. Published schedule retained.');
     }
 
+    let scheduleStateClass = '';
+    let scheduleStateText = 'Published schedule';
+    let unsavedStatusText = 'No unsaved changes';
+    if (isDirty) {
+        scheduleStateClass = 'dirty';
+        scheduleStateText = 'Unsaved draft · retained during navigation';
+        unsavedStatusText = 'Unsaved changes';
+    }
+    let saveButtonLabel = 'Save changes';
+    if (submittingSchedule) {
+        saveButtonLabel = 'Saving…';
+    }
+
     return (
         <>
             <PageHead
@@ -284,12 +331,8 @@ function AvailabilityPage() {
             />
             <AvailabilityTabs>
                 <button type="button" className="btn primary" onClick={oneOffAvailability.openAddModal}>+ Add availability</button>
-                <span className={`schedule-state ${isDirty
-                    ? 'dirty'
-                    : ''}`} role="status">
-                    {isDirty
-                        ? 'Unsaved draft · retained during navigation'
-                        : 'Published schedule'}
+                <span className={`schedule-state ${scheduleStateClass}`} role="status">
+                    {scheduleStateText}
                 </span>
             </AvailabilityTabs>
             <form onSubmit={handleSubmit} noValidate>
@@ -333,16 +376,12 @@ function AvailabilityPage() {
                 </div>
                 <div className="draft-controls">
                     <button className="btn primary" type="submit" disabled={submittingSchedule}>
-                        {submittingSchedule
-                            ? 'Saving…'
-                            : 'Save changes'}
+                        {saveButtonLabel}
                     </button>
                     <button className="btn" type="button" disabled={!isDirty || submittingSchedule} onClick={handleDiscard}>
                         Discard draft
                     </button>
-                    <span>{isDirty
-                        ? 'Unsaved changes'
-                        : 'No unsaved changes'}</span>
+                    <span>{unsavedStatusText}</span>
                 </div>
             </form>
 

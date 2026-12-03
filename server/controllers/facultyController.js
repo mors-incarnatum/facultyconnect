@@ -80,13 +80,23 @@ function findSlotById(slots, id) {
     return null;
 }
 
+function trimmedString(value) {
+    if (typeof value === 'string') {
+        return value.trim();
+    }
+    return '';
+}
+
 function withoutMongoMetadata(record) {
     if (record == null) {
         return record;
     }
-    var result = record.toObject
-        ? record.toObject()
-        : Object.assign({}, record);
+    var result;
+    if (record.toObject) {
+        result = record.toObject();
+    } else {
+        result = Object.assign({}, record);
+    }
     delete result._id;
     delete result.__v;
     delete result.publication;
@@ -101,9 +111,10 @@ function getStatusTransitionError(appointment, targetStatus) {
         return 'Status change unavailable. Only confirmed consultations that have ended can be completed.';
     }
     if (targetStatus === appointmentPolicy.CANCELLED) {
-        return appointment.status === appointmentPolicy.CONFIRMED
-            ? 'Confirmed consultations can only be cancelled before they start.'
-            : 'Only confirmed consultations can be cancelled before they start.';
+        if (appointment.status === appointmentPolicy.CONFIRMED) {
+            return 'Confirmed consultations can only be cancelled before they start.';
+        }
+        return 'Only confirmed consultations can be cancelled before they start.';
     }
     if (targetStatus === appointmentPolicy.CONFIRMED || targetStatus === appointmentPolicy.DECLINED) {
         return `Only pending requests that are at least ${appointmentPolicy.AUTO_DECLINE_HOURS} hours before the consultation can be accepted or declined.`;
@@ -137,30 +148,34 @@ async function checkSlotEditable(id, facultyId, facultySlots, now) {
 */
 function buildSlotCandidate(body, facultyId, existing) {
     var mode = body.mode || 'in-person';
-    var rawCampus = typeof body.campus === 'string'
-        ? body.campus.trim()
-        : '';
-    var campus = mode === 'online'
-        ? ''
-        : (rawCampus || (existing && existing.campus) || 'Manila');
+    var rawCampus = trimmedString(body.campus);
+    var campus = '';
+    if (mode !== 'online') {
+        campus = rawCampus || (existing && existing.campus) || 'Manila';
+    }
     return {
         facultyId: facultyId,
-        date: typeof body.date === 'string'
-            ? body.date.trim()
-            : '',
-        start: typeof body.start === 'string'
-            ? body.start.trim()
-            : '',
-        end: typeof body.end === 'string'
-            ? body.end.trim()
-            : '',
+        date: trimmedString(body.date),
+        start: trimmedString(body.start),
+        end: trimmedString(body.end),
         mode: mode,
-        location: typeof body.location === 'string'
-            ? body.location.trim()
-            : '',
+        location: trimmedString(body.location),
         campus: campus,
         source: 'manual'
     };
+}
+
+function isOverlappingSlotKeyError(err) {
+    if (!err || err.code !== 11000) {
+        return false;
+    }
+    if (!err.keyPattern) {
+        return false;
+    }
+    if (!err.keyPattern.facultyId || !err.keyPattern.date) {
+        return false;
+    }
+    return Boolean(err.keyPattern.start && err.keyPattern.end);
 }
 
 /*
@@ -177,7 +192,7 @@ async function insertSlotWithRetry(candidate) {
             if (isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) {
                 continue;
             }
-            if (err.code === 11000 && err.keyPattern && err.keyPattern.facultyId && err.keyPattern.date && err.keyPattern.start && err.keyPattern.end) {
+            if (isOverlappingSlotKeyError(err)) {
                 return { ok: false, error: 'This time overlaps an existing slot.' };
             }
             throw err;
@@ -220,9 +235,10 @@ const facultyController = {
             var courseSections = results[2];
 
             var slotIds = slots.map(function (s) { return s.id; });
-            var appointments = slotIds.length
-                ? await findAppointments({ slotId: { $in: slotIds } }, null, slots)
-                : [];
+            var appointments = [];
+            if (slotIds.length) {
+                appointments = await findAppointments({ slotId: { $in: slotIds } }, null, slots);
+            }
 
             var studentIdSet = {};
             for (var i = 0; i < appointments.length; i++) {
@@ -231,19 +247,21 @@ const facultyController = {
                 }
             }
             var studentIds = Object.keys(studentIdSet);
-            var students = studentIds.length
-                ? await db.findMany(Student, { id: { $in: studentIds } }, projections.STUDENT_SUMMARY_PROJECTION)
-                : [];
-
-            var schedule = scheduleDoc
-                ? {
-                weekly: scheduleDoc.weekly,
-                exceptions: scheduleDoc.exceptions || [],
-                location: scheduleDoc.location,
-                campus: scheduleDoc.campus || 'Manila',
-                weeks: scheduleDoc.weeks || 4
+            var students = [];
+            if (studentIds.length) {
+                students = await db.findMany(Student, { id: { $in: studentIds } }, projections.STUDENT_SUMMARY_PROJECTION);
             }
-                : null;
+
+            var schedule = null;
+            if (scheduleDoc) {
+                schedule = {
+                    weekly: scheduleDoc.weekly,
+                    exceptions: scheduleDoc.exceptions || [],
+                    location: scheduleDoc.location,
+                    campus: scheduleDoc.campus || 'Manila',
+                    weeks: scheduleDoc.weeks || 4
+                };
+            }
 
             return res.send({
                 ok: true,
@@ -269,9 +287,7 @@ const facultyController = {
         try {
             var facultyId = req.actor.id;
 
-            var status = typeof req.query.status === 'string'
-                ? req.query.status.trim()
-                : '';
+            var status = trimmedString(req.query.status);
             var slots = await db.findMany(Slot, { facultyId: facultyId }, 'id');
             var slotIds = slots.map(function (s) {
                 return s.id;
@@ -299,12 +315,14 @@ const facultyController = {
     ], async function (req, res) {
         try {
             var related = await findFacultyAppointment(req.params.id, req.actor.id);
-            var effective = related
-                ? await findAppointments({ id: req.params.id, slotId: related.slot.id }, null, [related.slot])
-                : [];
-            var result = effective.length
-                ? effective[0]
-                : null;
+            var effective = [];
+            if (related) {
+                effective = await findAppointments({ id: req.params.id, slotId: related.slot.id }, null, [related.slot]);
+            }
+            var result = null;
+            if (effective.length) {
+                result = effective[0];
+            }
             if (result != null) {
                 return res.send({ ok: true, appointment: result });
             }
@@ -328,9 +346,7 @@ const facultyController = {
         try {
             var query = { id: req.params.id };
             var body = req.body || {};
-            var status = typeof body.status === 'string'
-                ? body.status.trim()
-                : '';
+            var status = trimmedString(body.status);
 
             var related = await findFacultyAppointment(query.id, req.actor.id);
             if (related == null) {
@@ -446,15 +462,16 @@ const facultyController = {
             }
 
             var candidate = buildSlotCandidate(body, facultyId, existing);
-            var error = presentation.validateSlot(candidate, facultySlots, id)
-                || (!clock.isFutureSlot(candidate, now)
-                    ? 'Choose a future date and start time.'
-                    : '');
+            var error = presentation.validateSlot(candidate, facultySlots, id);
+            if (!error && !clock.isFutureSlot(candidate, now)) {
+                error = 'Choose a future date and start time.';
+            }
             if (error) {
-                var isOverlap = error === 'This time overlaps an existing slot.';
-                return res.status(isOverlap
-                    ? 409
-                    : 400).send({ ok: false, error: error });
+                var statusCode = 400;
+                if (error === 'This time overlaps an existing slot.') {
+                    statusCode = 409;
+                }
+                return res.status(statusCode).send({ ok: false, error: error });
             }
             if (!id && !presentation.isRequestOpen(candidate, now)) {
                 var cutoffError = 'Choose a start time more than ' + appointmentPolicy.AUTO_DECLINE_HOURS + ' hours away.';
@@ -476,9 +493,10 @@ const facultyController = {
             }
 
             if (id) {
-                var savedId = existing.source === 'weekly' && !isWeeklySlotId(id)
-                    ? weeklySlotId(existing)
-                    : id;
+                var savedId = id;
+                if (existing.source === 'weekly' && !isWeeklySlotId(id)) {
+                    savedId = weeklySlotId(existing);
+                }
                 var write = await db.updateOne(Slot, {
                     id: id,
                     facultyId: facultyId,
@@ -495,9 +513,10 @@ const facultyController = {
             }
 
             var created = await insertSlotWithRetry(candidate);
-            return created.ok
-                ? res.send(created)
-                : res.status(409).send(created);
+            if (created.ok) {
+                return res.send(created);
+            }
+            return res.status(409).send(created);
         } catch (err) {
             if (err.code === 11000) {
                 return res.status(409).send({ ok: false, error: 'The slot changed. Refresh availability and retry.' });

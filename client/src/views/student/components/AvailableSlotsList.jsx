@@ -14,9 +14,31 @@ export default function AvailableSlotsList({ slots, requestState, findClassConfl
             )}
             {slots.length === 0 && <p className="muted">No open consultation times right now.</p>}
             {slots.map(function (s) {
-                const conflict = typeof findClassConflict === 'function'
-                    ? findClassConflict(s)
-                    : null;
+                let conflict = null;
+                if (typeof findClassConflict === 'function') {
+                    conflict = findClassConflict(s);
+                }
+                const formattedLocation = formatSlotLocation(s);
+                let locationSuffix = '';
+                if (formattedLocation) {
+                    locationSuffix = ` · ${formattedLocation}`;
+                }
+                let actionControl;
+                if (!canConsult) {
+                    actionControl = <span className="muted small">Not eligible to request</span>;
+                } else if (conflict) {
+                    actionControl = <span className="badge class-conflict-badge">Class conflict</span>;
+                } else {
+                    actionControl = (
+                        <Link
+                            className="btn sm"
+                            to={`/student/request?slot=${s.id}`}
+                            state={requestState}
+                        >
+                            Request
+                        </Link>
+                    );
+                }
                 return (
                     <div
                         key={s.id}
@@ -33,9 +55,7 @@ export default function AvailableSlotsList({ slots, requestState, findClassConfl
                             <strong>{fmtLong(s.date)}</strong>
                             <div className="muted small">
                                 {fmtRange(s.start, s.end)} · {modeLabel(s)}
-                                {formatSlotLocation(s)
-                                    ? ` · ${formatSlotLocation(s)}`
-                                    : ''}
+                                {locationSuffix}
                             </div>
                             {conflict && (
                                 <div className="class-conflict-note">
@@ -43,23 +63,7 @@ export default function AvailableSlotsList({ slots, requestState, findClassConfl
                                 </div>
                             )}
                         </div>
-                        {!canConsult
-                        ? (
-                            <span className="muted small">Not eligible to request</span>
-                        )
-                        : conflict
-                                ? (
-                            <span className="badge class-conflict-badge">Class conflict</span>
-                        )
-                                : (
-                            <Link
-                                className="btn sm"
-                                to={`/student/request?slot=${s.id}`}
-                                state={requestState}
-                            >
-                                Request
-                            </Link>
-                        )}
+                        {actionControl}
                     </div>
                 );
             })}

@@ -117,16 +117,26 @@ export function applyAutoDecline(appointments, slots, now) {
 }
 
 export function isCurrentAppointment(appointment, slot, now) {
-    return Boolean(appointment && slot) && ACTIVE.includes(appointment.status) && !hasEnded(slot, now);
+    if (!appointment || !slot) {
+        return false;
+    }
+    if (!ACTIVE.includes(appointment.status)) {
+        return false;
+    }
+    return !hasEnded(slot, now);
 }
 
 export function canManageAppointment(appointment, slot, now) {
-    return (
-        Boolean(appointment && slot)
-        && ACTIVE.includes(appointment.status)
-        && !shouldAutoDecline(appointment, slot, now)
-        && isFutureSlot(slot, now)
-    );
+    if (!appointment || !slot) {
+        return false;
+    }
+    if (!ACTIVE.includes(appointment.status)) {
+        return false;
+    }
+    if (shouldAutoDecline(appointment, slot, now)) {
+        return false;
+    }
+    return isFutureSlot(slot, now);
 }
 
 export const CAMPUS_OPTIONS = ['Manila', 'Laguna'];

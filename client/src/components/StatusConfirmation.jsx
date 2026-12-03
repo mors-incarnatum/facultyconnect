@@ -1,4 +1,9 @@
 export default function StatusConfirmation({ prompt, confirmLabel, submitting, onKeep, onConfirm }) {
+    let label = confirmLabel;
+    if (submitting) {
+        label = 'Saving…';
+    }
+
     return (
         <div className="notice warn status-confirmation" role="group" aria-label="Confirm status change">
             <p>{prompt}</p>
@@ -7,7 +12,7 @@ export default function StatusConfirmation({ prompt, confirmLabel, submitting, o
                     Keep request
                 </button>
                 <button type="button" className="btn danger" disabled={submitting} onClick={onConfirm}>
-                    {submitting ? 'Saving…' : confirmLabel}
+                    {label}
                 </button>
             </div>
         </div>

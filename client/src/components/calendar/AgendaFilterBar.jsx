@@ -23,11 +23,15 @@ function AgendaScopeControls({
             <div className="agenda-scope-pills" role="group" aria-label="Date range scope">
                 {scopeOptions.map(function (option) {
                     const active = scope === option.value;
+                    let btnClass = 'agenda-scope-btn';
+                    if (active) {
+                        btnClass = 'agenda-scope-btn active';
+                    }
                     return (
                         <button
                             key={option.value}
                             type="button"
-                            className={`agenda-scope-btn ${active ? 'active' : ''}`.trim()}
+                            className={btnClass}
                             onClick={function () { onScopeChange(option.value); }}
                             aria-pressed={active}
                         >
@@ -82,10 +86,18 @@ function AgendaMoreFilters({
     fromId,
     toId,
 }) {
+    let activeLabel = '';
+    if (hasExtraFilters) {
+        activeLabel = ' (active)';
+    }
+    let toDescribedBy;
+    if (invalidRange) {
+        toDescribedBy = `${toId}-error`;
+    }
     return (
         <details className="agenda-more-filters" open={hasExtraFilters}>
             <summary className="agenda-more-summary">
-                More filters{hasExtraFilters ? ' (active)' : ''}
+                More filters{activeLabel}
             </summary>
             <div className="agenda-filters-card">
                 {showFacultyFilter && (
@@ -134,7 +146,7 @@ function AgendaMoreFilters({
                         type="date"
                         value={toDate}
                         aria-invalid={invalidRange || undefined}
-                        aria-describedby={invalidRange ? `${toId}-error` : undefined}
+                        aria-describedby={toDescribedBy}
                         onChange={function (event) { onToDateChange(event.target.value); }}
                     />
                     {invalidRange && <span id={`${toId}-error`} className="field-error" role="alert">Through must be on or after From.</span>}

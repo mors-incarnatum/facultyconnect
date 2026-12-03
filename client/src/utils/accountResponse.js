@@ -14,7 +14,13 @@ export function accountFailure(res, fallback) {
 }
 
 export function isInvalidAccountResponse(res) {
-    return !res.ok || !res.data || !res.data.ok;
+    if (!res.ok) {
+        return true;
+    }
+    if (!res.data) {
+        return true;
+    }
+    return !res.data.ok;
 }
 
 export function isInvalidUserResponse(res) {

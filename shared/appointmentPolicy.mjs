@@ -30,10 +30,13 @@ export function requestDeadline(slotStartMs) {
 
 export function isRequestOpen(slotStartMs, nowMs) {
     const deadline = requestDeadline(slotStartMs);
-    return Number.isFinite(slotStartMs)
-        && Number.isFinite(deadline)
-        && Number.isFinite(nowMs)
-        && nowMs < deadline;
+    if (!Number.isFinite(slotStartMs) || !Number.isFinite(deadline)) {
+        return false;
+    }
+    if (!Number.isFinite(nowMs)) {
+        return false;
+    }
+    return nowMs < deadline;
 }
 
 export function shouldAutoDecline(appointment, slotStartMs, nowMs, slotExists) {
@@ -50,9 +53,10 @@ export function facultyTransitions(status, conditions) {
         return [];
     }
     if (status === PENDING) {
-        return conditions.requestOpen
-            ? PENDING_TARGETS.slice()
-            : [];
+        if (conditions.requestOpen) {
+            return PENDING_TARGETS.slice();
+        }
+        return [];
     }
     if (status === CONFIRMED) {
         if (conditions.slotEnded) {

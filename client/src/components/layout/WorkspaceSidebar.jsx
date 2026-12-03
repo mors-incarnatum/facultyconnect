@@ -29,6 +29,13 @@ function isNavActive(item, pathname) {
     });
 }
 
+function shouldRestoreMenuFocus({ open, wasOpen, menuButton }) {
+    if (open || !wasOpen) {
+        return false;
+    }
+    return Boolean(menuButton);
+}
+
 export default function WorkspaceSidebar({ role, user, pathname, open, onToggle, onClose, onSignOut, logoutPending = false }) {
     const menuButtonRef = useRef(null);
     const navRef = useRef(null);
@@ -40,7 +47,7 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
             if (firstLink) {
                 firstLink.focus({ preventScroll: true });
             }
-        } else if (!open && wasOpen.current && menuButtonRef.current) {
+        } else if (shouldRestoreMenuFocus({ open, wasOpen: wasOpen.current, menuButton: menuButtonRef.current })) {
             menuButtonRef.current.focus({ preventScroll: true });
         }
         wasOpen.current = open;
@@ -63,10 +70,29 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
 
     const items = NAV[role] || [];
 
+    let sidebarClass = 'sidebar';
+    if (open) {
+        sidebarClass = 'sidebar open';
+    }
+    let menuLabel = 'Menu';
+    if (open) {
+        menuLabel = 'Close';
+    }
+    let roleLabel = user.department;
+    if (role === 'student') {
+        roleLabel = 'Student';
+    }
+    let helpCurrent;
+    if (pathname === `/${role}/help`) {
+        helpCurrent = 'page';
+    }
+    let signOutLabel = 'Sign out →';
+    if (logoutPending) {
+        signOutLabel = 'Signing out…';
+    }
+
     return (
-        <aside className={`sidebar ${open
-            ? 'open'
-            : ''}`.trim()}>
+        <aside className={sidebarClass}>
             <div className="mobile-bar">
                 <Link to={`/${role}`} className="brand">FacultyConnect</Link>
                 <button
@@ -77,9 +103,7 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                     aria-controls="workspace-primary-nav"
                     onClick={onToggle}
                 >
-                    {open
-                        ? 'Close'
-                        : 'Menu'}
+                    {menuLabel}
                 </button>
             </div>
             <div className="collapsible">
@@ -96,16 +120,18 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                 >
                     {items.map(function (item) {
                         const active = isNavActive(item, pathname);
+                        let linkClass = '';
+                        let ariaCurrent;
+                        if (active) {
+                            linkClass = 'active';
+                            ariaCurrent = 'page';
+                        }
                         return (
                             <Link
                                 key={item.to}
                                 to={item.to}
-                                className={active
-                                    ? 'active'
-                                    : ''}
-                                aria-current={active
-                                    ? 'page'
-                                    : undefined}
+                                className={linkClass}
+                                aria-current={ariaCurrent}
                             >
                                 {item.label}
                             </Link>
@@ -124,23 +150,17 @@ export default function WorkspaceSidebar({ role, user, pathname, open, onToggle,
                         <div className="who" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {user.name}
                         </div>
-                        <div className="role">{role === 'student'
-                            ? 'Student'
-                            : user.department}</div>
+                        <div className="role">{roleLabel}</div>
                     </div>
                 </div>
-                <Link to={`/${role}/help`} aria-current={pathname === `/${role}/help`
-                    ? 'page'
-                    : undefined}>
+                <Link to={`/${role}/help`} aria-current={helpCurrent}>
                     Help &amp; support
                 </Link>
                 <Link to="/about">
                     About &amp; libraries
                 </Link>
                 <button type="button" className="link-btn" onClick={onSignOut} disabled={logoutPending}>
-                    {logoutPending
-                        ? 'Signing out…'
-                        : 'Sign out →'}
+                    {signOutLabel}
                 </button>
                 <p className="session-note">Connected workspace · changes saved to database.</p>
             </div>

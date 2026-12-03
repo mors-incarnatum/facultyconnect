@@ -2,20 +2,33 @@ import { readApiBody, responseError } from './apiResult.js';
 
 export { parseJsonBody, responseError } from './apiResult.js';
 
-const isFileProtocol = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
+function checkIsFileProtocol() {
+    if (typeof window === 'undefined') {
+        return false;
+    }
+    if (!window.location) {
+        return false;
+    }
+    return window.location.protocol === 'file:';
+}
+
+const isFileProtocol = checkIsFileProtocol();
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 let sessionExpiredHandler = null;
 
 export function setSessionExpiredHandler(handler) {
-    sessionExpiredHandler = typeof handler === 'function'
-        ? handler
-        : null;
+    if (typeof handler === 'function') {
+        sessionExpiredHandler = handler;
+    } else {
+        sessionExpiredHandler = null;
+    }
 }
 
 export function apiUrl(path) {
-    const normalizedPath = path.startsWith('/')
-        ? path
-        : `/${path}`;
+    let normalizedPath = `/${path}`;
+    if (path.startsWith('/')) {
+        normalizedPath = path;
+    }
     return `${API_BASE_URL}${normalizedPath}`;
 }
 
@@ -33,7 +46,17 @@ async function requestJson(path, fetchOptions) {
         const response = await fetch(apiUrl(path), fetchOptions);
         const { parsed, data } = await readApiBody(response);
 
-        if (response.status === 401 && !/^\/(login|register|session|logout)(\/|\?|$)/.test(path) && sessionExpiredHandler) {
+function shouldNotifySessionExpired(response, path) {
+    if (response.status !== 401) {
+        return false;
+    }
+    if (/^\/(login|register|session|logout)(\/|\?|$)/.test(path)) {
+        return false;
+    }
+    return Boolean(sessionExpiredHandler);
+}
+
+        if (shouldNotifySessionExpired(response, path)) {
             sessionExpiredHandler();
         }
 

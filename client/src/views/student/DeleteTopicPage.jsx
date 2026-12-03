@@ -4,6 +4,7 @@ import { useAppointment } from '../../hooks/useAppointments.js';
 import AppointmentNotFound from '../../components/AppointmentNotFound.jsx';
 import { canManageAppointment, topicLine } from '../../utils/presentation.js';
 import AppointmentConfirmCard from '../shared/AppointmentConfirmCard.jsx';
+import { isIncompleteAppointment } from '../../utils/appointmentHelpers.js';
 
 export default function DeleteTopicPage() {
     const a = useAppointment();
@@ -11,7 +12,7 @@ export default function DeleteTopicPage() {
     const { deleteTopic } = useStudentWorkspace();
     const navigate = useNavigate();
 
-    if (!a || !a.slot || !a.faculty) {
+    if (isIncompleteAppointment(a)) {
         return <AppointmentNotFound />;
     }
 
@@ -23,6 +24,11 @@ export default function DeleteTopicPage() {
             navigate(`/student/appointments/${a.id}/topic-deleted`);
         }
         return result;
+    }
+
+    let blockedMessage = 'This appointment has no topic to delete.';
+    if (a.topic) {
+        blockedMessage = 'Topics can only be deleted before a pending or confirmed consultation starts.';
     }
 
     return (
@@ -43,11 +49,7 @@ export default function DeleteTopicPage() {
                     <p>Deleting removes the consultation topic and description. It does not cancel your appointment.</p>
                 </>
             )}
-            blockedMessage={
-                a.topic
-                    ? 'Topics can only be deleted before a pending or confirmed consultation starts.'
-                    : 'This appointment has no topic to delete.'
-            }
+            blockedMessage={blockedMessage}
         />
     );
 }

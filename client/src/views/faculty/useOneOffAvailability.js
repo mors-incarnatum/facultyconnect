@@ -64,7 +64,11 @@ export default function useOneOffAvailability({
         setSlotForm(function (prev) {
             const next = Object.assign({}, prev, { [name]: value });
             if (name === 'mode') {
-                next.campus = value === 'online' ? '' : (prev.campus || defaultCampus || 'Manila');
+                if (value === 'online') {
+                    next.campus = '';
+                } else {
+                    next.campus = prev.campus || defaultCampus || 'Manila';
+                }
             }
             if (name === 'start') next.end = addMinutes(value, 30);
             return next;

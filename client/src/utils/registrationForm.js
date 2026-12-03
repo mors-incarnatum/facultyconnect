@@ -61,9 +61,10 @@ function validateStudentAcademicStep(academic) {
 }
 
 export function validateAcademicStep(role, academic) {
-    return role === 'faculty'
-        ? validateFacultyAcademicStep(academic)
-        : validateStudentAcademicStep(academic);
+    if (role === 'faculty') {
+        return validateFacultyAcademicStep(academic);
+    }
+    return validateStudentAcademicStep(academic);
 }
 
 function isBlockedByPendingDraft(step, role, hasPendingClassDraft) {
@@ -74,9 +75,12 @@ function isBlockedByPendingDraft(step, role, hasPendingClassDraft) {
 
 export function getNextRegistrationStep({ step, role, account, emailTaken, academic, hasPendingClassDraft }) {
     if (step === 0) return { nextStep: 1 };
-    const errors = step === 1
-        ? validateAccountStep(account, emailTaken)
-        : validateAcademicStep(role, academic);
+    let errors;
+    if (step === 1) {
+        errors = validateAccountStep(account, emailTaken);
+    } else {
+        errors = validateAcademicStep(role, academic);
+    }
     if (Object.keys(errors).length) return { errors };
     if (isBlockedByPendingDraft(step, role, hasPendingClassDraft)) {
         return { error: 'Click Add or Save on your in-progress class entry before continuing, or click Skip for now.' };
@@ -101,31 +105,41 @@ export function buildRegistrationPayload(role, account, academic) {
         password: account.password,
         confirmPassword: account.confirm,
     };
-    return role === 'faculty'
-        ? { ...common, department: academic.department, campus: academic.campus, classes: academic.classes }
-        : {
-            ...common,
-            program: academic.program.trim(),
-            yearLevel: academic.yearLevel,
-            sectionIds: academic.sectionIds,
-        };
+    if (role === 'faculty') {
+        return { ...common, department: academic.department, campus: academic.campus, classes: academic.classes };
+    }
+    return {
+        ...common,
+        program: academic.program.trim(),
+        yearLevel: academic.yearLevel,
+        sectionIds: academic.sectionIds,
+    };
 }
 
 export function routeRegistrationFieldErrors(fieldErrors, fallbackError = '') {
     const errors = normalizeFieldErrors(fieldErrors);
     const accountFields = ['name', 'email', 'password', 'confirm'];
     const hasAccountField = accountFields.some(function (key) { return Boolean(errors[key]); });
+    let step = 2;
+    if (hasAccountField) {
+        step = 1;
+    }
+    let error = '';
+    if (fallbackError && !hasAccountField) {
+        error = fallbackError;
+    }
     return {
-        step: hasAccountField ? 1 : 2,
+        step,
         errors,
-        error: fallbackError && !hasAccountField ? fallbackError : '',
+        error,
     };
 }
 
 export function describeRegistrationFailure(result) {
-    const fieldErrors = result.fieldErrors && Object.keys(result.fieldErrors).length
-        ? routeRegistrationFieldErrors(result.fieldErrors, result.error)
-        : null;
+    let fieldErrors = null;
+    if (result.fieldErrors && Object.keys(result.fieldErrors).length) {
+        fieldErrors = routeRegistrationFieldErrors(result.fieldErrors, result.error);
+    }
     return {
         refreshCatalog: result.code === 'section_unavailable' || result.code === 'section_unassigned',
         fieldErrors,

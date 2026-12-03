@@ -12,6 +12,29 @@ export default function FacultyCalendarPane({
     onPickSlots,
     onPickSlot,
 }) {
+    let pickedSlotId;
+    if (selSlot) {
+        pickedSlotId = selSlot.id;
+    }
+
+    let comingUpContent = <span className="muted">No open times for this search.</span>;
+    if (upNext.length) {
+        comingUpContent = upNext.map(function ({ s, f }) {
+            const shortName = (f.name || '').replace(/^(Dr\.|Prof\.)\s*/, '');
+            return (
+                <button
+                    key={s.id}
+                    type="button"
+                    className="link-btn"
+                    style={{ marginRight: 16 }}
+                    onClick={function () { onPickSlot(s); }}
+                >
+                    {shortName} · {fmtShort(s.date)} · {fmtTime(s.start)}
+                </button>
+            );
+        });
+    }
+
     return (
         <>
             <WeekCalendar
@@ -19,9 +42,7 @@ export default function FacultyCalendarPane({
                 viewActions={<ViewModeToggle view="calendar" onSelectView={onSelectView} />}
                 facultyIds={results.map(function (f) { return f.id; })}
                 studentId={userId}
-                pickedSlotId={selSlot
-                    ? selSlot.id
-                    : undefined}
+                pickedSlotId={pickedSlotId}
                 onPick={onPickSlots}
             />
             {sameTime.length > 1 && (
@@ -32,6 +53,10 @@ export default function FacultyCalendarPane({
                             const match = results.find(function (f) {
                                 return f.id === s.facultyId;
                             });
+                            let matchName = 'Faculty';
+                            if (match) {
+                                matchName = match.name;
+                            }
                             return (
                                 <button
                                     key={s.id}
@@ -39,9 +64,7 @@ export default function FacultyCalendarPane({
                                     className="btn sm"
                                     onClick={function () { onPickSlot(s); }}
                                 >
-                                    {match
-                                        ? match.name
-                                        : 'Faculty'}
+                                    {matchName}
                                 </button>
                             );
                         })}
@@ -51,26 +74,7 @@ export default function FacultyCalendarPane({
             <details className="calendar-coming-up">
                 <summary>Coming up</summary>
                 <div className="next-week">
-                    {upNext.length
-                    ? (
-                        upNext.map(function ({ s, f }) {
-                            const shortName = (f.name || '').replace(/^(Dr\.|Prof\.)\s*/, '');
-                            return (
-                                <button
-                                    key={s.id}
-                                    type="button"
-                                    className="link-btn"
-                                    style={{ marginRight: 16 }}
-                                    onClick={function () { onPickSlot(s); }}
-                                >
-                                    {shortName} · {fmtShort(s.date)} · {fmtTime(s.start)}
-                                </button>
-                            );
-                        })
-                    )
-                    : (
-                        <span className="muted">No open times for this search.</span>
-                    )}
+                    {comingUpContent}
                 </div>
             </details>
         </>

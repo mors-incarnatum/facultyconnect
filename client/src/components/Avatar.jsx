@@ -32,14 +32,28 @@ export default function Avatar({ person, previewSrc = '', size = '' }) {
     const resolvedImageSrc = previewSrc || imageSrc;
     const imgFailed = isImageSrc && failedSrc === displayedSrc;
     const showImage = isImageSrc && !imgFailed;
-    const presetStyle = !showImage
-        ? PRESET_AVATAR_STYLES[avatarSrc]
-        : null;
     const color = personColor(person);
     const dimension = AVATAR_DIMENSIONS[size] || 48;
-    const style = showImage
-        ? { background: 'transparent' }
-        : (presetStyle || { background: color });
+    let presetStyle = null;
+    if (!showImage) {
+        presetStyle = PRESET_AVATAR_STYLES[avatarSrc];
+    }
+    let style = presetStyle || { background: color };
+    let content = initials(name);
+    if (showImage) {
+        style = { background: 'transparent' };
+        content = (
+            <img
+                src={resolvedImageSrc}
+                alt=""
+                width={dimension}
+                height={dimension}
+                className="avatar-img"
+                onError={function () { setFailedSrc(displayedSrc); }}
+                loading="lazy"
+            />
+        );
+    }
 
     return (
         <div
@@ -47,21 +61,7 @@ export default function Avatar({ person, previewSrc = '', size = '' }) {
             style={style}
             aria-hidden="true"
         >
-            {showImage
-                ? (
-                <img
-                    src={resolvedImageSrc}
-                    alt=""
-                    width={dimension}
-                    height={dimension}
-                    className="avatar-img"
-                    onError={function () { setFailedSrc(displayedSrc); }}
-                    loading="lazy"
-                />
-            )
-                : (
-                initials(name)
-            )}
+            {content}
         </div>
     );
 }

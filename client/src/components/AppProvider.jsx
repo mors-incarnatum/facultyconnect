@@ -33,9 +33,11 @@ function AppProvider({ children }) {
         );
     } else if (value.loadError && !keepLoginVisible) {
         const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-        content = <ErrorPage status={503} variant={offline
-            ? 'offline'
-            : undefined} onRetry={value.reload} />;
+        let errorVariant;
+        if (offline) {
+            errorVariant = 'offline';
+        }
+        content = <ErrorPage status={503} variant={errorVariant} onRetry={value.reload} />;
     }
 
     const contexts = value.contexts;

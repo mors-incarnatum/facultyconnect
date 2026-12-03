@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getJson } from '../../utils/api.js';
 import { isSafeRecordId } from '../../utils/validation.js';
+import { isSuccessfulProfileResponse } from '../../utils/publicAccountRequests.js';
 
 export default function useFacultyProfileLoad(id, syncFacultyAvailability) {
     const [profileData, setProfileData] = useState(null);
@@ -25,11 +26,16 @@ export default function useFacultyProfileLoad(id, syncFacultyAvailability) {
             if (res.aborted) {
                 return;
             }
-            setProfileData(res.ok && res.data && res.data.ok ? res.data : null);
-            if (!res.ok || !res.data || !res.data.ok) {
+            const okResponse = isSuccessfulProfileResponse(res);
+            let nextProfileData = null;
+            if (okResponse) {
+                nextProfileData = res.data;
+            }
+            setProfileData(nextProfileData);
+            if (!okResponse) {
                 setProfileError((res.data && res.data.error) || res.error || 'Unable to load faculty profile.');
             }
-            if (res.ok && res.data && res.data.ok) {
+            if (okResponse) {
                 syncFacultyAvailability(id, res.data);
             }
             setLoadingProfile(false);

@@ -2,6 +2,27 @@ import { Link } from 'react-router-dom';
 import Field from './Field.jsx';
 
 export function AppointmentFields({ appointment, form, errors, editable, submitting, isCourseSpecific, onChange }) {
+    let subjectField = (
+        <Field
+            name="subject"
+            label="Subject / course"
+            value={form.subject}
+            onChange={onChange}
+            disabled={!editable || submitting}
+            required
+            error={errors.subject}
+            maxLength={120}
+        />
+    );
+    if (isCourseSpecific) {
+        subjectField = (
+            <div className="field">
+                <strong>Course</strong>
+                <div className="muted">{appointment.subject}</div>
+            </div>
+        );
+    }
+
     return (
         <>
             <Field
@@ -15,23 +36,7 @@ export function AppointmentFields({ appointment, form, errors, editable, submitt
                 error={errors.topic}
                 maxLength={160}
             />
-            {isCourseSpecific ? (
-                <div className="field">
-                    <strong>Course</strong>
-                    <div className="muted">{appointment.subject}</div>
-                </div>
-            ) : (
-                <Field
-                    name="subject"
-                    label="Subject / course"
-                    value={form.subject}
-                    onChange={onChange}
-                    disabled={!editable || submitting}
-                    required
-                    error={errors.subject}
-                    maxLength={120}
-                />
-            )}
+            {subjectField}
             <details className="additional-notes" open={Boolean(appointment.description)}>
                 <summary>Add preparation notes</summary>
                 <Field
@@ -49,10 +54,25 @@ export function AppointmentFields({ appointment, form, errors, editable, submitt
     );
 }
 
+function canDeleteAppointmentTopic({ editing, appointment, editable }) {
+    if (!editing || !editable) {
+        return false;
+    }
+    return Boolean(appointment?.topic);
+}
+
 export function AppointmentActions({ appointment, editing, editable, submitting, onClose, label }) {
+    let cancelLabel = 'Keep consultation';
+    let submitClassName = 'btn danger';
+    if (editing) {
+        cancelLabel = 'Cancel';
+        submitClassName = 'btn primary';
+    }
+    const showDeleteTopic = canDeleteAppointmentTopic({ editing, appointment, editable });
+
     return (
         <div className="modal-actions">
-            {editing && appointment.topic && editable && (
+            {showDeleteTopic && (
                 <Link
                     to={`/student/appointments/${appointment.id}/delete-topic`}
                     className="link-btn danger"
@@ -69,11 +89,11 @@ export function AppointmentActions({ appointment, editing, editable, submitting,
                 disabled={submitting}
                 autoFocus={!editing || !editable}
             >
-                {editing ? 'Cancel' : 'Keep consultation'}
+                {cancelLabel}
             </button>
             <button
                 type="submit"
-                className={`btn ${editing ? 'primary' : 'danger'}`}
+                className={submitClassName}
                 disabled={!editable || submitting}
             >
                 {label}

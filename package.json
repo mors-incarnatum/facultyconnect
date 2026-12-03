@@ -7,10 +7,20 @@
     "server"
   ],
   "scripts": {
+    "check:no-ternary": "node scripts/check-no-ternary.cjs",
+    "check:complex-conditionals": "node scripts/check-complex-conditionals.cjs",
+    "check:predicate-rules": "node scripts/check-predicate-rules.cjs",
+    "lint": "npm run check:no-ternary && npm run check:complex-conditionals && npm run check:predicate-rules",
+    "prebuild": "npm run lint",
     "dev": "concurrently -k -n client,server \"npm run dev --workspace client\" \"npm run dev --workspace server\"",
     "build": "npm run build --workspace client",
     "start": "npm run start --workspace server",
-    "dev:test": "concurrently -k -n client,server \"npm run dev --workspace client -- --mode test\" \"npm run dev:test --workspace server\""
+    "dev:test": "concurrently -k -n client,server \"npm run dev --workspace client -- --mode test\" \"npm run dev:test --workspace server\"",
+    "check:no-ternary": "node scripts/check-no-ternary.cjs",
+    "check:complex-conditionals": "node scripts/check-complex-conditionals.cjs",
+    "check:predicate-rules": "node scripts/check-predicate-rules.cjs",
+    "lint": "npm run check:no-ternary && npm run check:complex-conditionals && npm run check:predicate-rules",
+    "prebuild": "npm run lint"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"

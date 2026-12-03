@@ -23,15 +23,41 @@ const outcomes = {
     },
 };
 
+function canShowAppointmentOutcome(details, appointment) {
+    if (!details) {
+        return false;
+    }
+
+    return Boolean(appointment?.slot);
+}
+
+function AppointmentOutcomeBody({ outcome, appointment, message }) {
+    if (outcome !== 'updated') {
+        return <p className="muted">{message}</p>;
+    }
+
+    return (
+        <>
+            <strong>{topicLine(appointment)}</strong>
+            {appointment.description && <p className="muted faculty-spaced">{appointment.description}</p>}
+        </>
+    );
+}
+
 function AppointmentOutcome({ outcome }) {
     const a = useAppointment();
     const details = outcomes[outcome];
-    if (!details || !a || !a.slot) {
+    if (!canShowAppointmentOutcome(details, a)) {
         return <AppointmentNotFound />;
     }
 
     const { title, subtitle, message } = details;
     const facultyName = a.faculty?.name || 'Faculty';
+
+    let backLabel = 'Back to my appointments';
+    if (outcome === 'cancelled') {
+        backLabel = 'View the cancelled record';
+    }
 
     return (
         <>
@@ -41,21 +67,10 @@ function AppointmentOutcome({ outcome }) {
                 <h2 className="section-title">
                     {facultyName} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
                 </h2>
-                {outcome === 'updated'
-                    ? (
-                    <>
-                        <strong>{topicLine(a)}</strong>
-                        {a.description && <p className="muted faculty-spaced">{a.description}</p>}
-                    </>
-                )
-                    : (
-                    <p className="muted">{message}</p>
-                )}
+                <AppointmentOutcomeBody outcome={outcome} appointment={a} message={message} />
                 <div className="btn-row">
                     <Link className="btn primary" to={`/student/appointments?id=${a.id}`}>
-                        {outcome === 'cancelled'
-                            ? 'View the cancelled record'
-                            : 'Back to my appointments'}
+                        {backLabel}
                     </Link>
                     {outcome === 'deleted' && (
                         <Link className="btn" to={`/student/appointments/${a.id}/edit-topic`}>Add a topic</Link>

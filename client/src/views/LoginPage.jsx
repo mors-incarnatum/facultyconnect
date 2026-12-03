@@ -5,13 +5,7 @@ import Field from '../components/Field.jsx';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
 import FormErrorSummary from '../components/FormErrorSummary.jsx';
 import { validateEmail, utf8ByteLength, normalizeFieldErrors } from '../utils/validation.js';
-
-function isAllowedReturnPath(path, role) {
-    if (typeof path !== 'string' || !path.startsWith(`/${role}`)) {
-        return false;
-    }
-    return ['', '/', '?'].includes(path.charAt(role.length + 1));
-}
+import { isAllowedReturnPath } from '../utils/accountIdentity.js';
 
 function LoginPage() {
     const { signIn, user } = useAuthState();
@@ -29,12 +23,14 @@ function LoginPage() {
     const [retryingHydration, setRetryingHydration] = useState(false);
 
     function destination(role) {
-        const from = location.state
-            ? location.state.from
-            : undefined;
-        return isAllowedReturnPath(from, role)
-            ? from
-            : `/${role}`;
+        let from;
+        if (location.state) {
+            from = location.state.from;
+        }
+        if (isAllowedReturnPath(from, role)) {
+            return from;
+        }
+        return `/${role}`;
     }
 
     function handleChange(event) {
@@ -112,6 +108,25 @@ function LoginPage() {
         return <Navigate to={destination(user.role)} replace />;
     }
 
+    let retryLabel = 'Retry workspace load';
+    if (retryingHydration) {
+        retryLabel = 'Retrying…';
+    }
+function shouldShowHydrationError(user, error, loadError) {
+    if (!user) {
+        return false;
+    }
+    if (error) {
+        return true;
+    }
+    return Boolean(loadError);
+}
+
+    let submitLabel = 'Sign in';
+    if (submitting) {
+        submitLabel = 'Signing in…';
+    }
+
     return (
         <AuthLayout>
             <form className="auth-card" onSubmit={handleSubmit} noValidate>
@@ -119,22 +134,18 @@ function LoginPage() {
                 <p className="muted">Sign in with your account email and password.</p>
                 <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
                 {error && !user && <div className="form-error" role="alert">{error}</div>}
-                {user && (error || loadError) && (
+                {shouldShowHydrationError(user, error, loadError) && (
                     <div className="form-error" role="alert">
                         {loadError || error}
                         <button className="btn" type="button" onClick={retryWorkspace} disabled={retryingHydration} style={{ marginLeft: 8 }}>
-                            {retryingHydration
-                                ? 'Retrying…'
-                                : 'Retry workspace load'}
+                            {retryLabel}
                         </button>
                     </div>
                 )}
                 <Field name="email" label="Email address" type="email" value={form.email} onChange={handleChange} autoComplete="username" spellCheck={false} error={errors.email} maxLength={254} required />
                 <Field name="password" label="Password" type="password" value={form.password} onChange={handleChange} autoComplete="current-password" error={errors.password} required />
                 <button className="btn primary block" type="submit" disabled={submitting}>
-                    {submitting
-                        ? 'Signing in…'
-                        : 'Sign in'}
+                    {submitLabel}
                 </button>
                 <p className="hint">Your account role determines the workspace you can access.</p>
 

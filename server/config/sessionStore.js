@@ -5,12 +5,16 @@ const COOKIE_NAME = 'fc.sid';
 const COOKIE_MAX_AGE_MS = 8 * 60 * 60 * 1000;
 
 function sessionCookieOptions(req) {
+    let secureOption = 'auto';
+    if (process.env.NODE_ENV === 'production') {
+        secureOption = true;
+    } else if (req) {
+        secureOption = req.secure;
+    }
     return {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production' || (req
-            ? req.secure
-            : 'auto'),
+        secure: secureOption,
         path: '/'
     };
 }

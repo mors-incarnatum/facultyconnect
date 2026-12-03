@@ -52,9 +52,11 @@ async function readRequiredHashFile(file) {
     try {
         return await readFile(file, 'utf8');
     } catch (err) {
-        throw seedError(err.code === 'ENOENT'
-            ? 'MISSING_SEED_PASSWORD_HASH_FILE'
-            : 'UNREADABLE_SEED_PASSWORD_HASH_FILE');
+        let code = 'UNREADABLE_SEED_PASSWORD_HASH_FILE';
+        if (err.code === 'ENOENT') {
+            code = 'MISSING_SEED_PASSWORD_HASH_FILE';
+        }
+        throw seedError(code);
     }
 }
 
@@ -131,7 +133,10 @@ async function hasCompleteSeed() {
 }
 
 function fixtureKey(model) {
-    return model === Schedule ? 'facultyId' : 'id';
+    if (model === Schedule) {
+        return 'facultyId';
+    }
+    return 'id';
 }
 
 function fixtureRows(model, records, hashes) {

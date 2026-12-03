@@ -91,8 +91,18 @@ export function isAvailabilitySuccess(res) {
     return Boolean(res && res.ok && res.data && res.data.ok);
 }
 
+function hasResponseError(res) {
+    if (!res) {
+        return false;
+    }
+    if (!res.data) {
+        return false;
+    }
+    return Boolean(res.data.error);
+}
+
 function readErrorText(res, fallbackMessage) {
-    if (res && res.data && res.data.error) {
+    if (hasResponseError(res)) {
         return res.data.error;
     }
     return (res && res.error) || fallbackMessage;
@@ -135,8 +145,18 @@ export function resolveFacultyId(user) {
 /**
  * Resolves the draft storage key for the current faculty session and draft epoch.
  */
+function isFacultyDraftSession(session) {
+    if (!session) {
+        return false;
+    }
+    if (session.role !== 'faculty') {
+        return false;
+    }
+    return Boolean(session.id);
+}
+
 export function resolveDraftKey(session, draftEpoch) {
-    if (!session || session.role !== 'faculty' || !session.id) {
+    if (!isFacultyDraftSession(session)) {
         return '';
     }
     if (draftEpoch === undefined || draftEpoch === null) {

@@ -45,9 +45,10 @@ function SlotFormPage() {
     const { appointments, getSlot, holderOf } = useAppointmentData();
     const { saveFacultySlot } = useFacultyWorkspace();
     const navigate = useNavigate();
-    const slot = id
-        ? getSlot(id)
-        : null;
+    let slot = null;
+    if (id) {
+        slot = getSlot(id);
+    }
     const [form, setForm] = useState(function () {
         return buildInitialForm(slot, today, user, now);
     });
@@ -68,9 +69,11 @@ function SlotFormPage() {
         setForm(function (prev) {
             const next = Object.assign({}, prev, { [name]: value });
             if (name === 'mode') {
-                next.campus = value === 'online'
-                    ? ''
-                    : (prev.campus || (user && user.campus) || 'Manila');
+                if (value === 'online') {
+                    next.campus = '';
+                } else {
+                    next.campus = prev.campus || (user && user.campus) || 'Manila';
+                }
             }
             if (name === 'start') {
                 next.end = addMinutes(value, 30);
@@ -120,12 +123,14 @@ function SlotFormPage() {
                 }
                 return;
             }
+            let feedback = 'Availability slot published.';
+            if (id) {
+                feedback = 'Availability slot updated.';
+            }
             navigate('/faculty/availability/saved', {
                 state: {
                     slot: result.slot || form,
-                    feedback: id
-                        ? 'Availability slot updated.'
-                        : 'Availability slot published.',
+                    feedback,
                 },
             });
         } finally {
@@ -133,21 +138,39 @@ function SlotFormPage() {
         }
     }
 
-    if (id && (!slot || slot.facultyId !== user.id)) {
+    function isMissingOwnedSlot(slotId, currentSlot, currentUser) {
+        if (!slotId) {
+            return false;
+        }
+        if (!currentSlot) {
+            return true;
+        }
+        return currentSlot.facultyId !== currentUser.id;
+    }
+
+    if (isMissingOwnedSlot(id, slot, user)) {
         return <MissingRecord availability />;
     }
 
-    const occupied = id
-        ? holderOf(id)
-        : null;
+    let occupied = null;
+    if (id) {
+        occupied = holderOf(id);
+    }
     const hasHistory = Boolean(id && appointments.some(function (a) { return a.slotId === id; }));
+    let pageTitle = 'Create consultation availability';
+    let submitLabel = 'Publish availability';
+    if (id) {
+        pageTitle = 'Edit availability';
+        submitLabel = 'Save changes';
+    }
+    if (submitting) {
+        submitLabel = 'Saving…';
+    }
 
     return (
         <>
             <PageHead
-                title={id
-                    ? 'Edit availability'
-                    : 'Create consultation availability'}
+                title={pageTitle}
                 subtitle="Set the date and time students can request."
             />
             <div className="toolbar">
@@ -158,19 +181,17 @@ function SlotFormPage() {
                     <h2 className="section-title">Consultation schedule</h2>
                     {error && <div className="form-error" role="alert">{error}</div>}
                     <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
-                    {occupied
-                    ? (
+                    {occupied && (
                         <div className="notice warn">
                             This slot is reserved. <Link to={`/faculty/consultations/${occupied.id}`}>View appointment</Link>
                         </div>
-                    )
-                    : hasHistory
-                            ? (
+                    )}
+                    {!occupied && hasHistory && (
                         <div className="notice warn">
                             This slot has appointment history and cannot be edited.
                         </div>
-                    )
-                            : (
+                    )}
+                    {!occupied && !hasHistory && (
                         <>
                             <Field
                                 name="date"
@@ -234,11 +255,7 @@ function SlotFormPage() {
                             <p className="muted small">One appointment per slot · 30-minute consultations.</p>
                             <div className="btn-row">
                                 <button className="btn primary" type="submit" disabled={submitting}>
-                                    {submitting
-                                        ? 'Saving…'
-                                        : (id
-                                            ? 'Save changes'
-                                            : 'Publish availability')}
+                                    {submitLabel}
                                 </button>
                                 <Link className="btn" to="/faculty/availability/slots">Cancel</Link>
                             </div>

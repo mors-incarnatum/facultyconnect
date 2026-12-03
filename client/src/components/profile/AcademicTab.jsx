@@ -69,15 +69,19 @@ function areStringArraysEqual(a, b) {
     return a.every(function (val, idx) { return val === b[idx]; });
 }
 
+function isStudentAcademicFormDirty(form, snapshot) {
+    if (form.program !== snapshot.program || form.yearLevel !== snapshot.yearLevel) {
+        return true;
+    }
+    return !areStringArraysEqual(
+        form.sectionIds.slice().sort(),
+        snapshot.sectionIds.slice().sort()
+    );
+}
+
 function isAcademicFormDirty(form, snapshot, isStudent) {
     if (isStudent) {
-        if (form.program !== snapshot.program || form.yearLevel !== snapshot.yearLevel) {
-            return true;
-        }
-        return !areStringArraysEqual(
-            form.sectionIds.slice().sort(),
-            snapshot.sectionIds.slice().sort()
-        );
+        return isStudentAcademicFormDirty(form, snapshot);
     }
     if (form.department !== snapshot.department || form.campus !== snapshot.campus) {
         return true;

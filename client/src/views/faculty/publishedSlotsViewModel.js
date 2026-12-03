@@ -15,9 +15,18 @@ export function buildPublishedSlotsViewModel({
     rawStatus,
     rawWeek,
 }) {
-    const filterDate = isCalendarDate(rawFilterDate) ? rawFilterDate : '';
-    const filterStatus = SLOT_STATUS_OPTIONS.includes(rawStatus) ? rawStatus : '';
-    const selectedWeek = isCalendarDate(rawWeek) && weekStartOf(rawWeek) === rawWeek ? rawWeek : '';
+    let filterDate = '';
+    if (isCalendarDate(rawFilterDate)) {
+        filterDate = rawFilterDate;
+    }
+    let filterStatus = '';
+    if (SLOT_STATUS_OPTIONS.includes(rawStatus)) {
+        filterStatus = rawStatus;
+    }
+    let selectedWeek = '';
+    if (isCalendarDate(rawWeek) && weekStartOf(rawWeek) === rawWeek) {
+        selectedWeek = rawWeek;
+    }
     let queryError = '';
     if (rawFilterDate && !isCalendarDate(rawFilterDate)) queryError = 'The date filter is invalid.';
     else if (rawStatus && !SLOT_STATUS_OPTIONS.includes(rawStatus)) queryError = 'The status filter is invalid.';
@@ -30,16 +39,37 @@ export function buildPublishedSlotsViewModel({
             return { slot: slot, holder: holderOf(slot.id), requestOpen: isRequestOpen(slot, now) };
         })
         .filter(function ({ slot, holder, requestOpen }) {
-            const slotStatus = (holder && holder.status) || (requestOpen ? 'available' : 'closed');
+            let fallbackStatus = 'closed';
+            if (requestOpen) {
+                fallbackStatus = 'available';
+            }
+            const slotStatus = (holder && holder.status) || fallbackStatus;
+function matchesPublishedSlotFilters({ visible, slot, slotStatus, filterDate, filterStatus }) {
+    if (!visible) {
+        return false;
+    }
+    if (filterDate && slot.date !== filterDate) {
+        return false;
+    }
+    if (filterStatus && slotStatus !== filterStatus) {
+        return false;
+    }
+    return true;
+}
+
             const visible = Boolean(holder) || isFutureSlot(slot, now);
-            return visible
-                && (!filterDate || slot.date === filterDate)
-                && (!filterStatus || slotStatus === filterStatus);
+            return matchesPublishedSlotFilters({ visible, slot, slotStatus, filterDate, filterStatus });
         })
         .sort(function (a, b) { return (a.slot.date + a.slot.start).localeCompare(b.slot.date + b.slot.start); });
     const weeks = Array.from(new Set(list.map(function ({ slot }) { return weekStartOf(slot.date); })));
-    const activeWeek = weeks.includes(selectedWeek) ? selectedWeek : (weeks[0] || '');
-    const weekIndex = activeWeek ? weeks.indexOf(activeWeek) : -1;
+    let activeWeek = weeks[0] || '';
+    if (weeks.includes(selectedWeek)) {
+        activeWeek = selectedWeek;
+    }
+    let weekIndex = -1;
+    if (activeWeek) {
+        weekIndex = weeks.indexOf(activeWeek);
+    }
     const days = new Map();
     if (activeWeek) {
         list.filter(function ({ slot }) { return weekStartOf(slot.date) === activeWeek; }).forEach(function (entry) {

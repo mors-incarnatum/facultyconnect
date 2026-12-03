@@ -10,9 +10,13 @@ export function getClassScheduleEditorState({
     draft,
 }) {
     const totalCount = classes.length;
+    let heading = 'Your teaching load';
+    if (role === 'student') {
+        heading = 'Your enrollment';
+    }
     return {
         isStudent: role === 'student',
-        heading: role === 'student' ? 'Your enrollment' : 'Your teaching load',
+        heading,
         totalCount,
         isPanelVisible: !collapsible || panelOpen || editingIndex !== null || totalCount === 0,
         scheduleError: validateClassRows(classes),

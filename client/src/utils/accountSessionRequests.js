@@ -34,9 +34,19 @@ export function useAccountSessionRequests({ clearIdentity, applyAuthenticatedAct
         return { ok: true, role: actor.role, user: actor };
     }, [applyAuthenticatedActor, clearIdentity, onSignIn, setReady, setSessionError]);
 
+function didLogoutSucceed(res) {
+    if (!res.ok) {
+        return false;
+    }
+    if (!res.data) {
+        return false;
+    }
+    return Boolean(res.data.ok);
+}
+
     const signOut = useCallback(async function () {
         const res = await postJson('/logout', {});
-        const logoutSucceeded = res.ok && res.data && res.data.ok;
+        const logoutSucceeded = didLogoutSucceed(res);
         const sessionAlreadyExpired = res.status === 401;
         if (logoutSucceeded || sessionAlreadyExpired) {
             clearIdentity();

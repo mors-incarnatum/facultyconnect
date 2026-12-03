@@ -18,11 +18,13 @@ export function useDetailed() {
             return null;
         }
         const slot = getSlot(appointment.slotId) || null;
+        let facultyId;
+        if (slot) {
+            facultyId = slot.facultyId;
+        }
         return Object.assign({}, appointment, {
             slot: slot,
-            faculty: getFaculty(slot
-                ? slot.facultyId
-                : undefined),
+            faculty: getFaculty(facultyId),
             student: getStudent(appointment.studentId),
         });
     }, [getSlot, getFaculty, getStudent]);
@@ -86,10 +88,14 @@ export function useAppointment() {
     if (!slot) {
         return null;
     }
-    const ownsAppointment = user && user.role === 'student'
-        ? appointment.studentId === user.id
-        : Boolean(user && user.role === 'faculty' && slot.facultyId === user.id);
-    return ownsAppointment
-        ? detail(appointment)
-        : null;
+    let ownsAppointment = false;
+    if (user && user.role === 'student') {
+        ownsAppointment = appointment.studentId === user.id;
+    } else if (user && user.role === 'faculty') {
+        ownsAppointment = slot.facultyId === user.id;
+    }
+    if (ownsAppointment) {
+        return detail(appointment);
+    }
+    return null;
 }

@@ -12,27 +12,38 @@ export default function BookingConflictPage() {
     const { recommendedSlotsFor, setSelection } = useStudentWorkspace();
     const navigate = useNavigate();
     const rawSlotId = params.get('slot') || '';
-    const slot = getSlot(isSafeRecordId(rawSlotId)
-        ? rawSlotId
-        : null);
-    const f = slot
-        ? getFaculty(slot.facultyId)
-        : null;
-    const others = slot && f
-        ? recommendedSlotsFor(f.id)
+    let safeSlotId = null;
+    if (isSafeRecordId(rawSlotId)) {
+        safeSlotId = rawSlotId;
+    }
+    const slot = getSlot(safeSlotId);
+    let f = null;
+    if (slot) {
+        f = getFaculty(slot.facultyId);
+    }
+    let others = [];
+    if (slot && f) {
+        others = recommendedSlotsFor(f.id)
             .filter(function (s) {
                 return s.id !== slot.id;
             })
-            .slice(0, 3)
-        : [];
+            .slice(0, 3);
+    }
 
     function handleChooseTime() {
+        let query = '';
         if (f) {
             setSelection({ facultyId: f.id, slotId: (others[0] && others[0].id) || null });
+            query = `?faculty=${f.id}`;
         }
-        navigate(`/student/faculty/calendar${f
-            ? `?faculty=${f.id}`
-            : ''}`, { state: state });
+        navigate(`/student/faculty/calendar${query}`, { state: state });
+    }
+
+    let headingText = 'The requested slot is no longer available';
+    let bodyText = 'The slot may have been booked or removed. Browse the faculty calendar to choose an open time.';
+    if (slot && f) {
+        headingText = `${f.name} · ${fmtLong(slot.date)} · ${fmtRange(slot.start, slot.end)}`;
+        bodyText = 'Choose another available time to submit your request.';
     }
 
     return (
@@ -43,21 +54,11 @@ export default function BookingConflictPage() {
             />
             <div className="card">
                 <span className="badge pending">Slot unavailable</span>
-                {slot && f
-                ? (
-                    <h2 style={{ fontSize: 26, margin: '14px 0 6px' }}>
-                        {f.name} · {fmtLong(slot.date)} · {fmtRange(slot.start, slot.end)}
-                    </h2>
-                )
-                : (
-                    <h2 style={{ fontSize: 26, margin: '14px 0 6px' }}>
-                        The requested slot is no longer available
-                    </h2>
-                )}
+                <h2 style={{ fontSize: 26, margin: '14px 0 6px' }}>
+                    {headingText}
+                </h2>
                 <p className="muted" style={{ marginBottom: 18 }}>
-                    {slot && f
-                        ? 'Choose another available time to submit your request.'
-                        : 'The slot may have been booked or removed. Browse the faculty calendar to choose an open time.'}
+                    {bodyText}
                 </p>
                 {f && others.length > 0 && (
                     <>

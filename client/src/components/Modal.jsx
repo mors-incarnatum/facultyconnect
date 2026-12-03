@@ -6,10 +6,25 @@ const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, summary, [
 let openModalCount = 0;
 let savedBodyOverflow = '';
 
+function isElementFocusable(element) {
+    if (element.disabled) {
+        return false;
+    }
+    if (element.tabIndex < 0) {
+        return false;
+    }
+    return element.getClientRects().length > 0;
+}
+
+function isPointOutsideBounds(clientX, clientY, bounds) {
+    if (clientX < bounds.left || clientX > bounds.right) {
+        return true;
+    }
+    return clientY < bounds.top || clientY > bounds.bottom;
+}
+
 function getFocusableControls(container) {
-    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(function (element) {
-        return !element.disabled && element.tabIndex >= 0 && element.getClientRects().length > 0;
-    });
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(isElementFocusable);
 }
 
 function Modal({ title, description, children, onClose, className = '' }) {
@@ -56,7 +71,7 @@ function Modal({ title, description, children, onClose, className = '' }) {
             return;
         }
         const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+        if (isPointOutsideBounds(event.clientX, event.clientY, bounds)) {
             onClose();
         }
     }
@@ -74,9 +89,11 @@ function Modal({ title, description, children, onClose, className = '' }) {
         const last = controls[controls.length - 1];
         if (document.activeElement === event.currentTarget) {
             event.preventDefault();
-            (event.shiftKey
-                ? last
-                : first).focus();
+            if (event.shiftKey) {
+                last.focus();
+            } else {
+                first.focus();
+            }
             return;
         }
         if (event.shiftKey && document.activeElement === first) {
@@ -88,15 +105,18 @@ function Modal({ title, description, children, onClose, className = '' }) {
         }
     }
 
+    let describedBy;
+    if (description) {
+        describedBy = descriptionId;
+    }
+
     return createPortal(
         <dialog
             ref={dialog}
             tabIndex={-1}
             className={`modal-dialog ${className}`.trim()}
             aria-labelledby={titleId}
-            aria-describedby={description
-                ? descriptionId
-                : undefined}
+            aria-describedby={describedBy}
             onClick={handleBackdrop}
             onKeyDown={handleKeyDown}
             onCancel={function (event) {

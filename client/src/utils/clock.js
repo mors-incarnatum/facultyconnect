@@ -6,8 +6,18 @@ function isValidClock(now) {
     return now instanceof Date && !Number.isNaN(now.getTime());
 }
 
+function hasSlotFieldStrings(slot, field) {
+    if (!slot) {
+        return false;
+    }
+    if (typeof slot.date !== 'string') {
+        return false;
+    }
+    return typeof slot[field] === 'string';
+}
+
 export function slotTime(slot, field = 'start') {
-    if (!slot || typeof slot.date !== 'string' || typeof slot[field] !== 'string') {
+    if (!hasSlotFieldStrings(slot, field)) {
         return NaN;
     }
     return businessSlotTime(slot.date, slot[field]);

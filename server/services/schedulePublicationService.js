@@ -168,19 +168,24 @@ async function loadFacultyScheduleState(facultyId) {
     var facultySlotIds = slots.map(function (slot) { return slot.id; });
 
     await declineExpiredAppointments();
-    var appointments = facultySlotIds.length
-        ? await db.findMany(Appointment, { slotId: { $in: facultySlotIds } })
-        : [];
+    var appointments = [];
+    if (facultySlotIds.length) {
+        appointments = await db.findMany(Appointment, { slotId: { $in: facultySlotIds } });
+    }
 
     return { slots: slots, sections: reads[1], appointments: appointments };
 }
 
 function normalizePublishedSchedule(schedule, weekly) {
+    var campusValue = 'Manila';
+    if (typeof schedule.campus === 'string') {
+        campusValue = schedule.campus.trim();
+    }
     return {
         weekly,
         exceptions: normalizeExceptions(schedule.exceptions),
         location: schedule.location.trim(),
-        campus: typeof schedule.campus === 'string' ? schedule.campus.trim() : 'Manila',
+        campus: campusValue,
         weeks: schedule.weeks
     };
 }
@@ -217,6 +222,10 @@ async function publishFacultySchedule(facultyId, schedule) {
 
     const { slots, sections, appointments } = await loadFacultyScheduleState(facultyId);
     const now = new Date();
+    var trimmedCampus = '';
+    if (typeof campus === 'string') {
+        trimmedCampus = campus.trim();
+    }
     const generated = presentation.publishSchedule({
         slots,
         appointments,
@@ -224,7 +233,7 @@ async function publishFacultySchedule(facultyId, schedule) {
         weekly,
         exceptions,
         location,
-        campus: typeof campus === 'string' ? campus.trim() : '',
+        campus: trimmedCampus,
         today: businessDate(now),
         now,
         weeks

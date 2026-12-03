@@ -51,6 +51,11 @@ export default function StudentOverviewPage() {
         setSlotChoices([]);
     }
 
+    let slotDialogTitle = 'Consultation times';
+    if (slotChoices.length === 1) {
+        slotDialogTitle = 'Consultation time';
+    }
+
     return (
         <>
             <div className="page-head" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
@@ -69,9 +74,7 @@ export default function StudentOverviewPage() {
                         <Link to="/student/appointments">View every status in My appointments.</Link>
                         {' · '}
                         <Link to="/student/courses">
-                            {studentEnrolledSections.length} enrolled {studentEnrolledSections.length === 1
-                                ? 'course'
-                                : 'courses'}
+                            {studentEnrolledSections.length} enrolled {studentEnrolledSections.length === 1 && 'course'}{studentEnrolledSections.length !== 1 && 'courses'}
                         </Link>
                     </p>
                 </div>
@@ -91,6 +94,7 @@ export default function StudentOverviewPage() {
                         )}
                         {upcoming.map(function (a) {
                             const facultyMeta = [a.faculty.rank, a.faculty.department].filter(Boolean).join(' · ');
+
                             return (
                                 <div className="card upcoming-card" key={a.id}>
                                     <StatusBadge status={a.status} />
@@ -102,9 +106,7 @@ export default function StudentOverviewPage() {
                                         </div>
                                     </div>
                                     <p className="when">{fmtShort(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}</p>
-                                    <p className="muted">{a.subject}{a.topic
-                                        ? ` · ${a.topic}`
-                                        : ''}</p>
+                                    <p className="muted">{a.subject}{a.topic && ` · ${a.topic}`}</p>
                                     <Link className="btn block" to={`/student/appointments?id=${a.id}`}>View appointment →</Link>
                                 </div>
                             );
@@ -129,31 +131,28 @@ export default function StudentOverviewPage() {
             {slotChoices.length > 0 && (
                 <Modal
                     className="overview-slot-dialog"
-                    title={slotChoices.length === 1
-                        ? 'Consultation time'
-                        : 'Consultation times'}
+                    title={slotDialogTitle}
                     onClose={closeSlotDetails}
                 >
                     <ul className="overview-slot-choices">
                         {slotChoices.map(function (slot) {
                             const facultyName = getFaculty(slot.facultyId)?.name || 'Faculty';
                             const conflict = findClassConflict(slot);
+
                             return (
                                 <li key={slot.id}>
                                     <h3>{facultyName}</h3>
                                     <p>{fmtLong(slot.date)} · {fmtRange(slot.start, slot.end)}</p>
                                     <p className="muted">{formatSlotLocation(slot)}</p>
-                                    {conflict
-                                    ? (
+                                    {conflict && (
                                         <p className="class-conflict-note">
                                             Class conflict with {conflict.courseCode} ({conflict.section}), {fmtRange(conflict.start, conflict.end)}.
                                         </p>
-                                    )
-                                    : !isAvailable(slot)
-                                            ? (
+                                    )}
+                                    {!conflict && !isAvailable(slot) && (
                                         <p className="muted">This time is no longer available.</p>
-                                    )
-                                            : (
+                                    )}
+                                    {!conflict && isAvailable(slot) && (
                                         <Link
                                             className="btn primary"
                                             to={`/student/request?slot=${slot.id}`}

@@ -20,9 +20,10 @@ export default function ConsultationUpdatedPage() {
         return <MissingRecord />;
     }
 
-    const safeAppointment = a.student
-        ? a
-        : Object.assign({}, a, { student: FALLBACK_STUDENT });
+    let safeAppointment = a;
+    if (!a.student) {
+        safeAppointment = Object.assign({}, a, { student: FALLBACK_STUDENT });
+    }
     const title = STATUS_TITLES[a.status] || 'Consultation updated';
 
     return (

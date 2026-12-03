@@ -10,51 +10,56 @@ const sessionAuth = require('../middleware/sessionAuth.js');
 const courseSectionSync = require('../services/courseSectionService.js');
 const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 const httpErrors = require('../utils/httpErrors.js');
+const mongoErrors = require('../utils/mongoErrors.js');
 const validation = require('../utils/requestValidation.js');
 const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 
 const MAX_ID_RETRIES = 3;
 
-function isDuplicateKey(err, field) {
-    if (!err || err.code !== 11000) {
-        return false;
+function shouldSerializeSectionWrites(accountData) {
+    if (accountData.role === 'student') {
+        return Boolean(accountData.sectionIds.length);
     }
-    return Boolean(err.keyPattern && err.keyPattern[field]);
+    if (accountData.role === 'faculty') {
+        return Boolean(accountData.classes.length);
+    }
+    return false;
+}
+
+function trimmedString(value, fallback) {
+    if (typeof value === 'string' && value.trim()) {
+        return value.trim();
+    }
+    if (fallback !== undefined) {
+        return fallback;
+    }
+    return '';
+}
+
+function arrayOrEmpty(value) {
+    if (Array.isArray(value)) {
+        return value;
+    }
+    return [];
 }
 
 function parseAccountData(rawBody) {
     const body = rawBody || {};
+    let password = '';
+    if (typeof body.password === 'string') {
+        password = body.password;
+    }
     return {
-        role: typeof body.role === 'string'
-            ? body.role.trim().toLowerCase()
-            : '',
-        name: typeof body.name === 'string'
-            ? body.name.trim()
-            : '',
-        email: typeof body.email === 'string'
-            ? body.email.trim().toLowerCase()
-            : '',
-        department: typeof body.department === 'string'
-            ? body.department.trim()
-            : '',
-        campus: typeof body.campus === 'string' && body.campus.trim()
-            ? body.campus.trim()
-            : 'Manila',
-        program: typeof body.program === 'string' && body.program.trim()
-            ? body.program.trim()
-            : 'Undeclared',
-        yearLevel: typeof body.yearLevel === 'string'
-            ? body.yearLevel.trim()
-            : '',
-        sectionIds: Array.isArray(body.sectionIds)
-            ? body.sectionIds
-            : [],
-        classes: Array.isArray(body.classes)
-            ? body.classes
-            : [],
-        password: typeof body.password === 'string'
-            ? body.password
-            : ''
+        role: trimmedString(body.role).toLowerCase(),
+        name: trimmedString(body.name),
+        email: trimmedString(body.email).toLowerCase(),
+        department: trimmedString(body.department),
+        campus: trimmedString(body.campus, 'Manila'),
+        program: trimmedString(body.program, 'Undeclared'),
+        yearLevel: trimmedString(body.yearLevel),
+        sectionIds: arrayOrEmpty(body.sectionIds),
+        classes: arrayOrEmpty(body.classes),
+        password: password
     };
 }
 
@@ -210,7 +215,7 @@ async function createAccountWithRetry(createAccount, accountData) {
         try {
             return await createAccount(accountData);
         } catch (err) {
-            if (isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) {
+            if (mongoErrors.isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) {
                 continue;
             }
             throw err;
@@ -260,11 +265,13 @@ const signupController = {
             const runCreate = function () {
                 return createAccountWithRetry(createAccount, accountData);
             };
-            const shouldSerializeSections = (accountData.role === 'student' && accountData.sectionIds.length)
-                || (accountData.role === 'faculty' && accountData.classes.length);
-            const account = shouldSerializeSections
-                ? await serializeSlotWrite(['sections:' + classPolicy.CURRENT_TERM], runCreate)
-                : await runCreate();
+            const shouldSerializeSections = shouldSerializeSectionWrites(accountData);
+            let account;
+            if (shouldSerializeSections) {
+                account = await serializeSlotWrite(['sections:' + classPolicy.CURRENT_TERM], runCreate);
+            } else {
+                account = await runCreate();
+            }
 
             if (!account) {
                 return res.status(500).send({ ok: false, error: 'Unable to create account right now.' });
@@ -279,7 +286,7 @@ const signupController = {
             }
             return res.status(201).send(Object.assign({ ok: true }, account));
         } catch (err) {
-            if (isDuplicateKey(err, 'email')) {
+            if (mongoErrors.isDuplicateKey(err, 'email')) {
                 return res.status(409).send({ ok: false, error: 'An account with that email address already exists.' });
             }
             return httpErrors.respondError(res, err, 'Unable to create account right now.');

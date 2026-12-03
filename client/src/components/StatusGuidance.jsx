@@ -1,10 +1,20 @@
 import { formatDeadline } from '../utils/presentation.js';
 
+function shouldShowPendingDeadline({ status, statuses, slot }) {
+    if (status !== 'pending') {
+        return false;
+    }
+    if (statuses.length === 0) {
+        return false;
+    }
+    return Boolean(slot?.date && slot?.start);
+}
+
 export default function StatusGuidance({ compact, status, statuses, slot }) {
     if (compact) {
         return null;
     }
-    if (status === 'pending' && statuses.length > 0 && slot?.date && slot?.start) {
+    if (shouldShowPendingDeadline({ status, statuses, slot })) {
         return (
             <p className="muted small">
                 Accept or decline by {formatDeadline(slot)}. After that the request is automatically declined.

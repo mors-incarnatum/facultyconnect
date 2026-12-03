@@ -58,6 +58,17 @@ function PublishedSlotsPage() {
         setParams({});
     }
 
+    let emptyTitle = 'No published slots';
+    let emptyDescription = 'Add a time or publish weekly hours to get started.';
+    if (hasFilters) {
+        emptyTitle = 'No matching slots';
+        emptyDescription = 'Try another date or status, or clear the filters.';
+    }
+    let openSlotLabel = 'slots';
+    if (openCount === 1) {
+        openSlotLabel = 'slot';
+    }
+
     return (
         <>
             <PageHead
@@ -111,14 +122,8 @@ function PublishedSlotsPage() {
                         layout="inline"
                         tone="empty"
                         icon="clock"
-                        title={hasFilters
-                            ? 'No matching slots'
-                            : 'No published slots'}
-                        description={
-                            hasFilters
-                                ? 'Try another date or status, or clear the filters.'
-                                : 'Add a time or publish weekly hours to get started.'
-                        }
+                        title={emptyTitle}
+                        description={emptyDescription}
                     />
                 )}
                 {weeks.length > 0 && (
@@ -153,9 +158,7 @@ function PublishedSlotsPage() {
                             </button>
                         </div>
                         <p className="muted small" role="status">
-                            Week {weekIndex + 1} of {weeks.length} with matching slots · {openCount} open {openCount === 1
-                                ? 'slot'
-                                : 'slots'}
+                            Week {weekIndex + 1} of {weeks.length} with matching slots · {openCount} open {openSlotLabel}
                         </p>
                         <div className="published-days" key={activeWeek}>
                             {Array.from(days).map(function ([date, entries]) {

@@ -33,14 +33,19 @@ export default function AppointmentsPage() {
         selection.handleDialogSaved(mode);
     }
 
+    let invalidFilterMessage = '';
+    if (invalidStatus) {
+        invalidFilterMessage = 'This status filter is invalid.';
+    } else if (invalidId) {
+        invalidFilterMessage = 'This appointment link is invalid.';
+    }
+
     return (
         <>
             <PageHead title="My appointments" subtitle="Review your current consultations and previous appointment records." />
             {(invalidStatus || invalidId) && (
                 <div className="form-error" role="alert">
-                    {invalidStatus
-                        ? 'This status filter is invalid.'
-                        : 'This appointment link is invalid.'}{' '}
+                    {invalidFilterMessage}{' '}
                     <button className="btn" type="button" onClick={handleClearInvalidFilter}>
                         Clear filter
                     </button>

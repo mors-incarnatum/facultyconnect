@@ -64,16 +64,18 @@ export default function FacultySearchPage({ view }) {
     }
 
     function handleSelectView(nextView) {
-        const target = nextView === 'calendar'
-            ? '/student/faculty/calendar'
-            : '/student/faculty';
+        let target = '/student/faculty';
+        if (nextView === 'calendar') {
+            target = '/student/faculty/calendar';
+        }
         navigate(`${target}${location.search}`, { state: location.state });
     }
 
     const rawFacultyParam = params.get('faculty') || '';
-    const selectedFacultyParam = !rawFacultyParam || isSafeRecordId(rawFacultyParam)
-        ? (rawFacultyParam || selection.facultyId)
-        : null;
+    let selectedFacultyParam = null;
+    if (!rawFacultyParam || isSafeRecordId(rawFacultyParam)) {
+        selectedFacultyParam = rawFacultyParam || selection.facultyId;
+    }
     const selFaculty = results.find(function (f) {
         return f.id === selectedFacultyParam;
     }) || results[0] || null;
@@ -81,16 +83,40 @@ export default function FacultySearchPage({ view }) {
         return Boolean(faculty && (bookableFacultyIds.includes(faculty.id) || faculty.offersGeneralConsultations === true));
     }
     const canSelectFaculty = canBookFaculty(selFaculty);
-    const options = canSelectFaculty
-        ? recommendedSlotsFor(selFaculty.id)
-        : [];
+    let options = [];
+    if (canSelectFaculty) {
+        options = recommendedSlotsFor(selFaculty.id);
+    }
     const rawSlotParam = params.get('slot') || '';
-    const chosen = getSlot(!rawSlotParam || isSafeRecordId(rawSlotParam)
-        ? (rawSlotParam || selection.slotId)
-        : null);
-    const selSlot = canSelectFaculty && chosen?.facultyId === selFaculty.id && isAvailable(chosen)
-        ? chosen
-        : options[0] || null;
+    let safeSlotId = null;
+    if (!rawSlotParam || isSafeRecordId(rawSlotParam)) {
+        safeSlotId = rawSlotParam || selection.slotId;
+    }
+    const chosen = getSlot(safeSlotId);
+    function isSelectableFacultySlot(canSelect, slot, faculty) {
+        if (!canSelect) {
+            return false;
+        }
+        if (!slot || slot.facultyId !== faculty.id) {
+            return false;
+        }
+        return isAvailable(slot);
+    }
+
+    function shouldShowPreviewAside(isStale, isLoading, loadError) {
+        if (isStale) {
+            return false;
+        }
+        if (isLoading) {
+            return false;
+        }
+        return !loadError;
+    }
+
+    let selSlot = options[0] || null;
+    if (isSelectableFacultySlot(canSelectFaculty, chosen, selFaculty)) {
+        selSlot = chosen;
+    }
     const invalidFilter = Boolean(queryError);
 
     function choose(facultyId, slotId) {
@@ -110,9 +136,11 @@ export default function FacultySearchPage({ view }) {
 
     function pickFaculty(f) {
         const firstSlot = recommendedSlotsFor(f.id)[0];
-        choose(f.id, firstSlot
-            ? firstSlot.id
-            : null);
+        let firstSlotId = null;
+        if (firstSlot) {
+            firstSlotId = firstSlot.id;
+        }
+        choose(f.id, firstSlotId);
     }
 
     function pickSlot(s) {
@@ -124,29 +152,124 @@ export default function FacultySearchPage({ view }) {
             return;
         }
         pickSlot(pickedSlots[0]);
-        setSameTime(pickedSlots.length > 1
-            ? pickedSlots
-            : []);
+        if (pickedSlots.length > 1) {
+            setSameTime(pickedSlots);
+        } else {
+            setSameTime([]);
+        }
     }
 
     const onward = Object.assign({}, location.state, {
         returnTo: location.pathname + location.search,
     });
     const bookableResults = results.filter(canBookFaculty);
-    const upNext = view === 'calendar'
-        ? collectUpcomingSlots(bookableResults, recommendedSlotsFor)
-        : [];
+    let upNext = [];
+    if (view === 'calendar') {
+        upNext = collectUpcomingSlots(bookableResults, recommendedSlotsFor);
+    }
     const showToolbar = view === 'list' || results.length === 0;
+
+    let pageSubtitle = 'Explore available times while keeping faculty details close at hand.';
+    let layoutClass = 'two-col calendar-directory';
+    if (view === 'list') {
+        pageSubtitle = 'Compare faculty, then choose a consultation time that works for you.';
+        layoutClass = 'two-col faculty-directory';
+    }
+
+    let retryHandler = retrySearch;
+    let retryText = 'Try again';
+    if (invalidFilter) {
+        retryHandler = handleClearSearch;
+        retryText = 'Clear search';
+    }
+
+    let canConsultSelected = false;
+    if (selFaculty) {
+        canConsultSelected = canBookFaculty(selFaculty);
+    }
+
+    let mainPaneContent;
+    if (loading && results.length === 0) {
+        mainPaneContent = (
+            <StatusState
+                tone="loading"
+                title="Loading faculty"
+                as="h2"
+                description="Fetching matching faculty profiles and schedules."
+            />
+        );
+    } else if (stale) {
+        mainPaneContent = (
+            <StatusState
+                tone="loading"
+                title="Updating faculty directory…"
+                as="h2"
+                description="Your previous results are being replaced. Choose a faculty member after the new search finishes."
+            />
+        );
+    } else if (error) {
+        mainPaneContent = (
+            <StatusState
+                tone="error"
+                icon="wifi-off"
+                eyebrow="Connection error"
+                title="Faculty directory is unavailable"
+                as="h2"
+                description="Review the error message, then retry or change your filters."
+                actions={
+                    <button type="button" className="btn primary" onClick={retrySearch}>
+                        Try again
+                    </button>
+                }
+            />
+        );
+    } else if (results.length === 0) {
+        mainPaneContent = (
+            <StatusState
+                tone="empty"
+                icon="search"
+                eyebrow="No results"
+                title="No faculty match your search"
+                as="h2"
+                description="Try a different keyword or department, or clear your filters to browse the full faculty directory."
+                actions={
+                    <>
+                        <Link className="btn primary" to="/student/courses">View term schedule</Link>
+                        <button type="button" className="btn" onClick={handleClearSearch}>Clear search</button>
+                    </>
+                }
+            />
+        );
+    } else if (view === 'list') {
+        mainPaneContent = (
+            <FacultyDirectoryList
+                results={results}
+                selFaculty={selFaculty}
+                availableSlotsFor={recommendedSlotsFor}
+                canBookFaculty={canBookFaculty}
+                onPickFaculty={pickFaculty}
+            />
+        );
+    } else {
+        mainPaneContent = (
+            <FacultyCalendarPane
+                results={bookableResults}
+                userId={user && user.id}
+                selSlot={selSlot}
+                sameTime={sameTime.filter(isRecommendedSlot)}
+                upNext={upNext}
+                onSelectView={handleSelectView}
+                onPickSlots={handlePickSlots}
+                onPickSlot={pickSlot}
+            />
+        );
+    }
 
     return (
         <>
             <PageHead
                 title="Find your academic guide"
-                subtitle={
-                    view === 'list'
-                        ? 'Compare faculty, then choose a consultation time that works for you.'
-                        : 'Explore available times while keeping faculty details close at hand.'
-                }
+                subtitle={pageSubtitle}
             />
             <FacultySearchControls
                 view={view}
@@ -156,102 +279,20 @@ export default function FacultySearchPage({ view }) {
                 resultCount={results.length}
                 loading={loading}
                 error={error}
-                onRetry={invalidFilter
-                    ? handleClearSearch
-                    : retrySearch}
-                retryLabel={invalidFilter
-                    ? 'Clear search'
-                    : 'Try again'}
+                onRetry={retryHandler}
+                retryLabel={retryText}
                 showToolbar={showToolbar || loading || stale}
                 onChange={handleChange}
                 onSubmit={handleSubmit}
                 onSelectView={handleSelectView}
             />
 
-            <div className={`two-col ${view === 'list'
-                ? 'faculty-directory'
-                : 'calendar-directory'}`}>
+            <div className={layoutClass}>
                 <div>
-                    {loading && results.length === 0
-                    ? (
-                        <StatusState
-                            tone="loading"
-                            title="Loading faculty"
-                            as="h2"
-                            description="Fetching matching faculty profiles and schedules."
-                        />
-                    )
-                    : stale
-                            ? (
-                        <StatusState
-                            tone="loading"
-                            title="Updating faculty directory…"
-                            as="h2"
-                            description="Your previous results are being replaced. Choose a faculty member after the new search finishes."
-                        />
-                    )
-                            : error
-                                ? (
-                        <StatusState
-                            tone="error"
-                            icon="wifi-off"
-                            eyebrow="Connection error"
-                            title="Faculty directory is unavailable"
-                            as="h2"
-                            description="Review the error message, then retry or change your filters."
-                            actions={
-                                <button type="button" className="btn primary" onClick={retrySearch}>
-                                    Try again
-                                </button>
-                            }
-                        />
-                    )
-                                : results.length === 0
-                                    ? (
-                        <StatusState
-                            tone="empty"
-                            icon="search"
-                            eyebrow="No results"
-                            title={
-                                'No faculty match your search'
-                            }
-                            as="h2"
-                            description={
-                                'Try a different keyword or department, or clear your filters to browse the full faculty directory.'
-                            }
-                            actions={
-                                <>
-                                    <Link className="btn primary" to="/student/courses">View term schedule</Link>
-                                    <button type="button" className="btn" onClick={handleClearSearch}>Clear search</button>
-                                </>
-                            }
-                        />
-                    )
-                                    : view === 'list'
-                                        ? (
-                        <FacultyDirectoryList
-                            results={results}
-                            selFaculty={selFaculty}
-                            availableSlotsFor={recommendedSlotsFor}
-                            canBookFaculty={canBookFaculty}
-                            onPickFaculty={pickFaculty}
-                        />
-                    )
-                                        : (
-                        <FacultyCalendarPane
-                            results={bookableResults}
-                            userId={user && user.id}
-                            selSlot={selSlot}
-                            sameTime={sameTime.filter(isRecommendedSlot)}
-                            upNext={upNext}
-                            onSelectView={handleSelectView}
-                            onPickSlots={handlePickSlots}
-                            onPickSlot={pickSlot}
-                        />
-                    )}
+                    {mainPaneContent}
                 </div>
 
-                {!stale && !loading && !error && (
+                {shouldShowPreviewAside(stale, loading, error) && (
                     <FacultyPreviewAside
                         view={view}
                         selFaculty={selFaculty}
@@ -260,9 +301,7 @@ export default function FacultySearchPage({ view }) {
                         onward={onward}
                         previewRef={preview}
                         findClassConflict={findClassConflict}
-                        canConsult={selFaculty
-                            ? canBookFaculty(selFaculty)
-                            : false}
+                        canConsult={canConsultSelected}
                         onPickSlot={pickSlot}
                     />
                 )}

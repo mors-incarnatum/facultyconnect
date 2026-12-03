@@ -28,9 +28,16 @@ export default function ExceptionManager({
     onAddException,
     onRemoveException,
 }) {
-    const horizonText = publishWeeks === 1
-        ? '1 week'
-        : `${publishWeeks} weeks`;
+    let horizonText = `${publishWeeks} weeks`;
+    if (publishWeeks === 1) {
+        horizonText = '1 week';
+    }
+    let summaryText = 'No exceptions added yet.';
+    if (exceptions.length === 1) {
+        summaryText = '1 date exception.';
+    } else if (exceptions.length > 1) {
+        summaryText = `${exceptions.length} date exceptions.`;
+    }
 
     return (
         <section className="card" id="exceptions" tabIndex={-1}>
@@ -57,9 +64,10 @@ export default function ExceptionManager({
                 {exceptions.map(function (exception, index) {
                     const range = normalizeException(exception);
                     const key = exceptionKey(exception);
-                    const label = range.start === range.end
-                        ? fmtShort(range.start)
-                        : `${fmtShort(range.start)} – ${fmtShort(range.end)}`;
+                    let label = `${fmtShort(range.start)} – ${fmtShort(range.end)}`;
+                    if (range.start === range.end) {
+                        label = fmtShort(range.start);
+                    }
                     return (
                         <li key={key}>
                             <span>{label} · Unavailable</span>
@@ -76,11 +84,7 @@ export default function ExceptionManager({
                 })}
             </ul>
             <p className="muted small">
-                {exceptions.length
-                    ? `${exceptions.length} date ${exceptions.length === 1
-                        ? 'exception'
-                        : 'exceptions'}.`
-                    : 'No exceptions added yet.'}{' '}
+                {summaryText}{' '}
                 Save changes publishes the next {horizonText}.
             </p>
         </section>

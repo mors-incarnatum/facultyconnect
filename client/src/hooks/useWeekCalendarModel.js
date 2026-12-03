@@ -24,7 +24,10 @@ export default function useWeekCalendarModel({ facultyIds, bookableFacultyIds, s
     const slotFacultyIds = bookableFacultyIds || facultyIds;
     const [weekStart, setWeekStart] = useState(function () { return weekStartOf(today); });
     const [view, setView] = useState(function () {
-        return window.matchMedia('(max-width: 700px)').matches ? 'agenda' : 'calendar';
+        if (window.matchMedia('(max-width: 700px)').matches) {
+            return 'agenda';
+        }
+        return 'calendar';
     });
     const [includeWeekend, setIncludeWeekend] = useState(false);
     const [period, setPeriod] = useState('morning');
@@ -37,13 +40,20 @@ export default function useWeekCalendarModel({ facultyIds, bookableFacultyIds, s
     const recommendedSlots = useMemo(function () {
         return openSlots.filter(isRecommendedSlot);
     }, [openSlots, isRecommendedSlot]);
-    const pickedSlot = pickedSlotId ? getSlot(pickedSlotId) : null;
+    let pickedSlot = null;
+    if (pickedSlotId) {
+        pickedSlot = getSlot(pickedSlotId);
+    }
 
     function syncToSlot(slot) {
         if (!slot?.date) return;
         setWeekStart(weekStartOf(slot.date));
         setSelectedDate(slot.date);
-        setPeriod(slot.start < '12:00' ? 'morning' : 'afternoon');
+        if (slot.start < '12:00') {
+            setPeriod('morning');
+        } else {
+            setPeriod('afternoon');
+        }
         const weekday = parseDate(slot.date).getUTCDay();
         if (weekday === 0 || weekday === 6) setIncludeWeekend(true);
     }
@@ -61,7 +71,11 @@ export default function useWeekCalendarModel({ facultyIds, bookableFacultyIds, s
     }, [pickedSlotId, pickedSlot?.date, pickedSlot?.start, openSlots.length]);
 
     const days = useMemo(function () {
-        return buildDays(weekStart, includeWeekend ? 7 : 5);
+        let dayCount = 5;
+        if (includeWeekend) {
+            dayCount = 7;
+        }
+        return buildDays(weekStart, dayCount);
     }, [weekStart, includeWeekend]);
     const classMeetingsByDay = useMemo(function () {
         return buildClassMeetingsByDay(enrolledSections, buildDays(weekStart, 7), getSectionMeetings, weekdayOfIso);
@@ -96,7 +110,13 @@ export default function useWeekCalendarModel({ facultyIds, bookableFacultyIds, s
             const weekOpenSlot = openSlots.find(function (slot) {
                 return slot.date >= nextStart && slot.date <= nextEnd;
             });
-            setSelectedDate(weekOpenSlot ? weekOpenSlot.date : (today >= nextStart && today <= nextEnd ? today : nextStart));
+            let nextSelectedDate = nextStart;
+            if (weekOpenSlot) {
+                nextSelectedDate = weekOpenSlot.date;
+            } else if (today >= nextStart && today <= nextEnd) {
+                nextSelectedDate = today;
+            }
+            setSelectedDate(nextSelectedDate);
         }
     }
 

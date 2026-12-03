@@ -6,6 +6,79 @@ import { getJson } from '../utils/api.js';
 import Avatar from '../components/Avatar.jsx';
 import StatusState from '../components/StatusState.jsx';
 
+function renderNavActions(user) {
+    if (user) {
+        return <Link className="btn primary" to={`/${user.role}`}>Open my workspace</Link>;
+    }
+    return (
+        <>
+            <Link className="btn" to="/register">Register</Link>
+            <Link className="btn primary" to="/login">Sign in</Link>
+        </>
+    );
+}
+
+function getCtaDestination(user) {
+    if (user) {
+        return `/${user.role}`;
+    }
+    return '/login';
+}
+
+function getCtaLabel(user) {
+    if (user) {
+        return 'Open my workspace';
+    }
+    return 'Sign in to get started';
+}
+
+function renderFacultyMotto(motto) {
+    if (!motto) {
+        return null;
+    }
+    return (
+        <p className="muted small" style={{ fontStyle: 'italic', margin: 0, lineHeight: 1.4 }}>
+            “{motto}”
+        </p>
+    );
+}
+
+function renderFacultyDirectoryPreview(featuredFaculty, user) {
+    if (featuredFaculty.length === 0) {
+        let description = 'Sign in or create an account to explore faculty profiles and consultation hours.';
+        if (user) {
+            description = 'No faculty profiles are available right now.';
+        }
+        return (
+            <StatusState
+                tone="empty"
+                icon="user"
+                title="Faculty directory preview"
+                description={description}
+            />
+        );
+    }
+    return (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+            {featuredFaculty.map(function (f) {
+                const subtitle = [f.rank, f.department].filter(Boolean).join(' · ');
+                return (
+                    <div key={f.id} className="card" style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                        <Avatar person={f} size="lg" />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                            <strong style={{ display: 'block', fontSize: 15 }}>{f.name}</strong>
+                            {subtitle && (
+                                <div className="muted small" style={{ marginBottom: 6 }}>{subtitle}</div>
+                            )}
+                            {renderFacultyMotto(f.motto)}
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 export default function HomePage() {
     const { user } = useAuthState();
     const [featuredFaculty, setFeaturedFaculty] = useState([]);
@@ -36,16 +109,7 @@ export default function HomePage() {
                         <div className="muted small">{UNIVERSITY}</div>
                     </div>
                     <div className="btn-row" style={{ margin: 0 }}>
-                        {user
-                        ? (
-                            <Link className="btn primary" to={`/${user.role}`}>Open my workspace</Link>
-                        )
-                        : (
-                            <>
-                                <Link className="btn" to="/register">Register</Link>
-                                <Link className="btn primary" to="/login">Sign in</Link>
-                            </>
-                        )}
+                        {renderNavActions(user)}
                     </div>
                 </div>
                 <h1>A little guidance.<br />A clearer path.</h1>
@@ -53,12 +117,8 @@ export default function HomePage() {
                     Faculty publish their consultation times. Students find the right person and request a time slot. Everyone can follow the request status in one place.
                 </p>
                 <div className="btn-row" style={{ marginTop: 0 }}>
-                    <Link to={user
-                        ? `/${user.role}`
-                        : '/login'} className="btn primary">
-                        {user
-                            ? 'Open my workspace'
-                            : 'Sign in to get started'}
+                    <Link to={getCtaDestination(user)} className="btn primary">
+                        {getCtaLabel(user)}
                     </Link>
                     {!user && <Link to="/register" className="btn">Create an account</Link>}
                 </div>
@@ -82,44 +142,7 @@ export default function HomePage() {
                     <p className="muted" style={{ textAlign: 'center', marginBottom: 24, fontSize: 14 }}>
                         Connect with professors across Software Technology, Computer Technology, and Information Technology.
                     </p>
-                    {featuredFaculty.length === 0
-                    ? (
-                        <StatusState
-                            tone="empty"
-                            icon="user"
-                            title="Faculty directory preview"
-                            description={
-                                user
-                                    ? 'No faculty profiles are available right now.'
-                                    : 'Sign in or create an account to explore faculty profiles and consultation hours.'
-                            }
-                        />
-                    )
-                    : (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-                            {featuredFaculty.map(function (f) {
-                                const subtitle = [f.rank, f.department].filter(Boolean).join(' · ');
-                                return (
-                                    <div key={f.id} className="card" style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                                        <Avatar person={f} size="lg" />
-                                        <div style={{ minWidth: 0, flex: 1 }}>
-                                            <strong style={{ display: 'block', fontSize: 15 }}>{f.name}</strong>
-                                            {subtitle && (
-                                                <div className="muted small" style={{ marginBottom: 6 }}>{subtitle}</div>
-                                            )}
-                                            {f.motto
-                                            ? (
-                                                <p className="muted small" style={{ fontStyle: 'italic', margin: 0, lineHeight: 1.4 }}>
-                                                    “{f.motto}”
-                                                </p>
-                                            )
-                                            : null}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
+                    {renderFacultyDirectoryPreview(featuredFaculty, user)}
                 </div>
             </header>
 

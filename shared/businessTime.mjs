@@ -30,9 +30,18 @@ export function businessClockTime(now = new Date()) {
     return timeFormat.format(now);
 }
 
+function isValidSlotDateAndTime(date, time) {
+    if (typeof date !== 'string' || !DATE_PATTERN.test(date)) {
+        return false;
+    }
+    if (typeof time !== 'string' || !TIME_PATTERN.test(time)) {
+        return false;
+    }
+    return true;
+}
+
 export function businessSlotTime(date, time) {
-    if (typeof date !== 'string' || !DATE_PATTERN.test(date)
-        || typeof time !== 'string' || !TIME_PATTERN.test(time)) {
+    if (!isValidSlotDateAndTime(date, time)) {
         return NaN;
     }
     const calendarDate = new Date(`${date}T00:00:00.000Z`);

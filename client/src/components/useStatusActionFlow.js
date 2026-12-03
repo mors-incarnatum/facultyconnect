@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
+function shouldRestoreStatusFocus({ confirming, restoreStatus, container }) {
+    if (confirming || !restoreStatus) {
+        return false;
+    }
+    return Boolean(container);
+}
+
 export default function useStatusActionFlow({ appointmentId, compact, updateFacultyStatus, setFeedback, navigate }) {
     const [confirming, setConfirming] = useState(null);
     const [error, setError] = useState('');
@@ -14,7 +21,11 @@ export default function useStatusActionFlow({ appointmentId, compact, updateFacu
     }, [appointmentId]);
 
     useEffect(function () {
-        if (!confirming && restoreFocusStatus.current && containerRef.current) {
+        if (shouldRestoreStatusFocus({
+            confirming,
+            restoreStatus: restoreFocusStatus.current,
+            container: containerRef.current
+        })) {
             const target = containerRef.current.querySelector(`button[data-status="${restoreFocusStatus.current}"]`);
             restoreFocusStatus.current = '';
             if (target) {

@@ -276,8 +276,22 @@ export default function ProfilePhotoModal({
         syncCropFromSession();
     }
 
+function canStartPointerDrag(session, event) {
+    if (!session || !event.isPrimary) {
+        return false;
+    }
+    return event.button === 0;
+}
+
+function isMatchingPointerDrag(session, drag, pointerId) {
+    if (!session || !drag) {
+        return false;
+    }
+    return drag.pointerId === pointerId;
+}
+
     function handlePointerDown(event) {
-        if (!session || !event.isPrimary || event.button !== 0) {
+        if (!canStartPointerDrag(session, event)) {
             return;
         }
         const rect = event.currentTarget.getBoundingClientRect();
@@ -303,7 +317,7 @@ export default function ProfilePhotoModal({
 
     function handlePointerMove(event) {
         const drag = dragRef.current;
-        if (!session || !drag || drag.pointerId !== event.pointerId) {
+        if (!isMatchingPointerDrag(session, drag, event.pointerId)) {
             return;
         }
         const next = computeDragPosition(drag, event.clientX, event.clientY);
@@ -316,7 +330,7 @@ export default function ProfilePhotoModal({
 
     function finishPointerDrag(event, allowTap) {
         const drag = dragRef.current;
-        if (!session || !drag || drag.pointerId !== event.pointerId) {
+        if (!isMatchingPointerDrag(session, drag, event.pointerId)) {
             return;
         }
         dragRef.current = null;

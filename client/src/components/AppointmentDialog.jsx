@@ -16,23 +16,30 @@ function initialForm(appointment) {
 
 function submitButtonLabel(editing, submitting) {
     if (submitting) {
-        return editing ? 'Saving…' : 'Cancelling…';
+        if (editing) {
+            return 'Saving…';
+        }
+        return 'Cancelling…';
     }
-    return editing ? 'Save changes' : 'Yes, cancel consultation';
+    if (editing) {
+        return 'Save changes';
+    }
+    return 'Yes, cancel consultation';
 }
 
 function dialogPresentation(editing, facultyName) {
-    return editing
-        ? {
+    if (editing) {
+        return {
             title: 'Edit consultation topic',
             description: `Update details for your upcoming consultation with ${facultyName}.`,
             className: 'topic-dialog',
-        }
-        : {
-            title: 'Cancel consultation?',
-            description: 'Are you sure? This frees up the slot for other students. You can request another time afterwards.',
-            className: 'cancel-dialog',
         };
+    }
+    return {
+        title: 'Cancel consultation?',
+        description: 'Are you sure? This frees up the slot for other students. You can request another time afterwards.',
+        className: 'cancel-dialog',
+    };
 }
 
 function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
@@ -106,14 +113,17 @@ function AppointmentDialog({ appointment, mode, onClose, onSaved }) {
         });
     }
 
+    let handleClose = onClose;
+    if (submitting) {
+        handleClose = function () {};
+    }
+
     return (
         <Modal
             title={presentation.title}
             description={presentation.description}
             className={presentation.className}
-            onClose={submitting
-                ? function () {}
-                : onClose}
+            onClose={handleClose}
         >
             <form onSubmit={handleSubmit} noValidate>
                 <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />

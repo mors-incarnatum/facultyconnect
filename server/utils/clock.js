@@ -9,21 +9,28 @@ function toNowMs(now) {
 
 function slotTime(slot, field) {
     var key = field || 'start';
-    return slot
-        ? businessSlotTime(slot.date, slot[key])
-        : NaN;
+    if (!slot) {
+        return NaN;
+    }
+    return businessSlotTime(slot.date, slot[key]);
 }
 
 function hasEnded(slot, now) {
     var nowMs = toNowMs(now);
     var endMs = slotTime(slot, 'end');
-    return isFinite(nowMs) && isFinite(endMs) && endMs <= nowMs;
+    if (!isFinite(nowMs) || !isFinite(endMs)) {
+        return false;
+    }
+    return endMs <= nowMs;
 }
 
 function isFutureSlot(slot, now) {
     var nowMs = toNowMs(now);
     var startMs = slotTime(slot, 'start');
-    return isFinite(nowMs) && isFinite(startMs) && startMs > nowMs;
+    if (!isFinite(nowMs) || !isFinite(startMs)) {
+        return false;
+    }
+    return startMs > nowMs;
 }
 
 const clock = {

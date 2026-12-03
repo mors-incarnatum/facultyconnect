@@ -12,6 +12,11 @@ export default function RequestForm({
     studentConflict, submitting, hasValidType, backTo, onSubmit, faculty,
     slot, facultyMeta,
 }) {
+    let submitLabel = 'Submit request →';
+    if (submitting) {
+        submitLabel = 'Submitting…';
+    }
+
     return (
         <div className="two-col request-workspace">
             <form className="card request-form" onSubmit={onSubmit} noValidate>
@@ -53,7 +58,7 @@ export default function RequestForm({
                         type="submit"
                         disabled={taken || closed || Boolean(classConflict) || studentConflict || submitting || !hasValidType}
                     >
-                        {submitting ? 'Submitting…' : 'Submit request →'}
+                        {submitLabel}
                     </button>
                     <Link className="btn" to={backTo} state={draftState}>Back to availability</Link>
                 </div>

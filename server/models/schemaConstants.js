@@ -49,28 +49,44 @@ function isCanonicalInterval(start, end) {
 
 function hasCanonicalDays(firstDay, secondDay) {
     var daySet = new Set([firstDay, secondDay]);
-    return daySet.size === 2 && (
-        (daySet.has('Monday') && daySet.has('Thursday')) ||
-        (daySet.has('Tuesday') && daySet.has('Friday'))
-    );
+    if (daySet.size !== 2) {
+        return false;
+    }
+    if (daySet.has('Monday') && daySet.has('Thursday')) {
+        return true;
+    }
+    return daySet.has('Tuesday') && daySet.has('Friday');
 }
 
 function hasMatchingCanonicalTime(first, second) {
-    return first.start === second.start && first.end === second.end &&
-        isValidTimeRange(first.start, first.end) &&
-        isCanonicalInterval(first.start, first.end);
+    if (first.start !== second.start || first.end !== second.end) {
+        return false;
+    }
+    if (!isValidTimeRange(first.start, first.end)) {
+        return false;
+    }
+    return isCanonicalInterval(first.start, first.end);
 }
 
 function hasMatchingDeliveryDetails(first, second) {
-    return first.mode === second.mode &&
-        SLOT_MODES.includes(first.mode) &&
-        first.campus === second.campus &&
-        CAMPUSES.includes(first.campus);
+    if (first.mode !== second.mode || !SLOT_MODES.includes(first.mode)) {
+        return false;
+    }
+    if (first.campus !== second.campus) {
+        return false;
+    }
+    return CAMPUSES.includes(first.campus);
 }
 
 function hasMatchingRoom(firstRoom, secondRoom) {
-    var normalizedFirstRoom = typeof firstRoom === 'string' ? firstRoom.trim() : '';
-    var normalizedSecondRoom = typeof secondRoom === 'string' ? secondRoom.trim() : '';
+    var normalizedFirstRoom = '';
+    if (typeof firstRoom === 'string') {
+        normalizedFirstRoom = firstRoom.trim();
+    }
+    var normalizedSecondRoom = '';
+    if (typeof secondRoom === 'string') {
+        normalizedSecondRoom = secondRoom.trim();
+    }
     return Boolean(normalizedFirstRoom) && normalizedFirstRoom === normalizedSecondRoom;
 }
 
@@ -85,10 +101,16 @@ function isCanonicalMeetingPair(meetings) {
         return false;
     }
 
-    return hasCanonicalDays(first.day, second.day) &&
-        hasMatchingCanonicalTime(first, second) &&
-        hasMatchingDeliveryDetails(first, second) &&
-        hasMatchingRoom(first.room, second.room);
+    if (!hasCanonicalDays(first.day, second.day)) {
+        return false;
+    }
+    if (!hasMatchingCanonicalTime(first, second)) {
+        return false;
+    }
+    if (!hasMatchingDeliveryDetails(first, second)) {
+        return false;
+    }
+    return hasMatchingRoom(first.room, second.room);
 }
 
 module.exports = {

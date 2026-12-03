@@ -2,20 +2,47 @@ import { AUTO_DECLINE_HOURS, CAMPUS_OPTIONS, isRequestOpen } from '../../utils/p
 import { minutesBetween } from '../../utils/format.js';
 import { slotTime } from '../../utils/clock.js';
 import { isCalendarDate, slotSameDayError, validateText } from '../../utils/validation.js';
-
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+import { isValidTime } from '../../../../shared/schedulePolicy.mjs';
 
 function shouldReportPastStartTime({ errors, form, today, now, fromModal }) {
-    return !errors.date && !fromModal && form.date === today && now instanceof Date && slotTime(form) <= now.getTime();
+    if (errors.date) {
+        return false;
+    }
+    if (fromModal) {
+        return false;
+    }
+    if (form.date !== today) {
+        return false;
+    }
+    if (!(now instanceof Date)) {
+        return false;
+    }
+    return slotTime(form) <= now.getTime();
 }
 
 function shouldReportCutoff({ errors, form, now, isNew }) {
-    return isNew && !errors.date && TIME_PATTERN.test(form.start || '') && now instanceof Date && !isRequestOpen(form, now);
+    if (!isNew) {
+        return false;
+    }
+    if (errors.date) {
+        return false;
+    }
+    if (!TIME_PATTERN.test(form.start || '')) {
+        return false;
+    }
+    if (!(now instanceof Date)) {
+        return false;
+    }
+    return !isRequestOpen(form, now);
 }
 
 function validateDate({ errors, form, today, now, isNew, fromModal }) {
     if (!isCalendarDate(form.date)) {
-        errors.date = fromModal ? 'Enter a valid calendar date.' : 'Enter a valid date.';
+        if (fromModal) {
+            errors.date = 'Enter a valid calendar date.';
+        } else {
+            errors.date = 'Enter a valid date.';
+        }
     } else if (form.date < today) {
         errors.date = 'Choose today or a future date.';
     }
@@ -25,10 +52,6 @@ function validateDate({ errors, form, today, now, isNew, fromModal }) {
     if (shouldReportCutoff({ errors, form, now, isNew })) {
         errors.start = `Choose a time more than ${AUTO_DECLINE_HOURS} hours away.`;
     }
-}
-
-function isValidTime(value) {
-    return Boolean(value) && TIME_PATTERN.test(value);
 }
 
 function validateDuration(errors, form) {
@@ -59,9 +82,11 @@ function validateTime(errors, form) {
 function validateMeetingDetails(errors, form) {
     const locationError = validateText(form.location, { required: true, max: 120 });
     if (locationError) {
-        errors.location = locationError === 'This field is required.'
-            ? 'Enter a location or meeting details.'
-            : locationError;
+        if (locationError === 'This field is required.') {
+            errors.location = 'Enter a location or meeting details.';
+        } else {
+            errors.location = locationError;
+        }
     }
     if (!['in-person', 'online'].includes(form.mode)) errors.mode = 'Choose a valid consultation mode.';
     if (requiresCampus(form.mode) && !CAMPUS_OPTIONS.includes(form.campus || 'Manila')) errors.campus = 'Choose a valid campus.';

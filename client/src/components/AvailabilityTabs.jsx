@@ -6,27 +6,33 @@ function AvailabilityTabs({ children }) {
     const isWeekly = normalized === '/faculty/availability';
     const isSlots = normalized === '/faculty/availability/slots';
 
+    let weeklyClassName = 'btn ';
+    let weeklyAriaCurrent;
+    if (isWeekly) {
+        weeklyClassName = 'btn primary';
+        weeklyAriaCurrent = 'page';
+    }
+
+    let slotsClassName = 'btn ';
+    let slotsAriaCurrent;
+    if (isSlots) {
+        slotsClassName = 'btn primary';
+        slotsAriaCurrent = 'page';
+    }
+
     return (
         <nav className="availability-tabs" aria-label="Availability views">
             <Link
-                className={`btn ${isWeekly
-                    ? 'primary'
-                    : ''}`}
+                className={weeklyClassName}
                 to="/faculty/availability"
-                aria-current={isWeekly
-                    ? 'page'
-                    : undefined}
+                aria-current={weeklyAriaCurrent}
             >
                 Weekly hours &amp; exceptions
             </Link>
             <Link
-                className={`btn ${isSlots
-                    ? 'primary'
-                    : ''}`}
+                className={slotsClassName}
                 to="/faculty/availability/slots"
-                aria-current={isSlots
-                    ? 'page'
-                    : undefined}
+                aria-current={slotsAriaCurrent}
             >
                 Published slots
             </Link>

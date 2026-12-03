@@ -10,6 +10,7 @@ import CourseSectionSelector from '../components/CourseSectionSelector.jsx';
 import { loadCourseCatalog } from '../utils/courseCatalog.js';
 import { formatSectionSchedule } from '../utils/enrollment.js';
 import { validateEmail } from '../utils/validation.js';
+import { isAllowedReturnPath } from '../utils/accountIdentity.js';
 import {
     buildRegistrationPayload,
     describeRegistrationFailure,
@@ -30,11 +31,61 @@ import {
 const EMAIL_DEBOUNCE_MS = 250;
 const SETUP_STEPS = ['Role', 'Account', 'Academic details', 'Review'];
 
-function isAllowedReturnPath(path, targetRole) {
-    if (typeof path !== 'string' || !path.startsWith(`/${targetRole}`)) {
-        return false;
+function renderStudentSectionItem(sectionId, catalog) {
+    const sec = catalog.find(function (item) { return item.id === sectionId; });
+    if (!sec) {
+        return <li key={sectionId}>Section {sectionId}</li>;
     }
-    return ['', '/', '?'].includes(path.charAt(targetRole.length + 1));
+    let courseNameText = '';
+    if (hasDistinctCourseName(sec)) {
+        courseNameText = ` — ${sec.courseName}`;
+    }
+    let facultyNameText = '';
+    if (sec.facultyName) {
+        facultyNameText = ` · ${sec.facultyName}`;
+    }
+    const schedule = formatSectionSchedule(sec);
+    let scheduleText = '';
+    if (schedule) {
+        scheduleText = ` · ${schedule}`;
+    }
+    return (
+        <li key={sec.id}>
+            <strong>{sec.courseCode} · {sec.section}</strong>
+            {courseNameText}
+            {facultyNameText}
+            {scheduleText}
+        </li>
+    );
+}
+
+function renderReviewClasses(role, currentAcademic, catalog) {
+    if (role === 'student') {
+        if (!currentAcademic.sectionIds.length) {
+            return 'No course sections selected yet';
+        }
+        return (
+            <ul className="review-class-list">
+                {currentAcademic.sectionIds.map(function (sectionId) {
+                    return renderStudentSectionItem(sectionId, catalog);
+                })}
+            </ul>
+        );
+    }
+    if (!currentAcademic.classes.length) {
+        return 'No classes added yet';
+    }
+    return (
+        <ul className="review-class-list">
+            {currentAcademic.classes.map(function (entry, index) {
+                return (
+                    <li key={`${entry.courseCode}-${entry.section}-${index}`}>
+                        <strong>{entry.courseCode} · {entry.section}</strong> — {meetingDayLabel(entry.meetingDays)} · {formatCompactInterval(entry.startTime, entry.endTime)} · {modalityLabel(entry.mode)} · {entry.campus} · {entry.room}
+                    </li>
+                );
+            })}
+        </ul>
+    );
 }
 
 function RegisterPage() {
@@ -42,9 +93,11 @@ function RegisterPage() {
     const navigate = useNavigate();
     const { state } = useLocation();
     const [step, setStep] = useState(0);
-    const [role, setRole] = useState(state && state.role === 'faculty'
-        ? 'faculty'
-        : 'student');
+    let initialRole = 'student';
+    if (state && state.role === 'faculty') {
+        initialRole = 'faculty';
+    }
+    const [role, setRole] = useState(initialRole);
     const [account, setAccount] = useState({
         name: '',
         email: '',
@@ -296,14 +349,16 @@ function RegisterPage() {
                 return;
             }
 
+            let fromState;
+            if (state) {
+                fromState = state.from;
+            }
             navigate('/register/success', {
                 state: {
                     role: role,
                     name: account.name.trim(),
                     email: email,
-                    from: state
-                        ? state.from
-                        : undefined,
+                    from: fromState,
                 },
             });
         } finally {
@@ -321,21 +376,25 @@ function RegisterPage() {
     }
 
     if (user) {
-        const from = state
-            ? state.from
-            : undefined;
-        const target = isAllowedReturnPath(from, user.role)
-            ? from
-            : `/${user.role}`;
+        let from;
+        if (state) {
+            from = state.from;
+        }
+        let target = `/${user.role}`;
+        if (isAllowedReturnPath(from, user.role)) {
+            target = from;
+        }
         return <Navigate to={target} replace />;
     }
 
+    let stepTwoHeading = 'Set up your faculty record';
+    if (role === 'student') {
+        stepTwoHeading = 'Set up your enrollment';
+    }
     const headings = [
         'How will you use FacultyConnect?',
         'Create your account',
-        role === 'student'
-            ? 'Set up your enrollment'
-            : 'Set up your faculty record',
+        stepTwoHeading,
         'Review your account',
     ];
     const hints = [
@@ -345,9 +404,32 @@ function RegisterPage() {
         'Check your details before creating your account.',
     ];
 
-    const academicSummary = role === 'student'
-        ? [currentAcademic.program.trim(), currentAcademic.yearLevel].filter(Boolean).join(' · ') || 'Complete later in My profile'
-        : `${currentAcademic.department} · ${currentAcademic.campus}`;
+    let academicSummary = `${currentAcademic.department} · ${currentAcademic.campus}`;
+    if (role === 'student') {
+        academicSummary = [currentAcademic.program.trim(), currentAcademic.yearLevel].filter(Boolean).join(' · ') || 'Complete later in My profile';
+    }
+
+    let emailPlaceholder = 'firstname.lastname@dlsu.edu.ph';
+    let roleLabel = 'Faculty';
+    let classesLabel = 'Teaching load';
+    if (role === 'student') {
+        emailPlaceholder = 'firstname_lastname@dlsu.edu.ph';
+        roleLabel = 'Student';
+        classesLabel = 'Enrollment';
+    }
+
+    let emailStatusText = emailCheckMessage;
+    if (emailChecking) {
+        emailStatusText = 'Checking email availability…';
+    }
+
+    let submitButtonLabel = 'Continue';
+    if (step === 3) {
+        submitButtonLabel = 'Create account';
+        if (submitting) {
+            submitButtonLabel = 'Creating account…';
+        }
+    }
 
     return (
         <AuthLayout>
@@ -357,29 +439,33 @@ function RegisterPage() {
                         const reached = index <= step;
                         const isCurrent = index === step;
                         const isClickable = index < step && !submitting;
+                        let itemClass = '';
+                        if (reached) {
+                            itemClass = 'reached';
+                        }
+                        let ariaCurrent;
+                        if (isCurrent) {
+                            ariaCurrent = 'step';
+                        }
+                        let stepContent = <span>{index + 1}. {label}</span>;
+                        if (isClickable) {
+                            stepContent = (
+                                <button
+                                    type="button"
+                                    className="setup-step-btn"
+                                    onClick={function () { goToStep(index); }}
+                                >
+                                    {index + 1}. {label}
+                                </button>
+                            );
+                        }
                         return (
                             <li
                                 key={label}
-                                className={reached
-                                    ? 'reached'
-                                    : ''}
-                                aria-current={isCurrent
-                                    ? 'step'
-                                    : undefined}
+                                className={itemClass}
+                                aria-current={ariaCurrent}
                             >
-                                {isClickable
-                                ? (
-                                    <button
-                                        type="button"
-                                        className="setup-step-btn"
-                                        onClick={function () { goToStep(index); }}
-                                    >
-                                        {index + 1}. {label}
-                                    </button>
-                                )
-                                : (
-                                    <span>{index + 1}. {label}</span>
-                                )}
+                                {stepContent}
                             </li>
                         );
                     })}
@@ -434,9 +520,7 @@ function RegisterPage() {
                                 value={account.email}
                                 name="email"
                                 onChange={handleAccountChange}
-                                placeholder={role === 'student'
-                                    ? 'firstname_lastname@dlsu.edu.ph'
-                                    : 'firstname.lastname@dlsu.edu.ph'}
+                                placeholder={emailPlaceholder}
                                 autoComplete="email"
                                 spellCheck={false}
                                 aria-busy={emailChecking}
@@ -446,9 +530,7 @@ function RegisterPage() {
                             />
                             {(emailChecking || emailCheckMessage) && (
                                 <p className="muted small email-availability" role="status" aria-live="polite">
-                                    {emailChecking
-                                        ? 'Checking email availability…'
-                                        : emailCheckMessage}
+                                    {emailStatusText}
                                 </p>
                             )}
                         </div>
@@ -477,8 +559,7 @@ function RegisterPage() {
 
                 {step === 2 && (
                     <div className="setup-stack">
-                        {role === 'student'
-                        ? (
+                        {role === 'student' && (
                             <div className="setup-grid">
                                 <Field
                                     label="Program"
@@ -503,8 +584,8 @@ function RegisterPage() {
                                     })}
                                 </Field>
                             </div>
-                        )
-                        : (
+                        )}
+                        {role !== 'student' && (
                             <div className="setup-grid">
                                 <Field
                                     label="Department"
@@ -535,8 +616,7 @@ function RegisterPage() {
                             </div>
                         )}
 
-                        {role === 'student'
-                        ? (
+                        {role === 'student' && (
                             <CourseSectionSelector
                                 selectedIds={currentAcademic.sectionIds}
                                 onChange={handleSectionIdsChange}
@@ -547,8 +627,8 @@ function RegisterPage() {
                                 disabled={submitting}
                                 error={errors.sectionIds}
                             />
-                        )
-                        : (
+                        )}
+                        {role !== 'student' && (
                             <>
                                 <ClassScheduleEditor
                                     role={role}
@@ -581,9 +661,7 @@ function RegisterPage() {
                                 </button>
                             </div>
                             <dd>
-                                {account.name.trim()} · {account.email.trim().toLowerCase()} · {role === 'student'
-                                    ? 'Student'
-                                    : 'Faculty'}
+                                {account.name.trim()} · {account.email.trim().toLowerCase()} · {roleLabel}
                             </dd>
                         </div>
 
@@ -605,9 +683,7 @@ function RegisterPage() {
 
                         <div className="review-item">
                             <div className="review-item-head">
-                                <dt>{role === 'student'
-                                    ? 'Enrollment'
-                                    : 'Teaching load'}</dt>
+                                <dt>{classesLabel}</dt>
                                 <button
                                     type="button"
                                     className="btn sm"
@@ -619,52 +695,7 @@ function RegisterPage() {
                                 </button>
                             </div>
                             <dd>
-                                {role === 'student'
-                                    ? (
-                                    currentAcademic.sectionIds.length
-                                    ? (
-                                        <ul className="review-class-list">
-                                            {currentAcademic.sectionIds.map(function (sectionId) {
-                                                const sec = catalog.find(function (item) { return item.id === sectionId; });
-                                                if (!sec) {
-                                                    return <li key={sectionId}>Section {sectionId}</li>;
-                                                }
-                                                return (
-                                                    <li key={sec.id}>
-                                                        <strong>{sec.courseCode} · {sec.section}</strong>
-                                                        {hasDistinctCourseName(sec)
-                                                            ? ` — ${sec.courseName}`
-                                                            : ''}
-                                                        {sec.facultyName
-                                                            ? ` · ${sec.facultyName}`
-                                                            : ''}
-                                                        {formatSectionSchedule(sec)
-                                                            ? ` · ${formatSectionSchedule(sec)}`
-                                                            : ''}
-                                                    </li>
-                                                );
-                                            })}
-                                        </ul>
-                                    )
-                                    : (
-                                        'No course sections selected yet'
-                                    )
-                                )
-                                    : currentAcademic.classes.length
-                                        ? (
-                                    <ul className="review-class-list">
-                                        {currentAcademic.classes.map(function (entry, index) {
-                                            return (
-                                                <li key={`${entry.courseCode}-${entry.section}-${index}`}>
-                                                    <strong>{entry.courseCode} · {entry.section}</strong> — {meetingDayLabel(entry.meetingDays)} · {formatCompactInterval(entry.startTime, entry.endTime)} · {modalityLabel(entry.mode)} · {entry.campus} · {entry.room}
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )
-                                        : (
-                                    'No classes added yet'
-                                )}
+                                {renderReviewClasses(role, currentAcademic, catalog)}
                             </dd>
                         </div>
                     </dl>
@@ -692,11 +723,7 @@ function RegisterPage() {
                         </button>
                     )}
                     <button className="btn primary" type="submit" disabled={submitting}>
-                        {step === 3
-                            ? (submitting
-                                ? 'Creating account…'
-                                : 'Create account')
-                            : 'Continue'}
+                        {submitButtonLabel}
                     </button>
                 </div>
 

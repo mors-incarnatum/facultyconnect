@@ -117,7 +117,7 @@ function resolveCurrentDate(now) {
     return new Date();
 }
 
-function isActiveSlotAppointment(appt, targetSlot, now) {
+function isActiveAppointmentForSlot(appt, targetSlot, now) {
     if (!appt || !targetSlot) {
         return false;
     }
@@ -132,7 +132,7 @@ function isActiveSlotAppointment(appt, targetSlot, now) {
 
 function findActiveSlotHolderFromList(activeAppointments, targetSlot, now) {
     for (let i = 0; i < activeAppointments.length; i += 1) {
-        if (isActiveSlotAppointment(activeAppointments[i], targetSlot, now)) {
+        if (isActiveAppointmentForSlot(activeAppointments[i], targetSlot, now)) {
             return activeAppointments[i];
         }
     }

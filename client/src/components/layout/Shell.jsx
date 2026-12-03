@@ -142,9 +142,7 @@ export default function Shell({ role }) {
             />
             <main className="main" id="workspace-content" ref={main} tabIndex={-1}>
                 <div className="topline">
-                    <span className="eyebrow">{role === 'faculty'
-                        ? 'Faculty workspace'
-                        : 'Student workspace'}</span>
+                    <span className="eyebrow">{getWorkspaceLabel(role)}</span>
                     <span>{todayLabel(now)}</span>
                 </div>
                 {feedback && (
@@ -168,4 +166,11 @@ export default function Shell({ role }) {
             </main>
         </div>
     );
+}
+
+function getWorkspaceLabel(role) {
+    if (role === 'faculty') {
+        return 'Faculty workspace';
+    }
+    return 'Student workspace';
 }

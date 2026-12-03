@@ -12,8 +12,18 @@ export function parseJsonBody(text, contentType) {
     }
 }
 
+function hasStringError(data) {
+    if (!data) {
+        return false;
+    }
+    if (typeof data.error !== 'string') {
+        return false;
+    }
+    return Boolean(data.error);
+}
+
 export function responseError(status, data) {
-    if (data && typeof data.error === 'string' && data.error) return data.error;
+    if (hasStringError(data)) return data.error;
     if (status === 401) return 'Your session has ended. Sign in again to continue.';
     if (status === 403) return 'You do not have permission to complete this action.';
     if (status === 404) return 'This item is no longer available.';

@@ -6,6 +6,7 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 const express = require('express');
+const mongoose = require('mongoose');
 const session = require('express-session');
 const routes = require('./routes/routes.js');
 const db = require('./config/db.js');
@@ -14,6 +15,7 @@ const sessionStoreConfig = require('./config/sessionStore.js');
 const sessionAuth = require('./middleware/sessionAuth.js');
 const { declineExpiredAppointments } = require('./services/appointmentService.js');
 const httpErrors = require('./utils/httpErrors.js');
+const { renderConsolePage } = require('./utils/consolePage.js');
 
 const app = express();
 const clientDistDir = path.resolve(__dirname, '..', 'client', 'dist');
@@ -32,7 +34,13 @@ function resolvePort(rawPort) {
 }
 
 function isValidPort(port) {
-    return Number.isInteger(port) && port >= 1 && port <= 65535;
+    if (!Number.isInteger(port)) {
+        return false;
+    }
+    if (port < 1) {
+        return false;
+    }
+    return port <= 65535;
 }
 
 function resolveTrustProxy(rawHops, nodeEnv) {
@@ -57,8 +65,30 @@ function shouldServeClientApp(req) {
     return path.extname(requestPath) === '';
 }
 
+function sendConsolePage(req, res, clientDistExists) {
+    const html = renderConsolePage({
+        nodeVersion: process.version,
+        nodeEnv: process.env.NODE_ENV || 'development',
+        timezone: process.env.TZ || 'System default',
+        uptimeSeconds: process.uptime(),
+        dbReadyState: mongoose.connection.readyState,
+        clientDistExists: clientDistExists,
+        generatedAt: new Date().toISOString()
+    });
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.type('html').send(html);
+}
+
 function configureStaticClient() {
-    if (!fs.existsSync(clientDistIndex)) {
+    const clientDistExists = fs.existsSync(clientDistIndex);
+    app.get('/console', function (req, res) {
+        return sendConsolePage(req, res, clientDistExists);
+    });
+    if (!clientDistExists) {
+        app.get('/', function (req, res) {
+            return sendConsolePage(req, res, false);
+        });
         return;
     }
     app.use(express.static(clientDistDir, { index: 'index.html' }));

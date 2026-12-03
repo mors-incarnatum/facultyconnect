@@ -20,8 +20,18 @@ function FacultyOverviewPage() {
     const pending = records.filter(function (a) {
         return a.status === 'pending' && Boolean(a.slot);
     });
+function isUpcomingConfirmedAppointment(appointment, now) {
+    if (appointment.status !== 'confirmed') {
+        return false;
+    }
+    if (!appointment.slot) {
+        return false;
+    }
+    return isCurrentAppointment(appointment, appointment.slot, now);
+}
+
     const upcoming = records.filter(function (a) {
-        return a.status === 'confirmed' && Boolean(a.slot) && isCurrentAppointment(a, a.slot, now);
+        return isUpcomingConfirmedAppointment(a, now);
     });
 
     return (
@@ -59,9 +69,7 @@ function FacultyOverviewPage() {
                                     <div>
                                         <h3>
                                             {student.name || 'Student'}
-                                            {student.pronouns
-                                                ? ` · ${student.pronouns}`
-                                                : ''}
+                                            {student.pronouns && ` · ${student.pronouns}`}
                                         </h3>
                                         <div className="muted small">{student.program || 'Student'}</div>
                                     </div>

@@ -2,6 +2,16 @@ import { useCallback, useEffect, useRef } from 'react';
 import { getJson, postJson } from './api.js';
 import { accountFailure, isInvalidAccountResponse } from './accountResponse.js';
 
+export function isSuccessfulProfileResponse(res) {
+    if (!res || !res.ok) {
+        return false;
+    }
+    if (!res.data) {
+        return false;
+    }
+    return Boolean(res.data.ok);
+}
+
 export function usePublicAccountRequests() {
     const checkControllerRef = useRef(null);
     const checkSeqRef = useRef(0);
@@ -15,9 +25,10 @@ export function usePublicAccountRequests() {
     }, []);
 
     const checkEmail = useCallback(async function (email) {
-        const trimmed = typeof email === 'string'
-            ? email.trim().toLowerCase()
-            : '';
+        let trimmed = '';
+        if (typeof email === 'string') {
+            trimmed = email.trim().toLowerCase();
+        }
         if (checkControllerRef.current) {
             checkControllerRef.current.abort();
         }

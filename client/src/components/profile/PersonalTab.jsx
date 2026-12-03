@@ -20,8 +20,18 @@ const PERSONAL_TEXT_KEYS = [
     'consultationTip',
 ];
 
+function hasNonEmptyUserString(user, key) {
+    if (!user) {
+        return false;
+    }
+    if (typeof user[key] !== 'string') {
+        return false;
+    }
+    return user[key].length > 0;
+}
+
 function readUserString(user, key, fallback = '') {
-    if (user && typeof user[key] === 'string' && user[key]) {
+    if (hasNonEmptyUserString(user, key)) {
         return user[key];
     }
     return fallback;

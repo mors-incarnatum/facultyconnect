@@ -14,6 +14,16 @@ export function findAppointmentById(appointments, id) {
     });
 }
 
+export function isIncompleteAppointment(appointment) {
+    if (!appointment) {
+        return true;
+    }
+    if (!appointment.slot) {
+        return true;
+    }
+    return !appointment.faculty;
+}
+
 export function findSlotHolder(appointments, slotId) {
     return (appointments || []).find(function (appointment) {
         return appointment.slotId === slotId && ACTIVE.includes(appointment.status);
@@ -46,8 +56,18 @@ export function patchAppointmentInList(appointments, id, fields) {
     });
 }
 
+function hasDataError(res) {
+    if (!res) {
+        return false;
+    }
+    if (!res.data) {
+        return false;
+    }
+    return Boolean(res.data.error);
+}
+
 function readErrorMessage(res, fallbackMessage) {
-    if (res && res.data && res.data.error) {
+    if (hasDataError(res)) {
         return res.data.error;
     }
     return (res && res.error) || fallbackMessage;

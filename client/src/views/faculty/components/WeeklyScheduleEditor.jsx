@@ -28,10 +28,15 @@ function IntervalRow({
     onRemoveInterval,
     onToggleCopyDrawer,
 }) {
-    const locationValue = interval.location !== undefined
-        ? interval.location
-        : (row.location || defaultLocation || '');
+    let locationValue = row.location || defaultLocation || '';
+    if (interval.location !== undefined) {
+        locationValue = interval.location;
+    }
     const campusValue = interval.campus || row.campus || defaultCampus || 'Manila';
+    let copyBtnClass = 'btn copy-btn';
+    if (isCopyingThisDay) {
+        copyBtnClass = 'btn copy-btn active';
+    }
 
     return (
         <div className="schedule-interval">
@@ -82,8 +87,7 @@ function IntervalRow({
                 })}
             </Field>
             <div className="interval-actions">
-                {intervalIndex === 0
-                ? (
+                {intervalIndex === 0 && (
                     <>
                         <button
                             type="button"
@@ -96,9 +100,7 @@ function IntervalRow({
                         </button>
                         <button
                             type="button"
-                            className={`btn copy-btn ${isCopyingThisDay
-                                ? 'active'
-                                : ''}`}
+                            className={copyBtnClass}
                             aria-label={`Copy ${row.day} hours to other days`}
                             aria-expanded={isCopyingThisDay}
                             disabled={!row.enabled}
@@ -108,8 +110,8 @@ function IntervalRow({
                             Copy to…
                         </button>
                     </>
-                )
-                : (
+                )}
+                {intervalIndex !== 0 && (
                     <button
                         type="button"
                         className="btn interval-remove"
@@ -140,9 +142,10 @@ export default function WeeklyScheduleEditor({
     onCancelCopy,
     onWeeksChange,
 }) {
-    const horizonText = publishWeeks === 1
-        ? '1 week'
-        : `${publishWeeks} weeks`;
+    let horizonText = `${publishWeeks} weeks`;
+    if (publishWeeks === 1) {
+        horizonText = '1 week';
+    }
     const groupedRows = groupWeeklyScheduleRows(draft.weekly);
 
     return (
@@ -161,21 +164,27 @@ export default function WeeklyScheduleEditor({
                         {group.items.map(function ({ row, dayIndex }) {
                             const intervals = intervalsOf(row);
                             const isCopyingThisDay = activeCopyDay === dayIndex;
+                            let dayToggleClass = 'btn day-toggle';
+                            let dayToggleLabel = '○ Off';
+                            if (row.enabled) {
+                                dayToggleClass = 'btn day-toggle primary';
+                                dayToggleLabel = '● On';
+                            }
+                            let nextCopyTarget = dayIndex;
+                            if (isCopyingThisDay) {
+                                nextCopyTarget = null;
+                            }
                             return (
                                 <div className="schedule-day" role="group" aria-label={`${row.day} hours`} key={row.day}>
                                     <span className="schedule-day-label">{row.day}</span>
                                     <button
-                                        className={`btn day-toggle ${row.enabled
-                                            ? 'primary'
-                                            : ''}`}
+                                        className={dayToggleClass}
                                         type="button"
                                         aria-label={`${row.day} availability`}
                                         aria-pressed={row.enabled}
                                         onClick={function () { onUpdateDay(dayIndex, { enabled: !row.enabled }); }}
                                     >
-                                        {row.enabled
-                                            ? '● On'
-                                            : '○ Off'}
+                                        {dayToggleLabel}
                                     </button>
                                     <div className="schedule-intervals">
                                         {intervals.map(function (interval, intervalIndex) {
@@ -207,9 +216,7 @@ export default function WeeklyScheduleEditor({
                                                         });
                                                     }}
                                                     onToggleCopyDrawer={function () {
-                                                        onToggleCopyDrawer(isCopyingThisDay
-                                                            ? null
-                                                            : dayIndex);
+                                                        onToggleCopyDrawer(nextCopyTarget);
                                                     }}
                                                 />
                                             );

@@ -2,21 +2,26 @@ import { normalizeFieldErrors, validateText } from '../utils/validation.js';
 
 function validateAppointmentForm(form, isCourseSpecific) {
     const errors = {};
-    const subjectError = isCourseSpecific
-        ? ''
-        : validateText(form.subject, { required: true, max: 120 });
+    let subjectError = '';
+    if (!isCourseSpecific) {
+        subjectError = validateText(form.subject, { required: true, max: 120 });
+    }
     const topicError = validateText(form.topic, { required: true, max: 160 });
     const descriptionError = validateText(form.description, { max: 1000 });
 
     if (subjectError) {
-        errors.subject = subjectError === 'This field is required.'
-            ? 'Enter a subject or course.'
-            : subjectError;
+        if (subjectError === 'This field is required.') {
+            errors.subject = 'Enter a subject or course.';
+        } else {
+            errors.subject = subjectError;
+        }
     }
     if (topicError) {
-        errors.topic = topicError === 'This field is required.'
-            ? 'Enter a consultation topic.'
-            : topicError;
+        if (topicError === 'This field is required.') {
+            errors.topic = 'Enter a consultation topic.';
+        } else {
+            errors.topic = topicError;
+        }
     }
     if (descriptionError) {
         errors.description = descriptionError;
@@ -28,11 +33,14 @@ function submitAppointmentAction({ editing, appointment, form, isCourseSpecific,
     if (!editing) {
         return actions.cancelAppointment(appointment.id);
     }
-    return actions.updateTopic(appointment.id, {
-        ...(isCourseSpecific ? {} : { subject: form.subject.trim() }),
+    const payload = {
         topic: form.topic.trim(),
         description: form.description.trim(),
-    });
+    };
+    if (!isCourseSpecific) {
+        payload.subject = form.subject.trim();
+    }
+    return actions.updateTopic(appointment.id, payload);
 }
 
 export function handleSubmissionFailure(result, setErrors, setError, setSubmitAttempt) {
@@ -92,9 +100,11 @@ export async function performAppointmentSubmission({
             handleSubmissionFailure(result, setErrors, setError, setSubmitAttempt);
             return;
         }
-        setFeedback(editing
-            ? 'Consultation topic updated.'
-            : 'Consultation cancelled. The time is available for other students.');
+        if (editing) {
+            setFeedback('Consultation topic updated.');
+        } else {
+            setFeedback('Consultation cancelled. The time is available for other students.');
+        }
         onSaved(mode);
     } finally {
         setSubmitting(false);

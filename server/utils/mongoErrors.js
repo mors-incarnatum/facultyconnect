@@ -33,5 +33,6 @@ function isDuplicateKeyOnFields(err, fields) {
 
 module.exports = {
     isDuplicateKey: isDuplicateKey,
+    isDuplicateKeyError: isDuplicateKeyError,
     isDuplicateKeyOnFields: isDuplicateKeyOnFields
 };

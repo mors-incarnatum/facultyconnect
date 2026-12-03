@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setSessionExpiredHandler } from './api.js';
 
+export function isAllowedReturnPath(path, role) {
+    if (typeof path !== 'string' || !path.startsWith(`/${role}`)) {
+        return false;
+    }
+    return ['', '/', '?'].includes(path.charAt(role.length + 1));
+}
+
 export function useAccountIdentity(setSelection, onSignOut) {
     const [faculty, setFaculty] = useState([]);
     const [students, setStudents] = useState([]);

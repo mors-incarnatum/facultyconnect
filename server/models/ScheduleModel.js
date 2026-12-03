@@ -4,6 +4,26 @@ var mongoose = require('mongoose');
 // import shared enums, regexes, and range validators from ./schemaConstants.js
 var constants = require('./schemaConstants.js');
 
+function hasInvalidIntervalTimes(interval) {
+    if (!interval) {
+        return false;
+    }
+    if (!interval.start || !interval.end) {
+        return false;
+    }
+    return !constants.isValidTimeRange(interval.start, interval.end);
+}
+
+function hasInvalidExceptionDates(range) {
+    if (!range) {
+        return false;
+    }
+    if (!range.start || !range.end) {
+        return false;
+    }
+    return !constants.isValidDateRange(range.start, range.end);
+}
+
 // defines the sub-schema for an individual consultation interval within a day
 var IntervalSchema = new mongoose.Schema({
     start: {
@@ -97,9 +117,10 @@ var ScheduleSchema = new mongoose.Schema({
 // preserves saved intervals on disabled rows so toggling a day back on restores its hours
 ScheduleSchema.pre('validate', function () {
     var seenDays = new Set();
-    var weekly = Array.isArray(this.weekly)
-        ? this.weekly
-        : [];
+    var weekly = [];
+    if (Array.isArray(this.weekly)) {
+        weekly = this.weekly;
+    }
 
     for (var r = 0; r < weekly.length; r++) {
         var row = weekly[r];
@@ -112,12 +133,13 @@ ScheduleSchema.pre('validate', function () {
         }
         seenDays.add(row.day);
 
-        var intervals = Array.isArray(row.intervals)
-            ? row.intervals
-            : [];
+        var intervals = [];
+        if (Array.isArray(row.intervals)) {
+            intervals = row.intervals;
+        }
         for (var i = 0; i < intervals.length; i++) {
             var interval = intervals[i];
-            if (interval && interval.start && interval.end && !constants.isValidTimeRange(interval.start, interval.end)) {
+            if (hasInvalidIntervalTimes(interval)) {
                 this.invalidate(
                     'weekly.' + r + '.intervals.' + i + '.end',
                     'Interval end time must be after start time.'
@@ -148,12 +170,13 @@ ScheduleSchema.pre('validate', function () {
         }
     }
 
-    var exceptions = Array.isArray(this.exceptions)
-        ? this.exceptions
-        : [];
+    var exceptions = [];
+    if (Array.isArray(this.exceptions)) {
+        exceptions = this.exceptions;
+    }
     for (var e = 0; e < exceptions.length; e++) {
         var range = exceptions[e];
-        if (range && range.start && range.end && !constants.isValidDateRange(range.start, range.end)) {
+        if (hasInvalidExceptionDates(range)) {
             this.invalidate('exceptions.' + e + '.end', 'Exception end date must be on or after start date.');
         }
     }

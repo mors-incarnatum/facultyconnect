@@ -6,40 +6,44 @@ export default function SlotPillList({ slots, facultyName, pickedSlotId, onPick 
     const { findClassConflict } = useStudentWorkspace();
     return slots.map(function (slot) {
         const isSelected = slot.id === pickedSlotId;
-        const conflict = typeof findClassConflict === 'function'
-            ? findClassConflict(slot)
-            : null;
+        let conflict = null;
+        if (typeof findClassConflict === 'function') {
+            conflict = findClassConflict(slot);
+        }
+        const classParts = ['agenda-time-pill'];
+        if (isSelected) {
+            classParts.push('selected');
+        }
+        if (conflict) {
+            classParts.push('class-conflict');
+        }
+        let conflictAria = '';
+        let conflictTitle = '';
+        if (conflict) {
+            conflictAria = ` (conflicts with ${conflict.courseCode} ${conflict.section})`;
+            conflictTitle = ` · Overlaps with ${conflict.courseCode} ${conflict.section}`;
+        }
+        let locationTitle = formatSlotLocation(slot);
+        let modeBadge = null;
+        if (slot.mode === 'online') {
+            locationTitle = 'Online';
+            modeBadge = <span className="pill-mode">· Online</span>;
+        } else if (slot.campus) {
+            modeBadge = <span className="pill-mode">· {slot.campus}</span>;
+        }
         return (
             <button
                 key={slot.id}
                 type="button"
-                className={`agenda-time-pill ${isSelected
-                    ? 'selected'
-                    : ''} ${conflict
-                    ? 'class-conflict'
-                    : ''}`.trim()}
+                className={classParts.join(' ')}
                 aria-pressed={isSelected}
-                aria-label={`Choose ${fmtRange(slot.start, slot.end)} with ${facultyName}${conflict
-                    ? ` (conflicts with ${conflict.courseCode} ${conflict.section})`
-                    : ''}`}
-                title={`${fmtRange(slot.start, slot.end)} · ${slot.mode === 'online'
-                    ? 'Online'
-                    : formatSlotLocation(slot)}${conflict
-                    ? ` · Overlaps with ${conflict.courseCode} ${conflict.section}`
-                    : ''}`}
+                aria-label={`Choose ${fmtRange(slot.start, slot.end)} with ${facultyName}${conflictAria}`}
+                title={`${fmtRange(slot.start, slot.end)} · ${locationTitle}${conflictTitle}`}
                 onClick={function () { onPick([slot]); }}
             >
                 {isSelected && <span aria-hidden="true">✓ </span>}
                 {fmtRange(slot.start, slot.end)}
-                {slot.mode === 'online'
-                    ? (
-                    <span className="pill-mode">· Online</span>
-                )
-                    : slot.campus
-                        ? (
-                    <span className="pill-mode">· {slot.campus}</span>
-                )
-                        : null}
+                {modeBadge}
                 {conflict && <span className="pill-conflict">· Class conflict ({conflict.courseCode})</span>}
             </button>
         );

@@ -43,12 +43,16 @@ function shouldAutoDecline(appointment, slot, now) {
 }
 
 function canManageAppointment(appointment, slot, now) {
-    return (
-        appointment != null
-        && appointmentPolicy.ACTIVE.includes(appointment.status)
-        && !shouldAutoDecline(appointment, slot, now)
-        && clock.isFutureSlot(slot, now)
-    );
+    if (appointment == null) {
+        return false;
+    }
+    if (!appointmentPolicy.ACTIVE.includes(appointment.status)) {
+        return false;
+    }
+    if (shouldAutoDecline(appointment, slot, now)) {
+        return false;
+    }
+    return clock.isFutureSlot(slot, now);
 }
 
 function facultyTransitions(appointment, slot, now) {

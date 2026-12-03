@@ -11,9 +11,19 @@ const EMPTY_PASSWORD_FORM = {
     confirmPassword: '',
 };
 
+function hasConfirmPasswordError(fieldErrors) {
+    if (!fieldErrors) {
+        return false;
+    }
+    if (typeof fieldErrors.confirmPassword !== 'string') {
+        return false;
+    }
+    return fieldErrors.confirmPassword.length > 0;
+}
+
 function normalizePasswordFieldErrors(fieldErrors) {
     const normalized = normalizeFieldErrors(fieldErrors);
-    if (fieldErrors && typeof fieldErrors.confirmPassword === 'string' && fieldErrors.confirmPassword) {
+    if (hasConfirmPasswordError(fieldErrors)) {
         normalized.confirmPassword = fieldErrors.confirmPassword;
         delete normalized.confirm;
     }

@@ -3,15 +3,32 @@ import Avatar from '../../../components/Avatar.jsx';
 export default function FacultyProfileDetails({ faculty }) {
     const f = faculty;
     const deptLine = [f.department, f.email].filter(Boolean).join(' · ');
-    const specialties = Array.isArray(f.specialties)
-        ? f.specialties
-        : [];
-    const subjects = Array.isArray(f.subjects)
-        ? f.subjects
-        : [];
-    const courses = Array.isArray(f.courses)
-        ? f.courses
-        : [];
+    let specialties = [];
+    if (Array.isArray(f.specialties)) {
+        specialties = f.specialties;
+    }
+    let subjects = [];
+    if (Array.isArray(f.subjects)) {
+        subjects = f.subjects;
+    }
+    let courses = [];
+    if (Array.isArray(f.courses)) {
+        courses = f.courses;
+    }
+    let consultationNotice = 'Consultations are available to students currently enrolled in this faculty member’s courses.';
+    if (f.offersGeneralConsultations === true) {
+        consultationNotice = 'Accepts consultation requests from students outside current courses.';
+    }
+    let subjectsText = '—';
+    if (subjects.length) {
+        subjectsText = subjects.join(', ');
+    }
+    let coursesContent = '—';
+    if (courses.length) {
+        coursesContent = courses.map(function (c) {
+            return <span key={c} className="profile-tag">{c}</span>;
+        });
+    }
 
     return (
         <div className="card profile-card">
@@ -72,9 +89,7 @@ export default function FacultyProfileDetails({ faculty }) {
             )}
 
             <div className="notice" role="status">
-                {f.offersGeneralConsultations === true
-                    ? 'Accepts consultation requests from students outside current courses.'
-                    : 'Consultations are available to students currently enrolled in this faculty member’s courses.'}
+                {consultationNotice}
             </div>
 
             <hr className="divider" style={{ margin: '4px 0' }} />
@@ -89,17 +104,11 @@ export default function FacultyProfileDetails({ faculty }) {
                 <dt>Department</dt>
                 <dd>{f.department || '—'}</dd>
                 <dt>Subjects</dt>
-                <dd>{subjects.length
-                    ? subjects.join(', ')
-                    : '—'}</dd>
+                <dd>{subjectsText}</dd>
                 <dt>Courses</dt>
                 <dd>
                     <div className="profile-tags" style={{ marginTop: 2 }}>
-                        {courses.length
-                            ? courses.map(function (c) {
-                                return <span key={c} className="profile-tag">{c}</span>;
-                            })
-                            : '—'}
+                        {coursesContent}
                     </div>
                 </dd>
                 <dt>Office</dt>

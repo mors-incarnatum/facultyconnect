@@ -97,7 +97,10 @@ export default function useAgendaViewModel({ today, weekStart, selectedDate, ope
 }
 
 function isValidDateRange(fromDate, toDate) {
-    return !fromDate || !toDate || fromDate <= toDate;
+    if (!fromDate || !toDate) {
+        return true;
+    }
+    return fromDate <= toDate;
 }
 
 function createScopeChangeHandler(context) {
@@ -119,7 +122,11 @@ function selectScopeWeek(context, scope) {
         const days = buildWeekDays(context.startThisWeek);
         context.onWeekStartChange(context.startThisWeek);
         const firstOpen = findOpenInWeek(context.openSlots, context.startThisWeek, context.endThisWeek);
-        context.onSelectDate(firstOpen || (days.includes(context.today) ? context.today : context.startThisWeek));
+        let fallbackDate = context.startThisWeek;
+        if (days.includes(context.today)) {
+            fallbackDate = context.today;
+        }
+        context.onSelectDate(firstOpen || fallbackDate);
     } else if (scope === 'next-week' && context.weekStart !== context.startNextWeek) {
         context.onWeekStartChange(context.startNextWeek);
         context.onSelectDate(findOpenInWeek(context.openSlots, context.startNextWeek, addDays(context.startNextWeek, 6)) || context.startNextWeek);

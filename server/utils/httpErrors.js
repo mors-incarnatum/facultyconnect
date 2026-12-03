@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { isDuplicateKeyError } = require('./mongoErrors.js');
 
 function isDatabaseUnavailable(err) {
     return mongoose.connection.readyState !== 1 || Boolean(err && isDatabaseUnavailableError(err));
@@ -27,10 +28,6 @@ function isInvalidRequestError(err) {
         || err.status === 400
         || err.type === 'entity.parse.failed'
     ));
-}
-
-function isDuplicateKeyError(err) {
-    return Boolean(err && err.code === 11000);
 }
 
 function respondError(res, err, fallback) {

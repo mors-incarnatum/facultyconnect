@@ -11,6 +11,14 @@ import {
 } from './CourseSectionSelectorParts.jsx';
 import useCourseSectionCatalog from '../hooks/useCourseSectionCatalog.js';
 
+function canSearchCourseSections(disabled, isLoading) {
+    if (disabled) {
+        return false;
+    }
+
+    return !isLoading;
+}
+
 export default function CourseSectionSelector({
     selectedIds = [],
     onChange,
@@ -74,7 +82,7 @@ export default function CourseSectionSelector({
                 <input
                     type="search"
                     value={search}
-                    disabled={disabled || isLoading}
+                    disabled={!canSearchCourseSections(disabled, isLoading)}
                     placeholder="Search by course code, section, instructor, department, or campus..."
                     aria-label="Search course sections"
                     onChange={function (e) { setSearch(e.target.value); }}

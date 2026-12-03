@@ -36,18 +36,21 @@ function ConsultationDetailsPage() {
         return <MissingRecord />;
     }
 
-    const safeAppointment = appointment.student
-        ? appointment
-        : Object.assign({}, appointment, { student: FALLBACK_STUDENT });
+    let safeAppointment = appointment;
+    if (!appointment.student) {
+        safeAppointment = Object.assign({}, appointment, { student: FALLBACK_STUDENT });
+    }
     const isActive = ACTIVE.includes(appointment.status);
     const showActions = isActive || appointment.autoDeclined;
-    const title = appointment.status === 'pending'
-        ? 'Consultation request'
-        : 'Consultation details';
+    let title = 'Consultation details';
+    if (appointment.status === 'pending') {
+        title = 'Consultation request';
+    }
     const returnTo = (state && state.returnTo) || '/faculty/consultations';
-    const returnState = state && state.returnScroll !== undefined
-        ? { returnScroll: state.returnScroll }
-        : undefined;
+    let returnState;
+    if (state && state.returnScroll !== undefined) {
+        returnState = { returnScroll: state.returnScroll };
+    }
 
     return (
         <>

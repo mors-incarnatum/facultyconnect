@@ -36,43 +36,51 @@ export default function AppointmentConfirmCard({
         }
     }
 
+    let confirmButtonLabel = confirmLabel;
+    if (submitting) {
+        confirmButtonLabel = confirmBusyLabel;
+    }
+
+    let actionContent;
+    if (canConfirm) {
+        actionContent = (
+            <>
+                {confirmBody}
+                <div className="btn-row">
+                    <button
+                        type="button"
+                        className={confirmClassName}
+                        disabled={submitting}
+                        onClick={handleConfirm}
+                    >
+                        {confirmButtonLabel}
+                    </button>
+                    <Link className="btn" to={`/student/appointments?id=${appointmentId}`}>
+                        {cancelLabel}
+                    </Link>
+                </div>
+            </>
+        );
+    } else {
+        actionContent = (
+            <>
+                <p>{blockedMessage}</p>
+                <div className="btn-row">
+                    <Link className="btn" to={`/student/appointments?id=${appointmentId}`}>
+                        {backLabel}
+                    </Link>
+                </div>
+            </>
+        );
+    }
+
     return (
         <>
             <PageHead title={title} subtitle={subtitle} />
             <div className="card">
                 {error && <p className="form-error" role="alert">{error}</p>}
                 {header}
-                {canConfirm
-                ? (
-                    <>
-                        {confirmBody}
-                        <div className="btn-row">
-                            <button
-                                type="button"
-                                className={confirmClassName}
-                                disabled={submitting}
-                                onClick={handleConfirm}
-                            >
-                                {submitting
-                                    ? confirmBusyLabel
-                                    : confirmLabel}
-                            </button>
-                            <Link className="btn" to={`/student/appointments?id=${appointmentId}`}>
-                                {cancelLabel}
-                            </Link>
-                        </div>
-                    </>
-                )
-                : (
-                    <>
-                        <p>{blockedMessage}</p>
-                        <div className="btn-row">
-                            <Link className="btn" to={`/student/appointments?id=${appointmentId}`}>
-                                {backLabel}
-                            </Link>
-                        </div>
-                    </>
-                )}
+                {actionContent}
             </div>
         </>
     );

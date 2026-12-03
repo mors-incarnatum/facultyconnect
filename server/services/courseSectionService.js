@@ -283,10 +283,17 @@ async function computeStudentEnrollmentWarnings(studentId, removedActiveIds, sel
     const slots = await db.findMany(Slot, { id: { $in: slotIds } }, '-_id -__v', { lean: true });
     const slotById = indexSlotsById(slots);
     const now = new Date();
-    const futureAppts = activeAppts.filter(function (appt) {
+    const isActiveFutureAppointment = function (appt) {
         const slot = slotById.get(appt.slotId);
-        return Boolean(slot) && clock.isFutureSlot(slot, now) && !presentation.shouldAutoDecline(appt, slot, now);
-    });
+        if (!slot) {
+            return false;
+        }
+        if (!clock.isFutureSlot(slot, now)) {
+            return false;
+        }
+        return !presentation.shouldAutoDecline(appt, slot, now);
+    };
+    const futureAppts = activeAppts.filter(isActiveFutureAppointment);
     return {
         droppedWithBookings: buildDroppedBookingWarnings(futureAppts, removedActiveIds, byId),
         overlappingAppointments: buildOverlappingAppointmentWarnings(futureAppts, slotById, selectedDocs)

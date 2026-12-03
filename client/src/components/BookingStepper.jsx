@@ -5,20 +5,24 @@ function BookingStepper({ current = 3 }) {
         <ol className="booking-stepper" aria-label="Consultation request progress">
             {STEPS.map(function (label, index) {
                 const step = index + 1;
+                let itemClassName = '';
+                let indicator = step;
+                if (step < current) {
+                    itemClassName = 'complete';
+                    indicator = '✓';
+                }
+                let ariaCurrent;
+                if (step === current) {
+                    ariaCurrent = 'step';
+                }
                 return (
                     <li
                         key={label}
-                        className={step < current
-                            ? 'complete'
-                            : ''}
-                        aria-current={step === current
-                            ? 'step'
-                            : undefined}
+                        className={itemClassName}
+                        aria-current={ariaCurrent}
                     >
                         <span className="step-indicator" aria-hidden="true">
-                            {step < current
-                                ? '✓'
-                                : step}
+                            {indicator}
                         </span>
                         <span>
                             <span className="sr-only">Step </span>

@@ -8,15 +8,17 @@ export const PERIODS = {
 export const DOW_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function inPeriod(slot, period) {
-    return period === 'morning'
-        ? slot.start < '12:00'
-        : slot.start >= '12:00';
+    if (period === 'morning') {
+        return slot.start < '12:00';
+    }
+    return slot.start >= '12:00';
 }
 
 export function shortFacultyName(faculty) {
-    const raw = typeof faculty === 'string'
-        ? faculty
-        : (faculty?.name || '');
+    let raw = faculty?.name || '';
+    if (typeof faculty === 'string') {
+        raw = faculty;
+    }
     return raw.replace(/^(Dr\.|Prof\.)\s*/, '') || 'Faculty';
 }
 
@@ -103,8 +105,13 @@ function matchesPresetWeek(date, filters) {
 }
 
 function matchesCustomRange(date, filters) {
-    return (!filters.fromDate || date >= filters.fromDate)
-        && (!filters.toDate || date <= filters.toDate);
+    if (filters.fromDate && date < filters.fromDate) {
+        return false;
+    }
+    if (filters.toDate && date > filters.toDate) {
+        return false;
+    }
+    return true;
 }
 
 function isDateInRange(date, start, end) {
@@ -279,9 +286,14 @@ function isInCalendarScope(slot, facultySet, daySet) {
 
 function classifyCalendarSlot(slot, appointment, studentId, isAvailable) {
     if (!appointment && !isAvailable(slot)) return null;
-    const type = appointment
-        ? (appointment.studentId === studentId ? 'own' : 'reserved')
-        : 'open';
+    let type = 'open';
+    if (appointment) {
+        if (appointment.studentId === studentId) {
+            type = 'own';
+        } else {
+            type = 'reserved';
+        }
+    }
     return { type, slot, appt: appointment || null };
 }
 
@@ -377,7 +389,10 @@ function countMeetingPeriods(meeting, classCounts) {
 }
 
 function meetingMatchesPeriod(meeting, period) {
-    return period === 'morning' ? meeting.start < '12:00' : meeting.end > '12:00';
+    if (period === 'morning') {
+        return meeting.start < '12:00';
+    }
+    return meeting.end > '12:00';
 }
 
 function appendSlotEvents(events, day, times, cells) {
@@ -437,7 +452,13 @@ export function getPeriodTimes(slots, facultyIds, days, period) {
 }
 
 function isPeriodSlot(slot, facultySet, daySet, period) {
-    return facultySet.has(slot.facultyId) && daySet.has(slot.date) && inPeriod(slot, period);
+    if (!facultySet.has(slot.facultyId)) {
+        return false;
+    }
+    if (!daySet.has(slot.date)) {
+        return false;
+    }
+    return inPeriod(slot, period);
 }
 
 export function weekOverlapsScope(weekDays, filters) {

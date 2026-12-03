@@ -4,15 +4,24 @@ import { formatSlotLocation } from '../../utils/presentation.js';
 import { deriveWeekGrid, PERIODS, shortFacultyName } from '../../utils/calendarAgenda.js';
 import CalendarClass from './CalendarClass.jsx';
 
+function getPeriodLabel(key) {
+    if (key === 'morning') {
+        return 'Morning';
+    }
+    return 'Afternoon';
+}
+
 function renderOwnCell(own, getFaculty) {
     const faculty = getFaculty(own.slot.facultyId);
+    let statusLabel = 'Pending';
+    if (own.appt.status === 'confirmed') {
+        statusLabel = 'Confirmed';
+    }
     return (
         <Link to={`/student/appointments?id=${own.appt.id}`} className={`cal-item own ${own.appt.status}`}>
             {shortFacultyName(faculty)}
             <br />
-            {fmtTime(own.slot.start, false)} · {own.appt.status === 'confirmed'
-                ? 'Confirmed'
-                : 'Pending'}
+            {fmtTime(own.slot.start, false)} · {statusLabel}
         </Link>
     );
 }
@@ -25,24 +34,31 @@ function renderOpenCell({ day, open, pickedSlotId, getFaculty, findClassConflict
     const facultyNames = Array.from(new Set(open.map(function (item) {
         return shortFacultyName(getFaculty(item.slot.facultyId));
     })));
-    const conflict = typeof findClassConflict === 'function'
-        ? findClassConflict(first)
-        : null;
-    const singleLocation = open.length === 1
-        ? formatSlotLocation(first)
-        : '';
+    let conflict = null;
+    if (typeof findClassConflict === 'function') {
+        conflict = findClassConflict(first);
+    }
+    let singleLocation = '';
+    if (open.length === 1) {
+        singleLocation = formatSlotLocation(first);
+    }
+    const classParts = ['cal-item'];
+    if (picked) {
+        classParts.push('picked');
+    }
+    if (conflict) {
+        classParts.push('class-conflict');
+    }
+    let conflictAria = '';
+    if (conflict) {
+        conflictAria = ` (conflicts with ${conflict.courseCode} ${conflict.section})`;
+    }
     return (
         <button
             type="button"
-            className={`cal-item ${picked
-                ? 'picked'
-                : ''} ${conflict
-                ? 'class-conflict'
-                : ''}`.trim()}
+            className={classParts.join(' ')}
             aria-pressed={picked}
-            aria-label={`${facultyNames.join(', ')} available ${day} ${fmtTime(first.start)}${conflict
-                ? ` (conflicts with ${conflict.courseCode} ${conflict.section})`
-                : ''}`}
+            aria-label={`${facultyNames.join(', ')} available ${day} ${fmtTime(first.start)}${conflictAria}`}
             onClick={function () {
                 onPick(open.map(function (item) { return item.slot; }));
             }}
@@ -83,7 +99,11 @@ function WeekGridCell({ day, items, pickedSlotId, getFaculty, findClassConflict,
 }
 
 function WeekHeading({ title, weekStart, includeWeekend, onPrevWeek, onThisWeek, onNextWeek }) {
-    const weekEnd = addDays(weekStart, includeWeekend ? 6 : 4);
+    let offsetDays = 4;
+    if (includeWeekend) {
+        offsetDays = 6;
+    }
+    const weekEnd = addDays(weekStart, offsetDays);
     return (
         <div className="week-head">
             <h3>{title || `${fmtShort(weekStart)} – ${fmtShort(weekEnd)}`}</h3>
@@ -98,9 +118,13 @@ function WeekHeading({ title, weekStart, includeWeekend, onPrevWeek, onThisWeek,
 
 function WeekPeriodControls({ title, weekStart, period, periodCounts, classCounts, onPeriodChange }) {
     const weekRange = `${fmtShort(weekStart)} – ${fmtShort(addDays(weekStart, 4))}`;
+    let rangePrefix = '';
+    if (title) {
+        rangePrefix = `${weekRange} · `;
+    }
     return (
         <div className="week-period">
-            <span>{title ? `${weekRange} · ` : ''}{PERIODS[period].label}</span>
+            <span>{rangePrefix}{PERIODS[period].label}</span>
             <div className="period-toggle" role="group" aria-label="Time of day">
                 {Object.keys(PERIODS).map(function (key) {
                     return (
@@ -110,7 +134,7 @@ function WeekPeriodControls({ title, weekStart, period, periodCounts, classCount
                             aria-pressed={period === key}
                             onClick={function () { onPeriodChange(key); }}
                         >
-                            {key === 'morning' ? 'Morning' : 'Afternoon'} ({(periodCounts[key] || 0) + classCounts[key]})
+                            {getPeriodLabel(key)} ({(periodCounts[key] || 0) + classCounts[key]})
                         </button>
                     );
                 })}
@@ -121,22 +145,28 @@ function WeekPeriodControls({ title, weekStart, period, periodCounts, classCount
 
 function PeriodNotice({ activePeriodCount, classCount, openCount, otherPeriodCount }) {
     if (activePeriodCount !== 0 || classCount !== 0) return null;
+    let message = `No available times in this period. ${otherPeriodCount} available in the other period this week. Use Next available time or Agenda to see more.`;
+    if (!openCount) {
+        message = 'No available times for the current faculty search.';
+    }
     return (
         <p className="notice" role="status">
-            {!openCount
-                ? 'No available times for the current faculty search.'
-                : `No available times in this period. ${otherPeriodCount} available in the other period this week. Use Next available time or Agenda to see more.`}
+            {message}
         </p>
     );
 }
 
 function WeekDayColumn({ day, today, period, events, pickedSlotId, getFaculty, findClassConflict, onPick }) {
+    let headingClass = 'calendar-day-heading';
+    if (day === today) {
+        headingClass = 'calendar-day-heading today';
+    }
     return (
         <section className="calendar-day" aria-label={fmtDayHeader(day)}>
-            <h4 className={`calendar-day-heading ${day === today ? 'today' : ''}`.trim()}>
+            <h4 className={headingClass}>
                 {fmtDayHeader(day)}
             </h4>
-            <p className="calendar-period-label">{period === 'morning' ? 'Morning' : 'Afternoon'}</p>
+            <p className="calendar-period-label">{getPeriodLabel(period)}</p>
             {events.map(function ({ key, items, section, meeting }) {
                 if (meeting) return <CalendarClass key={key} section={section} meeting={meeting} />;
                 return (
@@ -158,9 +188,13 @@ function WeekDayColumn({ day, today, period, events, pickedSlotId, getFaculty, f
 }
 
 function WeekCalendar({ columns, includeWeekend, today, period, pickedSlotId, getFaculty, findClassConflict, onPick }) {
+    let daysClass = 'calendar-days';
+    if (includeWeekend) {
+        daysClass = 'calendar-days full-week';
+    }
     return (
         <div className="cal-scroll">
-            <div className={`calendar-days ${includeWeekend ? 'full-week' : ''}`.trim()} role="group" aria-label="Weekly calendar">
+            <div className={daysClass} role="group" aria-label="Weekly calendar">
                 {columns.map(function ({ day, events }) {
                     return (
                         <WeekDayColumn
@@ -182,6 +216,10 @@ function WeekCalendar({ columns, includeWeekend, today, period, pickedSlotId, ge
 }
 
 function WeekendToggle({ includeWeekend, onToggleWeekend }) {
+    let label = 'Include weekend';
+    if (includeWeekend) {
+        label = 'Show weekdays only';
+    }
     return (
         <button
             type="button"
@@ -189,7 +227,7 @@ function WeekendToggle({ includeWeekend, onToggleWeekend }) {
             aria-pressed={includeWeekend}
             onClick={onToggleWeekend}
         >
-            {includeWeekend ? 'Show weekdays only' : 'Include weekend'}
+            {label}
         </button>
     );
 }
@@ -201,7 +239,10 @@ export default function WeekGridView(props) {
         onPrevWeek, onThisWeek, onNextWeek, onPeriodChange, onToggleWeekend, onPick,
     } = props;
     const activePeriodCount = periodCounts[period] || 0;
-    const otherPeriod = period === 'morning' ? 'afternoon' : 'morning';
+    let otherPeriod = 'morning';
+    if (period === 'morning') {
+        otherPeriod = 'afternoon';
+    }
     const otherPeriodCount = periodCounts[otherPeriod] || 0;
     const { columns, classCounts } = deriveWeekGrid({ days, times, cells, classMeetingsByDay, period });
 

@@ -17,26 +17,47 @@ export default function FacultyDirectoryList({
             </div>
             {results.map(function (f) {
                 const canConsult = canBookFaculty(f);
-                const next = canConsult
-                    ? availableSlotsFor(f.id)[0]
-                    : null;
+                let next = null;
+                if (canConsult) {
+                    next = availableSlotsFor(f.id)[0];
+                }
                 const selected = Boolean(selFaculty && selFaculty.id === f.id);
-                const specialties = Array.isArray(f.specialties)
-                    ? f.specialties
-                    : [];
+                let specialties = [];
+                if (Array.isArray(f.specialties)) {
+                    specialties = f.specialties;
+                }
                 let accessLabel = 'Course students only';
                 if (f.offersGeneralConsultations === true) {
                     accessLabel = 'Open to all students';
                 } else if (canConsult) {
                     accessLabel = 'Your course faculty';
                 }
+                let rowClass = 'row faculty-result ';
+                if (selected) {
+                    rowClass = 'row faculty-result selected';
+                }
+                let availabilityContent;
+                if (next) {
+                    availabilityContent = (
+                        <>
+                            <strong>{fmtShort(next.date)} · {fmtTime(next.start)}</strong>
+                            <span className="muted small">
+                                {formatSlotLocation(next)}
+                            </span>
+                        </>
+                    );
+                } else {
+                    let emptyLabel = 'Course access required';
+                    if (canConsult) {
+                        emptyLabel = 'No open times';
+                    }
+                    availabilityContent = <span className="muted small">{emptyLabel}</span>;
+                }
                 return (
                     <button
                         key={f.id}
                         type="button"
-                        className={`row faculty-result ${selected
-                            ? 'selected'
-                            : ''}`}
+                        className={rowClass}
                         onClick={function () { onPickFaculty(f); }}
                         aria-pressed={selected}
                     >
@@ -65,20 +86,7 @@ export default function FacultyDirectoryList({
                             </span>
                         </span>
                         <span className="when faculty-result__when">
-                            {next
-                            ? (
-                                <>
-                                    <strong>{fmtShort(next.date)} · {fmtTime(next.start)}</strong>
-                                    <span className="muted small">
-                                        {formatSlotLocation(next)}
-                                    </span>
-                                </>
-                            )
-                            : (
-                                <span className="muted small">{canConsult
-                                    ? 'No open times'
-                                    : 'Course access required'}</span>
-                            )}
+                            {availabilityContent}
                         </span>
                     </button>
                 );

@@ -9,12 +9,19 @@ function isAvailabilityPath(pathname) {
 }
 
 function isPrimaryUnmodifiedClick(event) {
-    return !event.defaultPrevented
-        && !(typeof event.button === 'number' && event.button !== 0)
-        && !event.ctrlKey
-        && !event.metaKey
-        && !event.shiftKey
-        && !event.altKey;
+    if (event.defaultPrevented) {
+        return false;
+    }
+    if (typeof event.button === 'number' && event.button !== 0) {
+        return false;
+    }
+    if (event.ctrlKey || event.metaKey) {
+        return false;
+    }
+    if (event.shiftKey || event.altKey) {
+        return false;
+    }
+    return true;
 }
 
 function getInternalLinkPath(target) {
@@ -26,7 +33,10 @@ export function getDraftGuardTarget(event, scheduleDraft) {
         return null;
     }
     const target = getInternalLinkPath(event.target);
-    return isLeavingAvailability(target) ? target : null;
+    if (isLeavingAvailability(target)) {
+        return target;
+    }
+    return null;
 }
 
 function hasOwn(object, property) {
@@ -34,7 +44,10 @@ function hasOwn(object, property) {
 }
 
 function clearHistoryFeedback() {
-    const history = typeof window !== 'undefined' ? window.history : null;
+    let history = null;
+    if (typeof window !== 'undefined') {
+        history = window.history;
+    }
     const currentState = history?.state;
     if (!currentState) {
         return;
@@ -71,7 +84,11 @@ function clearRouteFeedback(state, pathnameChanged, setFeedback) {
 function updateDocumentTitle(mainRef) {
     const heading = mainRef.current?.querySelector('h1');
     const headingText = heading?.textContent?.trim();
-    document.title = headingText ? `${headingText} · FacultyConnect` : 'FacultyConnect';
+    if (headingText) {
+        document.title = `${headingText} · FacultyConnect`;
+    } else {
+        document.title = 'FacultyConnect';
+    }
     return heading;
 }
 
@@ -83,9 +100,10 @@ function restoreRouteFocusAndScroll({ pathnameChanged, state, pathname, heading,
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
     }
-    const savedScroll = state?.returnScroll !== undefined
-        ? state.returnScroll
-        : (scrollPositions.current[pathname] || 0);
+    let savedScroll = scrollPositions.current[pathname] || 0;
+    if (state?.returnScroll !== undefined) {
+        savedScroll = state.returnScroll;
+    }
     window.scrollTo(0, savedScroll);
 }
 

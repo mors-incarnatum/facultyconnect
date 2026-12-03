@@ -4,21 +4,26 @@ import { REQUEST_CLOSED_MESSAGE } from '../../utils/presentation.js';
 
 function validateRequestForm(form, consultationType) {
     const errors = {};
-    const subjectError = consultationType === 'general'
-        ? validateText(form.subject, { required: true, max: 120 })
-        : '';
+    let subjectError = '';
+    if (consultationType === 'general') {
+        subjectError = validateText(form.subject, { required: true, max: 120 });
+    }
     const topicError = validateText(form.topic, { required: true, max: 160 });
     const descriptionError = validateText(form.description, { max: 1000 });
 
     if (subjectError) {
-        errors.subject = subjectError === 'This field is required.'
-            ? 'Enter the subject or course for this consultation.'
-            : subjectError;
+        if (subjectError === 'This field is required.') {
+            errors.subject = 'Enter the subject or course for this consultation.';
+        } else {
+            errors.subject = subjectError;
+        }
     }
     if (topicError) {
-        errors.topic = topicError === 'This field is required.'
-            ? 'Enter a topic so your faculty member can prepare.'
-            : topicError;
+        if (topicError === 'This field is required.') {
+            errors.topic = 'Enter a topic so your faculty member can prepare.';
+        } else {
+            errors.topic = topicError;
+        }
     }
     if (descriptionError) {
         errors.description = descriptionError;
@@ -64,15 +69,18 @@ export default function useRequestSubmission({ form, slot, closed, hasValidType,
         setSubmitting(true);
         setSubmitError('');
         try {
-            const result = await createAppointment({
+            const payload = {
                 slotId: slot.id,
                 consultationType: form.consultationType,
-                ...(form.consultationType === 'course-specific'
-                    ? { courseSectionId: form.courseSectionId }
-                    : { subject: form.subject.trim() }),
                 topic: form.topic.trim(),
                 description: form.description.trim(),
-            });
+            };
+            if (form.consultationType === 'course-specific') {
+                payload.courseSectionId = form.courseSectionId;
+            } else {
+                payload.subject = form.subject.trim();
+            }
+            const result = await createAppointment(payload);
             if (result.reason === 'closed') {
                 setSubmitError(REQUEST_CLOSED_MESSAGE);
                 return;

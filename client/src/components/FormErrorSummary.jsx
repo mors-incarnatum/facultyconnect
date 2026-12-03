@@ -1,5 +1,15 @@
 import { useEffect, useRef } from 'react';
 
+function shouldFocusErrorSummary({ hasErrors, hadErrors, submittedAgain, element }) {
+    if (!hasErrors || !element) {
+        return false;
+    }
+    if (!hadErrors) {
+        return true;
+    }
+    return submittedAgain;
+}
+
 export default function FormErrorSummary({ errors, title = 'Please review the following fields.', submitAttempt = 0 }) {
     const ref = useRef(null);
     const visibleErrors = Object.entries(errors || {}).filter(function ([, message]) {
@@ -11,7 +21,12 @@ export default function FormErrorSummary({ errors, title = 'Please review the fo
 
     useEffect(function () {
         const submittedAgain = previousSubmitAttempt.current !== submitAttempt;
-        if (hasErrors && (!hadErrors.current || submittedAgain) && ref.current) {
+        if (shouldFocusErrorSummary({
+            hasErrors,
+            hadErrors: hadErrors.current,
+            submittedAgain,
+            element: ref.current
+        })) {
             ref.current.focus();
         }
         hadErrors.current = hasErrors;

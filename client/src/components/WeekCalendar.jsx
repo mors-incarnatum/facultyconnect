@@ -10,10 +10,14 @@ function CalendarViewControls({ view, onViewChange, viewActions, recommendedSlot
                 {viewActions}
                 <div className="toggle" role="group" aria-label="Availability display">
                     {['calendar', 'agenda'].map(function (value) {
+                        let label = 'Week grid';
+                        if (value === 'agenda') {
+                            label = 'Agenda';
+                        }
                         return (
                             <button key={value} type="button" aria-pressed={view === value}
                                 onClick={function () { onViewChange(value); }}>
-                                {value === 'agenda' ? 'Agenda' : 'Week grid'}
+                                {label}
                             </button>
                         );
                     })}
@@ -45,25 +49,32 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
         includeWeekend, setIncludeWeekend, period, setPeriod, selectedDate, setSelectedDate,
         openSlots, recommendedSlots, days, classMeetingsByDay, cells, periodCounts, times } = model;
 
+    let calendarView = (
+        <WeekGridView title={title} today={today} weekStart={weekStart} days={days} times={times}
+            cells={cells} period={period} periodCounts={periodCounts} openCount={openSlots.length}
+            includeWeekend={includeWeekend} pickedSlotId={pickedSlotId} getFaculty={getFaculty}
+            findClassConflict={findClassConflict} classMeetingsByDay={classMeetingsByDay}
+            onPrevWeek={function () { model.stepWeek(addDays(weekStart, -7)); }}
+            onThisWeek={function () { model.stepWeek(weekStartOf(today)); }}
+            onNextWeek={function () { model.stepWeek(addDays(weekStart, 7)); }}
+            onPeriodChange={setPeriod}
+            onToggleWeekend={function () { setIncludeWeekend(function (prev) { return !prev; }); }}
+            onPick={onPick} />
+    );
+    if (view === 'agenda') {
+        calendarView = (
+            <AgendaView today={today} weekStart={weekStart} selectedDate={selectedDate}
+                openSlots={openSlots} recommendedSlots={recommendedSlots} facultyIds={facultyIds}
+                pickedSlotId={pickedSlotId} getFaculty={getFaculty} onWeekStartChange={setWeekStart}
+                onSelectDate={setSelectedDate} onPick={onPick} classMeetingsByDay={classMeetingsByDay} />
+        );
+    }
+
     return (
         <div className={`card week ${className}`.trim()}>
             <CalendarViewControls view={view} onViewChange={setView} viewActions={viewActions}
                 recommendedSlots={recommendedSlots} onJumpNext={model.handleJumpNext} />
-            {view === 'agenda'
-                ? <AgendaView today={today} weekStart={weekStart} selectedDate={selectedDate}
-                    openSlots={openSlots} recommendedSlots={recommendedSlots} facultyIds={facultyIds}
-                    pickedSlotId={pickedSlotId} getFaculty={getFaculty} onWeekStartChange={setWeekStart}
-                    onSelectDate={setSelectedDate} onPick={onPick} classMeetingsByDay={classMeetingsByDay} />
-                : <WeekGridView title={title} today={today} weekStart={weekStart} days={days} times={times}
-                    cells={cells} period={period} periodCounts={periodCounts} openCount={openSlots.length}
-                    includeWeekend={includeWeekend} pickedSlotId={pickedSlotId} getFaculty={getFaculty}
-                    findClassConflict={findClassConflict} classMeetingsByDay={classMeetingsByDay}
-                    onPrevWeek={function () { model.stepWeek(addDays(weekStart, -7)); }}
-                    onThisWeek={function () { model.stepWeek(weekStartOf(today)); }}
-                    onNextWeek={function () { model.stepWeek(addDays(weekStart, 7)); }}
-                    onPeriodChange={setPeriod}
-                    onToggleWeekend={function () { setIncludeWeekend(function (prev) { return !prev; }); }}
-                    onPick={onPick} />}
+            {calendarView}
             <CalendarLegend classMeetingsByDay={classMeetingsByDay} />
         </div>
     );

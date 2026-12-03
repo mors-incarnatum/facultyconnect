@@ -8,6 +8,16 @@ const validation = require('../utils/requestValidation.js');
 
 const GENERIC_LOGIN_ERROR = { ok: false, error: 'Invalid email address or password.' };
 
+function canVerifyPassword(supportedRole, user, password) {
+    if (!supportedRole) {
+        return false;
+    }
+    if (!user || !user.passwordHash) {
+        return false;
+    }
+    return credentials.isPasswordWithinLimit(password);
+}
+
 const controller = {
     /* sends a compact successful response for the favicon request */
     getFavicon: function (req, res) {
@@ -53,10 +63,10 @@ const controller = {
         try {
             const user = await db.findOne(User, { email: email }, sessionAuth.AUTH_CREDENTIAL_PROJECTION);
             const supportedRole = Boolean(user && ['student', 'faculty'].includes(user.role));
-            const passwordMatches = supportedRole && user.passwordHash
-                && credentials.isPasswordWithinLimit(password)
-                ? await credentials.comparePassword(password, user.passwordHash)
-                : false;
+            let passwordMatches = false;
+            if (canVerifyPassword(supportedRole, user, password)) {
+                passwordMatches = await credentials.comparePassword(password, user.passwordHash);
+            }
 
             if (!passwordMatches || !supportedRole) {
                 return res.status(401).send(GENERIC_LOGIN_ERROR);

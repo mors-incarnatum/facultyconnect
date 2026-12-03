@@ -6,11 +6,25 @@ import FacultyProfileDetails from './components/FacultyProfileDetails.jsx';
 import AvailableSlotsList from './components/AvailableSlotsList.jsx';
 import FacultyProfileState, { resolveFacultyProfileView } from './FacultyProfileState.jsx';
 
+function hasUsableReturnPath(path, currentPath) {
+    if (typeof path !== 'string') {
+        return false;
+    }
+    return path !== currentPath;
+}
+
+function isMatchingFacultyProfile(profileData, id) {
+    if (!profileData || !profileData.faculty) {
+        return false;
+    }
+    return profileData.faculty.id === id;
+}
+
 function resolveBackTarget(state, currentPath) {
-    if (state && typeof state.searchReturnTo === 'string' && state.searchReturnTo !== currentPath) {
+    if (state && hasUsableReturnPath(state.searchReturnTo, currentPath)) {
         return state.searchReturnTo;
     }
-    if (state && typeof state.returnTo === 'string' && state.returnTo !== currentPath) {
+    if (state && hasUsableReturnPath(state.returnTo, currentPath)) {
         return state.returnTo;
     }
     return '/student/faculty';
@@ -24,9 +38,10 @@ export default function FacultyProfilePage() {
         profileData, loadingProfile, profileError, retry,
     } = useFacultyProfileLoad(id, syncFacultyAvailability);
 
-    const currentProfile = profileData && profileData.faculty && profileData.faculty.id === id
-        ? profileData
-        : null;
+    let currentProfile = null;
+    if (isMatchingFacultyProfile(profileData, id)) {
+        currentProfile = profileData;
+    }
     const f = currentProfile && currentProfile.faculty;
     const profileView = resolveFacultyProfileView({
         profileError: profileError,
@@ -37,11 +52,12 @@ export default function FacultyProfilePage() {
         return <FacultyProfileState view={profileView} profileError={profileError} retry={retry} />;
     }
 
-    const slots = currentProfile && Array.isArray(currentProfile.availableSlots)
-        ? currentProfile.availableSlots.slice().sort(function (a, b) {
+    let slots = [];
+    if (currentProfile && Array.isArray(currentProfile.availableSlots)) {
+        slots = currentProfile.availableSlots.slice().sort(function (a, b) {
             return (a.date + a.start).localeCompare(b.date + b.start);
-        })
-        : [];
+        });
+    }
 
     const backTarget = resolveBackTarget(location.state, location.pathname);
     const subtitle = [f.rank, f.department].filter(Boolean).join(' · ');

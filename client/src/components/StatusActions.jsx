@@ -48,39 +48,55 @@ function StatusActions({ appointment, compact = false }) {
         );
     }
 
+    let containerClassName = 'stack';
+    if (compact) {
+        containerClassName = 'btn-row';
+    }
+
+    let actionContent;
+    if (confirming) {
+        let confirmActionWord = 'cancellation';
+        if (confirming === 'declined') {
+            confirmActionWord = 'decline';
+        }
+        actionContent = (
+            <StatusConfirmation
+                prompt={`${STATUS_LABELS[confirming]}? The student's reserved time will be released.`}
+                confirmLabel={`Confirm ${confirmActionWord}`}
+                submitting={submitting}
+                onKeep={flow.keepRequest}
+                onConfirm={function () { flow.applyStatus(confirming); }}
+            />
+        );
+    } else {
+        actionContent = statuses.map(function (status) {
+            let buttonClassName = 'btn';
+            if (status === 'confirmed') {
+                buttonClassName = 'btn primary';
+            }
+            let buttonLabel = STATUS_LABELS[status];
+            if (submitting) {
+                buttonLabel = 'Saving…';
+            }
+            return (
+                <button
+                    type="button"
+                    key={status}
+                    data-status={status}
+                    className={buttonClassName}
+                    disabled={submitting}
+                    onClick={function () { flow.changeStatus(status); }}
+                >
+                    {buttonLabel}
+                </button>
+            );
+        });
+    }
+
     return (
-        <div ref={containerRef} className={compact
-            ? 'btn-row'
-            : 'stack'}>
+        <div ref={containerRef} className={containerClassName}>
             {error && <p className="form-error" role="alert">{error}</p>}
-            {confirming
-                ? <StatusConfirmation
-                    prompt={`${STATUS_LABELS[confirming]}? The student's reserved time will be released.`}
-                    confirmLabel={`Confirm ${confirming === 'declined' ? 'decline' : 'cancellation'}`}
-                    submitting={submitting}
-                    onKeep={flow.keepRequest}
-                    onConfirm={function () { flow.applyStatus(confirming); }}
-                />
-                : (
-                statuses.map(function (status) {
-                    return (
-                        <button
-                            type="button"
-                            key={status}
-                            data-status={status}
-                            className={`btn ${status === 'confirmed'
-                                ? 'primary'
-                                : ''}`.trim()}
-                            disabled={submitting}
-                            onClick={function () { flow.changeStatus(status); }}
-                        >
-                            {submitting
-                                ? 'Saving…'
-                                : STATUS_LABELS[status]}
-                        </button>
-                    );
-                })
-            )}
+            {actionContent}
             <StatusGuidance compact={compact} status={appointment.status} statuses={statuses} slot={slot} />
         </div>
     );

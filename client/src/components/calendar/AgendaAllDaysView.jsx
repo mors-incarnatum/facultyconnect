@@ -2,6 +2,20 @@ import { fmtLong } from '../../utils/format.js';
 import { formatSlotLocation } from '../../utils/presentation.js';
 import AgendaFacultyCard from './AgendaFacultyCard.jsx';
 
+function pluralizeTime(count) {
+    if (count === 1) {
+        return 'time';
+    }
+    return 'times';
+}
+
+function formatRankPrefix(rank) {
+    if (rank) {
+        return `${rank} · `;
+    }
+    return '';
+}
+
 export default function AgendaAllDaysView({
     sortBy,
     today,
@@ -23,9 +37,7 @@ export default function AgendaAllDaysView({
                                 {isToday && <span className="agenda-today-tag">Today</span>}
                             </div>
                             <span className="agenda-day-count">
-                                {group.count} {group.count === 1
-                                    ? 'time'
-                                    : 'times'} available
+                                {group.count} {pluralizeTime(group.count)} available
                             </span>
                         </div>
 
@@ -34,9 +46,7 @@ export default function AgendaAllDaysView({
                                 const primaryLocation = formatSlotLocation(fItem.slots[0]);
                                 const subtitle = (
                                     <>
-                                        <span>{fItem.faculty.rank
-                                            ? `${fItem.faculty.rank} · `
-                                            : ''}{fItem.faculty.department}</span>
+                                        <span>{formatRankPrefix(fItem.faculty.rank)}{fItem.faculty.department}</span>
                                         {primaryLocation && <span> · {primaryLocation}</span>}
                                     </>
                                 );
@@ -59,11 +69,7 @@ export default function AgendaAllDaysView({
             })}
 
             {sortBy === 'faculty' && groupedByFaculty.map(function (fGroup) {
-                const subtitle = `${fGroup.faculty.rank
-                    ? `${fGroup.faculty.rank} · `
-                    : ''}${fGroup.faculty.department} · ${fGroup.count} available ${fGroup.count === 1
-                    ? 'time'
-                    : 'times'}`;
+                const subtitle = `${formatRankPrefix(fGroup.faculty.rank)}${fGroup.faculty.department} · ${fGroup.count} available ${pluralizeTime(fGroup.count)}`;
                 return (
                     <AgendaFacultyCard
                         key={fGroup.faculty.id}
@@ -83,16 +89,12 @@ export default function AgendaAllDaysView({
                         <div className="agenda-dept-header">
                             {department} ·{' '}
                             <span className="muted small" style={{ fontWeight: 500 }}>
-                                {totalDeptSlots} available {totalDeptSlots === 1
-                                    ? 'time'
-                                    : 'times'}
+                                {totalDeptSlots} available {pluralizeTime(totalDeptSlots)}
                             </span>
                         </div>
 
                         {facultyList.map(function (fGroup) {
-                            const subtitle = `${fGroup.faculty.rank || 'Faculty'} · ${fGroup.count} available ${fGroup.count === 1
-                                ? 'time'
-                                : 'times'}`;
+                            const subtitle = `${fGroup.faculty.rank || 'Faculty'} · ${fGroup.count} available ${pluralizeTime(fGroup.count)}`;
                             return (
                                 <AgendaFacultyCard
                                     key={fGroup.faculty.id}

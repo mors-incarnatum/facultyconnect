@@ -1,6 +1,11 @@
 import Field from '../../components/Field.jsx';
 
 export function RequestTypeFields({ form, errors, handleChange, consultationTypes, eligibleCourseSections }) {
+    let singleTypeLabel = 'General consultation';
+    if (consultationTypes[0] === 'course-specific') {
+        singleTypeLabel = 'Course-specific';
+    }
+
     return (
         <>
             {consultationTypes.length > 1 && (
@@ -11,9 +16,7 @@ export function RequestTypeFields({ form, errors, handleChange, consultationType
                 </Field>
             )}
             {consultationTypes.length === 1 && (
-                <p className="muted small">Consultation type: <strong>{consultationTypes[0] === 'course-specific'
-                    ? 'Course-specific'
-                    : 'General consultation'}</strong></p>
+                <p className="muted small">Consultation type: <strong>{singleTypeLabel}</strong></p>
             )}
             {form.consultationType === 'course-specific' && (
                 <Field as="select" name="courseSectionId" label="Course and section" required value={form.courseSectionId} onChange={handleChange} error={errors.courseSectionId}>

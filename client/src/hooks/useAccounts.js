@@ -17,7 +17,10 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
         setSessionError: lifecycle.setSessionError,
     });
     const profileRequests = useAccountProfileRequests(identity.updateActor);
-    const user = identity.session ? identity.session.actor : null;
+    let user = null;
+    if (identity.session) {
+        user = identity.session.actor;
+    }
 
     return useMemo(function () {
         return {

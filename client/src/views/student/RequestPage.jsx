@@ -36,9 +36,10 @@ function RequestPage() {
     } = useStudentWorkspace();
     const slotId = params.get('slot');
     const slot = getSlot(slotId);
-    const f = slot
-        ? getFaculty(slot.facultyId)
-        : null;
+    let f = null;
+    if (slot) {
+        f = getFaculty(slot.facultyId);
+    }
     const [form, setForm] = useState(function () {
         return createInitialDraft(state);
     });
@@ -51,7 +52,10 @@ function RequestPage() {
     const {
         checking, checkError, retry: retryCheck, checkedSlotId, slotEligibility,
     } = eligibility;
-    const closed = slot ? !isFutureSlot(slot, now) || !isRequestOpen(slot, now) : false;
+    let closed = false;
+    if (slot) {
+        closed = !isFutureSlot(slot, now) || !isRequestOpen(slot, now);
+    }
     const hasValidType = slotEligibility.consultationTypes.includes(form.consultationType);
     const draftState = Object.assign({}, state, { draft: form });
     const submission = useRequestSubmission({
@@ -78,7 +82,30 @@ function RequestPage() {
         submission.clearFieldFeedback(name);
     }
 
-    if (checking || checkedSlotId !== slotId || checkError) {
+    function isAvailabilityPendingOrFailed() {
+        if (checking) {
+            return true;
+        }
+        if (checkedSlotId !== slotId) {
+            return true;
+        }
+        return Boolean(checkError);
+    }
+
+    function resolveConflictMeeting(conflict) {
+        if (!conflict) {
+            return null;
+        }
+        if (conflict.conflictMeeting) {
+            return conflict.conflictMeeting;
+        }
+        if (conflict.meeting) {
+            return conflict.meeting;
+        }
+        return conflict;
+    }
+
+    if (isAvailabilityPendingOrFailed()) {
         return <RequestAvailabilityState checking={checking} checkError={checkError} retry={retryCheck} />;
     }
 
@@ -89,7 +116,7 @@ function RequestPage() {
     const taken = !isAvailable(slot);
     const canSelectType = slotEligibility.consultationTypes.length > 0;
     const classConflict = slotEligibility.classConflict || findClassConflict(slot);
-    const conflictMeeting = classConflict && (classConflict.conflictMeeting || classConflict.meeting || classConflict);
+    const conflictMeeting = resolveConflictMeeting(classConflict);
     const conflictHasRange = Boolean(conflictMeeting && conflictMeeting.start && conflictMeeting.end);
     const studentConflict = slotEligibility.studentConflict;
     const changeTime = `/student/faculty/calendar?faculty=${slot.facultyId}&slot=${slot.id}`;

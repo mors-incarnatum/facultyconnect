@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isIncompleteAppointment } from '../../utils/appointmentHelpers.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { canManageAppointment } from '../../utils/presentation.js';
 import { useClockState, useStudentWorkspace } from '../../hooks/useApp.js';
@@ -27,14 +28,18 @@ function validateTopicForm(form) {
     const topicError = validateText(form.topic, { required: true, max: 160 });
     const descriptionError = validateText(form.description, { max: 1000 });
     if (subjectError) {
-        nextErrors.subject = subjectError === 'This field is required.'
-        ? 'Enter the subject or course for this consultation.'
-        : subjectError;
+        if (subjectError === 'This field is required.') {
+            nextErrors.subject = 'Enter the subject or course for this consultation.';
+        } else {
+            nextErrors.subject = subjectError;
+        }
     }
     if (topicError) {
-        nextErrors.topic = topicError === 'This field is required.'
-        ? 'Enter a consultation topic.'
-        : topicError;
+        if (topicError === 'This field is required.') {
+            nextErrors.topic = 'Enter a consultation topic.';
+        } else {
+            nextErrors.topic = topicError;
+        }
     }
     if (descriptionError) {
         nextErrors.description = descriptionError;
@@ -47,9 +52,10 @@ function EditTopicPage() {
     const { now } = useClockState();
     const { updateTopic } = useStudentWorkspace();
     const navigate = useNavigate();
-    const appointmentId = a
-        ? a.id
-        : '';
+    let appointmentId = '';
+    if (a) {
+        appointmentId = a.id;
+    }
     const [form, setForm] = useState(function () {
         return buildTopicForm(a);
     });
@@ -64,7 +70,7 @@ function EditTopicPage() {
         setErrors({});
     }, [appointmentId]);
 
-    if (!a || !a.slot || !a.faculty) {
+    if (isIncompleteAppointment(a)) {
         return <AppointmentNotFound />;
     }
 
@@ -102,13 +108,14 @@ function EditTopicPage() {
         setSubmitting(true);
         setError('');
         try {
-            const result = await updateTopic(a.id, {
-                ...(isCourseSpecific
-                    ? {}
-                    : { subject: form.subject.trim() }),
+            const payload = {
                 topic: form.topic.trim(),
                 description: form.description.trim(),
-            });
+            };
+            if (!isCourseSpecific) {
+                payload.subject = form.subject.trim();
+            }
+            const result = await updateTopic(a.id, payload);
             if (!result.ok) {
                 const serverErrors = normalizeFieldErrors(result.fieldErrors);
                 if (Object.keys(serverErrors).length) {
@@ -125,14 +132,13 @@ function EditTopicPage() {
         }
     }
 
-    return (
-        <>
-            <PageHead
-                title="Edit consultation topic"
-                subtitle="Update what you would like to discuss before the consultation."
-            />
-            {!editable
-            ? (
+    if (!editable) {
+        return (
+            <>
+                <PageHead
+                    title="Edit consultation topic"
+                    subtitle="Update what you would like to discuss before the consultation."
+                />
                 <div className="card">
                     <div className="notice warn">
                         Topics can only be changed before a pending or confirmed consultation starts.
@@ -141,30 +147,48 @@ function EditTopicPage() {
                         <Link className="btn" to={`/student/appointments?id=${a.id}`}>Back</Link>
                     </div>
                 </div>
-            )
-            : (
-                <form className="card" onSubmit={handleSubmit} noValidate>
-                    <h2 style={{ fontSize: 26, marginBottom: 16 }}>
-                        {a.faculty.name} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
-                    </h2>
-                    {error && <div className="form-error" role="alert">{error}</div>}
-                    <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
-                    {a.consultationType === 'course-specific'
-                    ? (
-                        <div className="field">
-                            <strong>Course</strong>
-                            <div className="muted">{a.subject}</div>
-                        </div>
-                    )
-                    : <Field
-                        name="subject"
-                        label="Subject / course"
-                        required
-                        error={errors.subject}
-                        value={form.subject}
-                        onChange={handleChange}
-                        maxLength={120}
-                    />}
+            </>
+        );
+    }
+
+    let subjectField = (
+        <Field
+            name="subject"
+            label="Subject / course"
+            required
+            error={errors.subject}
+            value={form.subject}
+            onChange={handleChange}
+            maxLength={120}
+        />
+    );
+    if (a.consultationType === 'course-specific') {
+        subjectField = (
+            <div className="field">
+                <strong>Course</strong>
+                <div className="muted">{a.subject}</div>
+            </div>
+        );
+    }
+
+    let submitLabel = 'Save topic changes';
+    if (submitting) {
+        submitLabel = 'Saving…';
+    }
+
+    return (
+        <>
+            <PageHead
+                title="Edit consultation topic"
+                subtitle="Update what you would like to discuss before the consultation."
+            />
+            <form className="card" onSubmit={handleSubmit} noValidate>
+                <h2 style={{ fontSize: 26, marginBottom: 16 }}>
+                    {a.faculty.name} · {fmtLong(a.slot.date)} · {fmtRange(a.slot.start, a.slot.end)}
+                </h2>
+                {error && <div className="form-error" role="alert">{error}</div>}
+                <FormErrorSummary errors={errors} submitAttempt={submitAttempt} />
+                {subjectField}
                     <Field
                         name="topic"
                         label="Consultation topic"
@@ -185,9 +209,7 @@ function EditTopicPage() {
                     />
                     <div className="btn-row" style={{ marginTop: 0 }}>
                         <button className="btn primary" type="submit" disabled={submitting}>
-                            {submitting
-                                ? 'Saving…'
-                                : 'Save topic changes'}
+                            {submitLabel}
                         </button>
                         <Link className="btn" to={`/student/appointments?id=${a.id}`}>Cancel</Link>
                         {a.topic && (
@@ -197,7 +219,6 @@ function EditTopicPage() {
                         )}
                     </div>
                 </form>
-            )}
         </>
     );
 }

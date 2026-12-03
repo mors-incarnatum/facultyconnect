@@ -64,18 +64,18 @@ export default function WorkspaceTrail({ role }) {
         <nav className="workspace-trail" aria-label="Breadcrumb">
             {crumbs.map(function (crumb, index) {
                 const isLast = index === crumbs.length - 1;
+                let crumbNode = (
+                    <Link to={crumb.to} aria-label={crumb.ariaLabel}>
+                        {crumb.label}
+                    </Link>
+                );
+                if (isLast) {
+                    crumbNode = <span aria-current="page">{crumb.label}</span>;
+                }
                 return (
                     <Fragment key={crumb.label}>
                         {index > 0 && <span aria-hidden="true">/</span>}
-                        {isLast
-                            ? (
-                            <span aria-current="page">{crumb.label}</span>
-                        )
-                            : (
-                            <Link to={crumb.to} aria-label={crumb.ariaLabel}>
-                                {crumb.label}
-                            </Link>
-                        )}
+                        {crumbNode}
                     </Fragment>
                 );
             })}

@@ -10,9 +10,11 @@ export function validateEmail(value) {
 }
 
 export function validateText(value, { required = false, max = 500 } = {}) {
-    const text = String(value == null
-        ? ''
-        : value);
+    let rawText = '';
+    if (value != null) {
+        rawText = value;
+    }
+    const text = String(rawText);
     if (required && !text.trim()) {
         return 'This field is required.';
     }
@@ -31,32 +33,44 @@ export function isCalendarDate(value) {
 }
 
 export function slotSameDayError(start) {
-    return minutesBetween('00:00', start) + 30 >= 24 * 60
-        ? 'A 30-minute consultation must end on the same day before midnight.'
-        : '';
+    if (minutesBetween('00:00', start) + 30 >= 24 * 60) {
+        return 'A 30-minute consultation must end on the same day before midnight.';
+    }
+    return '';
 }
 
 export function isSafeRecordId(value) {
     return /^[A-Za-z0-9_-]{1,100}$/.test(String(value || ''));
 }
 
+function isPlainObject(value) {
+    if (!value) {
+        return false;
+    }
+    if (typeof value !== 'object') {
+        return false;
+    }
+    return !Array.isArray(value);
+}
+
 export function normalizeFieldErrors(value) {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    if (!isPlainObject(value)) {
         return {};
     }
     return Object.keys(value).reduce(function (result, key) {
         if (typeof value[key] !== 'string' || !value[key]) {
             return result;
         }
-        const field = key === 'confirmPassword'
-            ? 'confirm'
-            : key.indexOf('weekly') >= 0
-                ? 'weekly'
-                : key.indexOf('exceptions') >= 0
-                    ? 'exceptions'
-                    : key.indexOf('weeks') >= 0
-                        ? 'weeks'
-                        : key;
+        let field = key;
+        if (key === 'confirmPassword') {
+            field = 'confirm';
+        } else if (key.indexOf('weekly') >= 0) {
+            field = 'weekly';
+        } else if (key.indexOf('exceptions') >= 0) {
+            field = 'exceptions';
+        } else if (key.indexOf('weeks') >= 0) {
+            field = 'weeks';
+        }
         result[field] = value[key];
         return result;
     }, {});

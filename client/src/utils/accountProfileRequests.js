@@ -9,12 +9,14 @@ export function useAccountProfileRequests(updateActor) {
             return accountFailure(res, 'Unable to load profile details.');
         }
         updateActor(res.data.user);
+        let courseSections = [];
+        if (Array.isArray(res.data.courseSections)) {
+            courseSections = res.data.courseSections;
+        }
         return {
             ok: true,
             user: res.data.user,
-            courseSections: Array.isArray(res.data.courseSections)
-                ? res.data.courseSections
-                : [],
+            courseSections: courseSections,
         };
     }, [updateActor]);
 

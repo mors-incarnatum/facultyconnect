@@ -15,14 +15,20 @@ export function UnassignedSectionNotice({ sections, onRemove, disabled }) {
             <ul className="unassigned-notice-list">
                 {sections.map(function (sec) {
                     const schedule = formatSectionSchedule(sec);
+                    let courseNameNode = null;
+                    if (hasDistinctCourseName(sec)) {
+                        courseNameNode = <span className="muted small"> — {sec.courseName}</span>;
+                    }
+                    let scheduleNode = null;
+                    if (schedule) {
+                        scheduleNode = <div className="muted small">{schedule}</div>;
+                    }
                     return (
                         <li key={sec.id} className="unassigned-notice-item">
                             <div>
                                 <strong>{sec.courseCode} · {sec.section}</strong>
-                                {hasDistinctCourseName(sec)
-                                    ? <span className="muted small"> — {sec.courseName}</span>
-                                    : null}
-                                {schedule ? <div className="muted small">{schedule}</div> : null}
+                                {courseNameNode}
+                                {scheduleNode}
                             </div>
                             {typeof onRemove === 'function' && (
                                 <button
@@ -72,14 +78,25 @@ export function AvailableSectionList({ sections, selectedIds, selectedSections, 
             {sections.map(function (sec) {
                 const eligibility = getSectionEligibility(sec, selectedIds, selectedSections);
                 const isDisabled = disabled || eligibility.isUnavailable;
+                let cardClassName = 'course-section-card';
+                if (eligibility.isSelected) {
+                    cardClassName += ' is-selected';
+                }
+                if (isDisabled && !eligibility.isSelected) {
+                    cardClassName += ' is-disabled';
+                }
+                let distinctCourseNameNode = null;
+                if (hasDistinctCourseName(sec)) {
+                    distinctCourseNameNode = <span className="muted small"> — {sec.courseName}</span>;
+                }
+                let departmentSuffix = '';
+                if (sec.facultyDepartment) {
+                    departmentSuffix = ` · ${sec.facultyDepartment}`;
+                }
                 return (
                     <label
                         key={sec.id}
-                        className={`course-section-card${eligibility.isSelected
-                            ? ' is-selected'
-                            : ''}${isDisabled && !eligibility.isSelected
-                            ? ' is-disabled'
-                            : ''}`}
+                        className={cardClassName}
                     >
                         <input
                             type="checkbox"
@@ -91,18 +108,14 @@ export function AvailableSectionList({ sections, selectedIds, selectedSections, 
                             <div className="course-section-card-top">
                                 <span className="course-section-title">
                                     <strong>{sec.courseCode} · {sec.section}</strong>
-                                    {hasDistinctCourseName(sec)
-                                        ? <span className="muted small"> — {sec.courseName}</span>
-                                        : null}
+                                    {distinctCourseNameNode}
                                 </span>
                                 {eligibility.badgeText && (
                                     <span className="course-section-badge">{eligibility.badgeText}</span>
                                 )}
                             </div>
                             <div className="course-section-meta muted small">
-                                <span>{sec.facultyName || 'Instructor TBA'}{sec.facultyDepartment
-                                    ? ` · ${sec.facultyDepartment}`
-                                    : ''}</span>
+                                <span>{sec.facultyName || 'Instructor TBA'}{departmentSuffix}</span>
                             </div>
                             <div className="course-section-schedule muted small">
                                 {formatSectionSchedule(sec) || 'Schedule TBA'}
@@ -140,9 +153,13 @@ export function CourseSectionResults({
         );
     }
     if (!sections.length) {
+        let emptyMessage = 'No course sections match your search.';
+        if (noSections) {
+            emptyMessage = 'No course sections are available for the current term.';
+        }
         return (
             <p className="muted small course-selector-empty">
-                {noSections ? 'No course sections are available for the current term.' : 'No course sections match your search.'}
+                {emptyMessage}
             </p>
         );
     }

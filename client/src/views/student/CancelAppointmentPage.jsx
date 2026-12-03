@@ -6,6 +6,7 @@ import { useAppointment } from '../../hooks/useAppointments.js';
 import AppointmentNotFound from '../../components/AppointmentNotFound.jsx';
 import { canManageAppointment, topicLine } from '../../utils/presentation.js';
 import AppointmentConfirmCard from '../shared/AppointmentConfirmCard.jsx';
+import { isIncompleteAppointment } from '../../utils/appointmentHelpers.js';
 
 export default function CancelAppointmentPage() {
     const a = useAppointment();
@@ -13,7 +14,7 @@ export default function CancelAppointmentPage() {
     const { cancelAppointment } = useStudentWorkspace();
     const navigate = useNavigate();
 
-    if (!a || !a.slot || !a.faculty) {
+    if (isIncompleteAppointment(a)) {
         return <AppointmentNotFound />;
     }
 

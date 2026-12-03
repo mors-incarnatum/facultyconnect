@@ -3,12 +3,19 @@ import { isCalendarDate } from '../../utils/validation.js';
 import { MAX_EXCEPTIONS } from '../../../../shared/schedulePolicy.mjs';
 import { exceptionKey, normalizeException } from './components/ExceptionManager.jsx';
 
+function toStringOrEmpty(value) {
+    if (typeof value === 'string') {
+        return value;
+    }
+    return '';
+}
+
 export function sortExceptions(exceptions) {
     return (exceptions || []).map(normalizeException).sort(function (left, right) {
-        const leftStart = typeof left.start === 'string' ? left.start : '';
-        const rightStart = typeof right.start === 'string' ? right.start : '';
-        const leftEnd = typeof left.end === 'string' ? left.end : '';
-        const rightEnd = typeof right.end === 'string' ? right.end : '';
+        const leftStart = toStringOrEmpty(left.start);
+        const rightStart = toStringOrEmpty(right.start);
+        const leftEnd = toStringOrEmpty(left.end);
+        const rightEnd = toStringOrEmpty(right.end);
         return leftStart.localeCompare(rightStart) || leftEnd.localeCompare(rightEnd);
     });
 }
@@ -65,15 +72,23 @@ function validatePublicationPeriod(errors, weeks) {
     if (!allowedWeeks.includes(Number(weeks))) errors.weeks = 'Choose a supported schedule period.';
 }
 
+function isInvalidExceptionItem(item) {
+    if (!isValidException(item)) {
+        return true;
+    }
+    const range = normalizeException(item);
+    if (!isCalendarDate(range.start)) {
+        return true;
+    }
+    return !isCalendarDate(range.end);
+}
+
 function validateExceptions(errors, exceptions) {
     if ((exceptions || []).length > MAX_EXCEPTIONS) {
         errors.exceptions = `A schedule may contain no more than ${MAX_EXCEPTIONS} date exceptions.`;
     }
     const sortedExceptions = sortExceptions(exceptions);
-    const hasInvalidException = sortedExceptions.some(function (item) {
-        const range = normalizeException(item);
-        return !isValidException(item) || !isCalendarDate(range.start) || !isCalendarDate(range.end);
-    });
+    const hasInvalidException = sortedExceptions.some(isInvalidExceptionItem);
     if (hasInvalidException) errors.exceptions = 'Check the exception date ranges and try again.';
     return sortedExceptions;
 }

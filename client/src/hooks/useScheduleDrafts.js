@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 
 export function useScheduleDrafts(facultyId) {
     const [drafts, setDrafts] = useState({});
-    const scheduleDraft = facultyId
-        ? drafts[facultyId]
-        : undefined;
+    let scheduleDraft;
+    if (facultyId) {
+        scheduleDraft = drafts[facultyId];
+    }
 
     const setScheduleDraft = useCallback(function (draft) {
         if (!facultyId) {

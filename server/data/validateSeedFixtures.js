@@ -20,7 +20,23 @@ function indexRecords(records, expectedCount, key = 'id') {
 }
 
 function slotsOverlap(a, b) {
-    return a.date === b.date && a.start < b.end && b.start < a.end;
+    if (a.date !== b.date) {
+        return false;
+    }
+    if (a.start >= b.end) {
+        return false;
+    }
+    return b.start < a.end;
+}
+
+function isValidExceptionRange(range) {
+    if (!Number.isFinite(businessSlotTime(range.start, '00:00'))) {
+        return false;
+    }
+    if (!Number.isFinite(businessSlotTime(range.end, '00:00'))) {
+        return false;
+    }
+    return range.start <= range.end;
 }
 
 function validateSeedFixtures(fixtures) {
@@ -42,10 +58,7 @@ function validateSeedFixtures(fixtures) {
     }
     for (const schedule of schedules.values()) {
         requireFixture(faculty.has(schedule.facultyId) && hasCompleteScheduleWeek(schedule.weekly), 'INVALID_SEED_SCHEDULE');
-        requireFixture(Array.isArray(schedule.exceptions) && schedule.exceptions.every(function (range) {
-            return Number.isFinite(businessSlotTime(range.start, '00:00'))
-                && Number.isFinite(businessSlotTime(range.end, '00:00')) && range.start <= range.end;
-        }), 'INVALID_SEED_SCHEDULE_DATES');
+        requireFixture(Array.isArray(schedule.exceptions) && schedule.exceptions.every(isValidExceptionRange), 'INVALID_SEED_SCHEDULE_DATES');
     }
 
     const slotsByFaculty = new Map();
@@ -105,16 +118,46 @@ function validateSeedFixtures(fixtures) {
 
 // Compare against the supplied fields, ignoring storage metadata and omitted schema defaults.
 // A stripped field, coerced type or normalized value makes the approved fixture invalid.
+function preservesArrayFields(input, doc) {
+    if (!Array.isArray(doc)) {
+        return false;
+    }
+    if (input.length !== doc.length) {
+        return false;
+    }
+    return input.every(function (item, index) {
+        return preservesFields(item, doc[index]);
+    });
+}
+
+function preservesObjectKey(input, doc, key) {
+    if (key.startsWith('_')) {
+        return false;
+    }
+    if (!Object.hasOwn(doc, key)) {
+        return false;
+    }
+    return preservesFields(input[key], doc[key]);
+}
+
+function preservesObjectFields(input, doc) {
+    if (!doc || typeof doc !== 'object') {
+        return false;
+    }
+    if (Array.isArray(doc)) {
+        return false;
+    }
+    return Object.keys(input).every(function (key) {
+        return preservesObjectKey(input, doc, key);
+    });
+}
+
 function preservesFields(input, doc) {
     if (Array.isArray(input)) {
-        return Array.isArray(doc) && input.length === doc.length && input.every(function (item, index) {
-            return preservesFields(item, doc[index]);
-        });
+        return preservesArrayFields(input, doc);
     }
     if (input && typeof input === 'object') {
-        return doc && typeof doc === 'object' && !Array.isArray(doc) && Object.keys(input).every(function (key) {
-            return !key.startsWith('_') && Object.hasOwn(doc, key) && preservesFields(input[key], doc[key]);
-        });
+        return preservesObjectFields(input, doc);
     }
     return Object.is(input, doc);
 }

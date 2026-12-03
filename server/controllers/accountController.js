@@ -30,9 +30,13 @@ function getProfilePhotoEncoding(value) {
 }
 
 function isValidProfilePhotoBytes(bytes, encoded) {
-    return bytes.length > 0
-        && bytes.length <= PHOTO_MAX_BYTES
-        && bytes.toString('base64') === encoded;
+    if (bytes.length <= 0) {
+        return false;
+    }
+    if (bytes.length > PHOTO_MAX_BYTES) {
+        return false;
+    }
+    return bytes.toString('base64') === encoded;
 }
 
 function parseProfilePhoto(value) {
@@ -49,11 +53,16 @@ function parseProfilePhoto(value) {
 }
 
 function hasValidProfilePhotoMetadata(metadata) {
-    return metadata.format === 'jpeg'
-        && metadata.width > 0
-        && metadata.height > 0
-        && metadata.width <= 256
-        && metadata.height <= 256;
+    if (metadata.format !== 'jpeg') {
+        return false;
+    }
+    if (metadata.width <= 0 || metadata.height <= 0) {
+        return false;
+    }
+    if (metadata.width > 256 || metadata.height > 256) {
+        return false;
+    }
+    return true;
 }
 
 async function compressProfilePhoto(bytes) {
@@ -102,33 +111,54 @@ async function enrichSectionsWithFaculty(sections) {
     facultyDocs.forEach(function (f) {
         facultyById[f.id] = f;
     });
+function trimmedString(value, fallback) {
+    if (typeof value === 'string' && value.trim()) {
+        return value.trim();
+    }
+    if (fallback !== undefined) {
+        return fallback;
+    }
+    return '';
+}
+
+function actorRole(req) {
+    if (req.actor && req.actor.role === 'faculty') {
+        return 'faculty';
+    }
+    return 'student';
+}
+
     return sections.map(function (sec) {
-        const fac = sec.facultyId
-            ? facultyById[sec.facultyId]
-            : null;
+        let fac = null;
+        if (sec.facultyId) {
+            fac = facultyById[sec.facultyId];
+        }
+        let facultyName = '';
+        let facultyDepartment = '';
+        let facultyAvatar = '';
+        if (fac) {
+            facultyName = fac.name;
+            facultyDepartment = fac.department;
+            facultyAvatar = fac.avatar;
+        }
         return Object.assign({}, sec, {
-            facultyName: fac
-                ? fac.name
-                : '',
-            facultyDepartment: fac
-                ? fac.department
-                : '',
-            facultyAvatar: fac
-                ? fac.avatar
-                : ''
+            facultyName: facultyName,
+            facultyDepartment: facultyDepartment,
+            facultyAvatar: facultyAvatar
         });
     });
 }
 
 function getStudentSectionIds(value) {
-    return Array.isArray(value) ? value : [];
+    if (Array.isArray(value)) {
+        return value;
+    }
+    return [];
 }
 
 function getStudentAcademicUpdate(body, sectionIds) {
-    const program = typeof body.program === 'string' && body.program.trim()
-        ? body.program.trim()
-        : 'Undeclared';
-    const yearLevel = typeof body.yearLevel === 'string' ? body.yearLevel.trim() : '';
+    const program = trimmedString(body.program, 'Undeclared');
+    const yearLevel = trimmedString(body.yearLevel);
 
     return {
         $set: {
@@ -178,10 +208,14 @@ async function updateFacultyAcademicDetails(actorId, body, res) {
         return res.status(404).send({ ok: false, error: 'Faculty account not found.' });
     }
 
+    let classes = [];
+    if (Array.isArray(body.classes)) {
+        classes = body.classes;
+    }
     const syncResult = await courseSectionSync.syncFacultyClasses({
         facultyId: actorId,
         term: classPolicy.CURRENT_TERM,
-        classes: Array.isArray(body.classes) ? body.classes : []
+        classes: classes
     });
     if (!syncResult.ok) {
         return res.status(syncResult.status || 409).send({
@@ -219,17 +253,16 @@ const accountController = {
 
             let courseSections = [];
             if (req.actor.role === 'student') {
-                const sectionIds = Array.isArray(user.enrolledSectionIds)
-                    ? user.enrolledSectionIds
-                    : [];
-                const rawSections = sectionIds.length
-                    ? await db.findMany(
+                const sectionIds = getStudentSectionIds(user.enrolledSectionIds);
+                let rawSections = [];
+                if (sectionIds.length) {
+                    rawSections = await db.findMany(
                         CourseSection,
                         { id: { $in: sectionIds }, term: user.enrolledTerm || classPolicy.CURRENT_TERM },
                         '-_id -__v',
                         { lean: true }
-                    )
-                    : [];
+                    );
+                }
                 courseSections = await enrichSectionsWithFaculty(rawSections);
             } else {
                 user.offersGeneralConsultations = user.offersGeneralConsultations === true;
@@ -253,14 +286,17 @@ const accountController = {
 
     /* updates the signed-in user's personal or faculty directory profile details */
     postUpdateProfile: validation.withValidation(function (req) {
-        const role = req.actor && req.actor.role === 'faculty'
-            ? 'faculty'
-            : 'student';
-        const allowed = role === 'faculty'
-            ? ['name', 'pronouns', 'avatar', 'photoData', 'office', 'bio', 'specialties', 'education', 'motto', 'consultationStyle', 'consultationTip', 'offersGeneralConsultations']
-            : ['name', 'pronouns', 'avatar', 'photoData'];
-        const limits = role === 'faculty'
-            ? {
+        const role = actorRole(req);
+        let allowed = ['name', 'pronouns', 'avatar', 'photoData'];
+        let limits = {
+            name: 100,
+            pronouns: 40,
+            avatar: 200,
+            photoData: 56000
+        };
+        if (role === 'faculty') {
+            allowed = ['name', 'pronouns', 'avatar', 'photoData', 'office', 'bio', 'specialties', 'education', 'motto', 'consultationStyle', 'consultationTip', 'offersGeneralConsultations'];
+            limits = {
                 name: 100,
                 pronouns: 40,
                 avatar: 200,
@@ -273,8 +309,8 @@ const accountController = {
                 consultationStyle: 240,
                 consultationTip: 400,
                 offersGeneralConsultations: 'boolean'
-            }
-            : { name: 100, pronouns: 40, avatar: 200, photoData: 56000 };
+            };
+        }
         return [validation.validateBody(allowed, ['name'], limits, validation.profileUpdateCheck(role))];
     }, async function (req, res) {
         res.set('Cache-Control', 'no-store');
@@ -301,9 +337,7 @@ const accountController = {
             }
             const patch = {
                 name: body.name.trim(),
-                pronouns: typeof body.pronouns === 'string'
-                    ? body.pronouns.trim()
-                    : ''
+                pronouns: trimmedString(body.pronouns)
             };
 
             if (encodedPhoto) {
@@ -311,9 +345,7 @@ const accountController = {
                 patch.photoData = encodedPhoto;
                 patch.photoId = photoId;
             } else if (body.avatar !== undefined) {
-                const avatarValue = typeof body.avatar === 'string'
-                    ? body.avatar.trim()
-                    : '';
+                const avatarValue = trimmedString(body.avatar);
                 if (avatarValue.startsWith('/avatars/') && avatarValue !== current.avatar) {
                     return res.status(400).send({
                         ok: false,
@@ -325,24 +357,12 @@ const accountController = {
             }
 
             if (role === 'faculty') {
-                patch.office = typeof body.office === 'string' && body.office.trim()
-                    ? body.office.trim()
-                    : 'To be announced';
-                patch.bio = typeof body.bio === 'string'
-                    ? body.bio.trim()
-                    : '';
-                patch.education = typeof body.education === 'string'
-                    ? body.education.trim()
-                    : '';
-                patch.motto = typeof body.motto === 'string'
-                    ? body.motto.trim()
-                    : '';
-                patch.consultationStyle = typeof body.consultationStyle === 'string'
-                    ? body.consultationStyle.trim()
-                    : '';
-                patch.consultationTip = typeof body.consultationTip === 'string'
-                    ? body.consultationTip.trim()
-                    : '';
+                patch.office = trimmedString(body.office, 'To be announced');
+                patch.bio = trimmedString(body.bio);
+                patch.education = trimmedString(body.education);
+                patch.motto = trimmedString(body.motto);
+                patch.consultationStyle = trimmedString(body.consultationStyle);
+                patch.consultationTip = trimmedString(body.consultationTip);
                 if (body.offersGeneralConsultations !== undefined) {
                     patch.offersGeneralConsultations = body.offersGeneralConsultations;
                 }
@@ -373,18 +393,15 @@ const accountController = {
 
     /* updates the signed-in user's academic metadata and synchronized CourseSection classes */
     postUpdateAcademic: validation.withValidation(function (req) {
-        const role = req.actor && req.actor.role === 'faculty'
-            ? 'faculty'
-            : 'student';
-        const allowed = role === 'faculty'
-            ? ['department', 'campus', 'classes']
-            : ['program', 'yearLevel', 'sectionIds'];
-        const required = role === 'faculty'
-            ? ['department', 'campus']
-            : [];
-        const limits = role === 'faculty'
-            ? { department: 120, campus: 20, classes: 'array' }
-            : { program: 120, yearLevel: 40, sectionIds: 'array' };
+        const role = actorRole(req);
+        let allowed = ['program', 'yearLevel', 'sectionIds'];
+        let required = [];
+        let limits = { program: 120, yearLevel: 40, sectionIds: 'array' };
+        if (role === 'faculty') {
+            allowed = ['department', 'campus', 'classes'];
+            required = ['department', 'campus'];
+            limits = { department: 120, campus: 20, classes: 'array' };
+        }
         return [validation.validateBody(allowed, required, limits, validation.academicUpdateCheck(role))];
     }, async function (req, res) {
         res.set('Cache-Control', 'no-store');
@@ -392,14 +409,16 @@ const accountController = {
             const actorId = req.actor.id;
             const role = req.actor.role;
             const body = req.body || {};
-            const lockKeys = role === 'faculty'
-                ? ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, 'faculty:' + actorId]
-                : ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, 'student:' + actorId];
+            let lockKeys = ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, 'student:' + actorId];
+            if (role === 'faculty') {
+                lockKeys = ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, 'faculty:' + actorId];
+            }
 
             return await serializeSlotWrite(lockKeys, async function () {
-                return role === 'student'
-                    ? updateStudentAcademicDetails(actorId, body, res)
-                    : updateFacultyAcademicDetails(actorId, body, res);
+                if (role === 'student') {
+                    return updateStudentAcademicDetails(actorId, body, res);
+                }
+                return updateFacultyAcademicDetails(actorId, body, res);
             });
         } catch (err) {
             return httpErrors.respondError(res, err, 'Unable to save academic details.');
@@ -423,9 +442,10 @@ const accountController = {
                 return res.status(404).send({ ok: false, error: 'Account not found.' });
             }
 
-            const matches = credentials.isPasswordWithinLimit(body.currentPassword)
-                ? await credentials.comparePassword(body.currentPassword, user.passwordHash)
-                : false;
+            let matches = false;
+            if (credentials.isPasswordWithinLimit(body.currentPassword)) {
+                matches = await credentials.comparePassword(body.currentPassword, user.passwordHash);
+            }
 
             if (!matches) {
                 return res.status(400).send({

@@ -2,14 +2,27 @@ import { Link } from 'react-router-dom';
 import PageHead from '../../components/PageHead.jsx';
 import StatusState from '../../components/StatusState.jsx';
 
+function isProfileLoadingState(loadingProfile, currentProfile, profileError) {
+    if (loadingProfile) {
+        return true;
+    }
+    if (currentProfile) {
+        return false;
+    }
+    return !profileError;
+}
+
 export function resolveFacultyProfileView({ profileError, loadingProfile, currentProfile }) {
     if (profileError && !loadingProfile) {
         return 'error';
     }
-    if (loadingProfile || (!currentProfile && !profileError)) {
+    if (isProfileLoadingState(loadingProfile, currentProfile, profileError)) {
         return 'loading';
     }
-    return currentProfile && currentProfile.faculty ? 'profile' : 'not-found';
+    if (currentProfile && currentProfile.faculty) {
+        return 'profile';
+    }
+    return 'not-found';
 }
 
 export default function FacultyProfileState({ view, profileError, retry }) {

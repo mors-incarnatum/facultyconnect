@@ -40,8 +40,10 @@ const FACULTY_ACADEMIC_DISALLOWED = [
 ];
 
 function isValidPasswordInput(value) {
-    return typeof value === 'string' && Boolean(value) &&
-        Buffer.byteLength(value, 'utf8') <= MAX_PASSWORD_BYTES;
+    if (typeof value !== 'string' || !value) {
+        return false;
+    }
+    return Buffer.byteLength(value, 'utf8') <= MAX_PASSWORD_BYTES;
 }
 
 function isOptionalTrimmedWithin(value, maxLen) {
@@ -52,34 +54,65 @@ function isOptionalTrimmedWithin(value, maxLen) {
 }
 
 function isOptionalEnumValue(value, allowed) {
-    return value === undefined || value === '' ||
-        (typeof value === 'string' && allowed.includes(value.trim()));
+    if (value === undefined || value === '') {
+        return true;
+    }
+    if (typeof value !== 'string') {
+        return false;
+    }
+    return allowed.includes(value.trim());
+}
+
+function isValidSectionIdList(sectionIds) {
+    if (!Array.isArray(sectionIds)) {
+        return false;
+    }
+    if (sectionIds.length > classPolicy.MAX_CLASS_ROWS) {
+        return false;
+    }
+    return sectionIds.every(function (id) { return primitives.isValidId(id); });
 }
 
 function validateSectionIds(sectionIds) {
-    if (!Array.isArray(sectionIds) || sectionIds.length > classPolicy.MAX_CLASS_ROWS ||
-        sectionIds.some(function (id) { return !primitives.isValidId(id); })) {
+    if (!isValidSectionIdList(sectionIds)) {
         return 'Use valid course section IDs.';
     }
     return null;
 }
 
 function isAllowedAvatarValue(value) {
-    return value === undefined || value === '' ||
-        (typeof value === 'string' &&
-            (classPolicy.AVATAR_PRESETS.includes(value) || AVATAR_PATH_PATTERN.test(value)));
+    if (value === undefined || value === '') {
+        return true;
+    }
+    if (typeof value !== 'string') {
+        return false;
+    }
+    if (classPolicy.AVATAR_PRESETS.includes(value)) {
+        return true;
+    }
+    return AVATAR_PATH_PATTERN.test(value);
 }
 
 function isValidPhotoData(value) {
-    return value === undefined ||
-        (typeof value === 'string' && value.length <= 56000 && PHOTO_DATA_PATTERN.test(value));
+    if (value === undefined) {
+        return true;
+    }
+    if (typeof value !== 'string' || value.length > 56000) {
+        return false;
+    }
+    return PHOTO_DATA_PATTERN.test(value);
 }
 
 function isValidSpecialties(value) {
-    return value === undefined ||
-        (Array.isArray(value) && value.length <= 12 && value.every(function (item) {
-            return primitives.isTrimmedLengthBetween(item, 1, 60);
-        }));
+    if (value === undefined) {
+        return true;
+    }
+    if (!Array.isArray(value) || value.length > 12) {
+        return false;
+    }
+    return value.every(function (item) {
+        return primitives.isTrimmedLengthBetween(item, 1, 60);
+    });
 }
 
 function fieldsOrNull(fields) {
@@ -126,11 +159,20 @@ function checkBaseRegistrationFields(body, fields) {
     }
 }
 
+function isDisallowedFieldPresent(value, spec) {
+    if (value === undefined) {
+        return false;
+    }
+    if (spec.allowEmptyString && value === '') {
+        return false;
+    }
+    return true;
+}
+
 function rejectDisallowedFields(body, specs, fields) {
     specs.forEach(function (spec) {
         const value = body[spec.key];
-        const isPresent = value !== undefined && (!spec.allowEmptyString || value !== '');
-        if (isPresent) {
+        if (isDisallowedFieldPresent(value, spec)) {
             fields[spec.key] = spec.message;
         }
     });

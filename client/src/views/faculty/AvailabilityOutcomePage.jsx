@@ -23,40 +23,47 @@ function hasCompleteSlot(slot) {
 
 export default function AvailabilityOutcomePage({ removed = false }) {
     const { state } = useLocation();
-    const copy = removed
-        ? OUTCOME_COPY.removed
-        : OUTCOME_COPY.saved;
+    let copy = OUTCOME_COPY.saved;
+    if (removed) {
+        copy = OUTCOME_COPY.removed;
+    }
     const weeks = Number(state && state.weeks) || 4;
     const slot = state && state.slot;
     const published = Boolean(state && state.published);
-    const horizonText = weeks === 1
-        ? '1 week'
-        : `${weeks} weeks`;
+    let horizonText = `${weeks} weeks`;
+    if (weeks === 1) {
+        horizonText = '1 week';
+    }
+
+    let cardContent;
+    if (hasCompleteSlot(slot)) {
+        let locationSuffix = '';
+        if (slot.location) {
+            locationSuffix = ` · ${slot.location}`;
+        }
+        cardContent = (
+            <>
+                <h2>{copy.slotHeading}</h2>
+                <p className="faculty-spaced">
+                    {fmtShort(slot.date)} · {fmtRange(slot.start, slot.end)}
+                </p>
+                <p className="muted">One appointment{locationSuffix}</p>
+            </>
+        );
+    } else {
+        let fallbackMessage = 'Review your current published availability below.';
+        if (published) {
+            fallbackMessage = `Weekly hours and date exceptions have been published for the next ${horizonText}.`;
+        }
+        cardContent = <p>{fallbackMessage}</p>;
+    }
 
     return (
         <>
             <PageHead title={copy.title} subtitle={copy.subtitle} />
             <div className="notice">{copy.notice}</div>
             <div className="card faculty-spaced">
-                {hasCompleteSlot(slot)
-                ? (
-                    <>
-                        <h2>{copy.slotHeading}</h2>
-                        <p className="faculty-spaced">
-                            {fmtShort(slot.date)} · {fmtRange(slot.start, slot.end)}
-                        </p>
-                        <p className="muted">One appointment{slot.location
-                            ? ` · ${slot.location}`
-                            : ''}</p>
-                    </>
-                )
-                : (
-                    <p>
-                        {published
-                            ? `Weekly hours and date exceptions have been published for the next ${horizonText}.`
-                            : 'Review your current published availability below.'}
-                    </p>
-                )}
+                {cardContent}
                 <div className="btn-row">
                     <Link className="btn primary" to="/faculty/availability/slots">Back to availability</Link>
                 </div>

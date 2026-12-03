@@ -1,9 +1,10 @@
 import { fmtRange } from '../../utils/format.js';
 
 export default function CalendarClass({ section, meeting }) {
-    const location = meeting.mode === 'online'
-        ? 'Online'
-        : [meeting.room, meeting.campus].filter(Boolean).join(' · ');
+    let location = [meeting.room, meeting.campus].filter(Boolean).join(' · ');
+    if (meeting.mode === 'online') {
+        location = 'Online';
+    }
 
     return (
         <div className="calendar-class">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getJson } from '../../utils/api.js';
 import { isSafeRecordId } from '../../utils/validation.js';
+import { isSuccessfulProfileResponse } from '../../utils/publicAccountRequests.js';
 
 const EMPTY_ELIGIBILITY = {
     classConflict: null,
@@ -10,23 +11,37 @@ const EMPTY_ELIGIBILITY = {
 };
 
 function resolveEligibility(data) {
+    let consultationTypes = [];
+    if (Array.isArray(data.consultationTypes)) {
+        consultationTypes = data.consultationTypes;
+    }
+    let eligibleCourseSections = [];
+    if (Array.isArray(data.eligibleCourseSections)) {
+        eligibleCourseSections = data.eligibleCourseSections;
+    }
     return {
         classConflict: data.classConflict || null,
         studentConflict: Boolean(data.studentConflict),
-        consultationTypes: Array.isArray(data.consultationTypes) ? data.consultationTypes : [],
-        eligibleCourseSections: Array.isArray(data.eligibleCourseSections) ? data.eligibleCourseSections : [],
+        consultationTypes: consultationTypes,
+        eligibleCourseSections: eligibleCourseSections,
     };
 }
 
 function reconcileDraft(previous, eligibility) {
     const allowedTypes = eligibility.consultationTypes;
     const sections = eligibility.eligibleCourseSections;
-    const consultationType = allowedTypes.includes(previous.consultationType)
-        ? previous.consultationType
-        : (allowedTypes.length === 1 ? allowedTypes[0] : '');
-    const courseSectionId = sections.some(function (section) { return section.id === previous.courseSectionId; })
-        ? previous.courseSectionId
-        : (sections.length === 1 ? sections[0].id : '');
+    let consultationType = '';
+    if (allowedTypes.includes(previous.consultationType)) {
+        consultationType = previous.consultationType;
+    } else if (allowedTypes.length === 1) {
+        consultationType = allowedTypes[0];
+    }
+    let courseSectionId = '';
+    if (sections.some(function (section) { return section.id === previous.courseSectionId; })) {
+        courseSectionId = previous.courseSectionId;
+    } else if (sections.length === 1) {
+        courseSectionId = sections[0].id;
+    }
     return Object.assign({}, previous, { consultationType: consultationType, courseSectionId: courseSectionId });
 }
 
@@ -70,7 +85,7 @@ export default function useRequestSlotEligibility({ slotId, setForm, syncChecked
                 if (profile.aborted) {
                     return;
                 }
-                if (!profile.ok || !profile.data || !profile.data.ok) {
+                if (!isSuccessfulProfileResponse(profile)) {
                     setCheckError(profile.error || 'Unable to refresh availability.');
                 } else {
                     syncFacultyAvailability(facultyId, profile.data);

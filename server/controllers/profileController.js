@@ -17,11 +17,25 @@ const validation = require('../utils/requestValidation.js');
 const User = require('../models/UserModel.js');
 const Appointment = require('../models/AppointmentModel.js');
 
+function shouldCheckFacultyAccess(authorized, actor) {
+    if (authorized) {
+        return false;
+    }
+    if (!actor) {
+        return false;
+    }
+    return actor.role === 'faculty';
+}
+
 // summary vs. detail projections for faculty listings and full profile views
 const FACULTY_SUMMARY_PROJECTION = projections.PUBLIC_FACULTY_PROJECTION;
 const FACULTY_DETAIL_PROJECTION = projections.FACULTY_DETAIL_PROJECTION;
 
 function publicSlot(slot) {
+    var publicLocation = '';
+    if (slot.mode === 'in-person') {
+        publicLocation = slot.location;
+    }
     return {
         id: slot.id,
         facultyId: slot.facultyId,
@@ -30,9 +44,7 @@ function publicSlot(slot) {
         end: slot.end,
         mode: slot.mode,
         // Online location contains a join secret; only an authorized appointment view may return it.
-        location: slot.mode === 'in-person'
-            ? slot.location
-            : '',
+        location: publicLocation,
         campus: slot.campus || ''
     };
 }
@@ -56,7 +68,7 @@ const profileController = {
             }
             if (user.role === 'student') {
                 let authorized = Boolean(req.actor && req.actor.role === 'student' && req.actor.id === user.id);
-                if (!authorized && req.actor && req.actor.role === 'faculty') {
+                if (shouldCheckFacultyAccess(authorized, req.actor)) {
                     const ownSlots = await db.findMany(Slot, { facultyId: req.actor.id }, 'id', { lean: true });
                     const ownSlotIds = ownSlots.map(function (slot) { return slot.id; });
                     if (ownSlotIds.length) {
@@ -95,15 +107,18 @@ const profileController = {
         validation.validateQuery(['q', 'dept'], [], { q: 100, dept: 120 })
     ], async function (req, res) {
         try {
-            var q = typeof req.query.q === 'string'
-                ? req.query.q.trim().toLowerCase()
-                : '';
-            var dept = typeof req.query.dept === 'string'
-                ? req.query.dept.trim()
-                : '';
-            var query = dept
-                ? { department: dept }
-                : {};
+            var q = '';
+            if (typeof req.query.q === 'string') {
+                q = req.query.q.trim().toLowerCase();
+            }
+            var dept = '';
+            if (typeof req.query.dept === 'string') {
+                dept = req.query.dept.trim();
+            }
+            var query = {};
+            if (dept) {
+                query = { department: dept };
+            }
 
             var allSections = await db.findMany(CourseSection, { term: classPolicy.CURRENT_TERM }, '-_id -__v', { lean: true });
 
@@ -224,16 +239,18 @@ const profileController = {
                 return String(a.section || '').localeCompare(String(b.section || ''));
             }).map(function (sec) {
                 var fac = facultyById[sec.facultyId] || null;
+                var facultyName = '';
+                var facultyDepartment = '';
+                var facultyAvatar = '';
+                if (fac) {
+                    facultyName = fac.name;
+                    facultyDepartment = fac.department;
+                    facultyAvatar = fac.avatar;
+                }
                 return Object.assign({}, sec, {
-                    facultyName: fac
-                        ? fac.name
-                        : '',
-                    facultyDepartment: fac
-                        ? fac.department
-                        : '',
-                    facultyAvatar: fac
-                        ? fac.avatar
-                        : ''
+                    facultyName: facultyName,
+                    facultyDepartment: facultyDepartment,
+                    facultyAvatar: facultyAvatar
                 });
             });
 

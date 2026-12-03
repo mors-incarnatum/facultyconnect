@@ -1,18 +1,24 @@
 import { MAX_CLASS_ROWS, findClassScheduleConflict } from '../../../shared/classSchedulePolicy.mjs';
 
 export function getNextSectionIds(selectedIds, sectionId) {
-    return selectedIds.includes(sectionId)
-        ? selectedIds.filter(function (id) { return id !== sectionId; })
-        : selectedIds.length >= MAX_CLASS_ROWS
-            ? selectedIds
-            : selectedIds.concat(sectionId);
+    if (selectedIds.includes(sectionId)) {
+        return selectedIds.filter(function (id) { return id !== sectionId; });
+    }
+    if (selectedIds.length >= MAX_CLASS_ROWS) {
+        return selectedIds;
+    }
+    return selectedIds.concat(sectionId);
 }
 
 function matchesSectionSearch(section, query) {
     if (!query) return true;
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return true;
-    const meetingText = (Array.isArray(section.meetings) ? section.meetings : [])
+    let meetings = [];
+    if (Array.isArray(section.meetings)) {
+        meetings = section.meetings;
+    }
+    const meetingText = meetings
         .map(function (meeting) { return [meeting.campus, meeting.room, meeting.mode].filter(Boolean).join(' '); })
         .join(' ');
     const searchableText = [
@@ -66,9 +72,10 @@ export function getSectionEligibility(section, selectedIds, selectedSections) {
     const courseCode = String(section.courseCode || '').trim().toUpperCase();
     const otherSelected = selectedSections.filter(function (item) { return item.id !== section.id; });
     const sameCourse = findSameCourseSelection(courseCode, isSelected, otherSelected, section.id);
-    const conflict = !isSelected && !sameCourse
-        ? findClassScheduleConflict(section, otherSelected)
-        : null;
+    let conflict = null;
+    if (!isSelected && !sameCourse) {
+        conflict = findClassScheduleConflict(section, otherSelected);
+    }
     const atLimit = !isSelected && selectedIds.length >= MAX_CLASS_ROWS;
     return {
         isSelected,

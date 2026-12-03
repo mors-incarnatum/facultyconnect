@@ -554,29 +554,6 @@ export default function ProfilePage() {
         }
     }
 
-    if (loadingProfile) {
-        return (
-            <div className="profile-shell">
-                <PageHead title="My profile" subtitle="Manage your details, classes, and account security." />
-                <StatusState tone="loading" title="Loading your profile" description="Fetching your saved account and class records." />
-            </div>
-        );
-    }
-
-    if (loadError) {
-        return (
-            <div className="profile-shell">
-                <PageHead title="My profile" subtitle="Manage your details, classes, and account security." />
-                <StatusState
-                    tone="error"
-                    title="Unable to load your profile"
-                    description={loadError}
-                    actions={<button type="button" className="btn primary" onClick={loadProfile}>Retry</button>}
-                />
-            </div>
-        );
-    }
-
     const totalClassCount = isStudent ? academicForm.sectionIds.length : academicForm.classes.length;
     const unassignedSections = useMemo(function () {
         if (!isStudent) return [];
@@ -634,6 +611,30 @@ export default function ProfilePage() {
         }
         return { droppedWithBookings: droppedWithBookings, overlappingAppointments: overlappingAppointments };
     }, [isStudent, academicForm.sectionIds, savedCourseSections, appointments, slots, catalog, unassignedSections]);
+
+    if (loadingProfile) {
+        return (
+            <div className="profile-shell">
+                <PageHead title="My profile" subtitle="Manage your details, classes, and account security." />
+                <StatusState tone="loading" title="Loading your profile" description="Fetching your saved account and class records." />
+            </div>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <div className="profile-shell">
+                <PageHead title="My profile" subtitle="Manage your details, classes, and account security." />
+                <StatusState
+                    tone="error"
+                    title="Unable to load your profile"
+                    description={loadError}
+                    actions={<button type="button" className="btn primary" onClick={loadProfile}>Retry</button>}
+                />
+            </div>
+        );
+    }
+
     const displayPronouns = (activeTab === 'personal' ? personalForm.pronouns : (profileUser?.pronouns || '')).trim();
     const affiliation = isStudent
         ? (academicForm.program.trim() || (profileUser?.program && profileUser.program !== 'Undeclared' ? profileUser.program : ''))

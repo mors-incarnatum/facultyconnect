@@ -4,9 +4,9 @@
   "description": "FacultyConnect Express + Mongoose Backend",
   "main": "index.js",
   "scripts": {
-    "dev": "node index.js",
+    "dev": "node -e \"process.env.NODE_ENV='development'; require('./index.js')\" -- --local",
     "start": "node index.js",
-    "dev:test": "node -e \"process.env.NODE_ENV='test'; process.env.PORT='5001'; process.env.APP_ORIGIN='http://localhost:3001'; require('./index.js')\""
+    "dev:test": "node -e \"process.env.NODE_ENV='test'; process.env.PORT='5001'; process.env.APP_ORIGIN='http://localhost:3001'; require('./index.js')\" -- --local"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

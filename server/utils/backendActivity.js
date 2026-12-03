@@ -7,6 +7,11 @@ const CONNECTION_LIMIT = 10;
 const HEARTBEAT_MS = 15000;
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
+const FORWARDED_HEADERS = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'];
+const AUTH_ACTIONS = new Map([
+    ['/api/login', 'Login'],
+    ['/api/register', 'Registration']
+]);
 
 const entries = [];
 const streams = new Set();
@@ -60,10 +65,16 @@ function trackHttpRequest(req, res, next) {
         } else if (res.locals.activityStream) {
             outcome = 'disconnected';
         }
+        const route = getRouteLabel(req, isApiRequest);
+        let action;
+        if (req.method === 'POST') {
+            action = AUTH_ACTIONS.get(route);
+        }
         publish({
             type: 'http',
             method: req.method,
-            route: getRouteLabel(req, isApiRequest),
+            route,
+            action,
             status,
             outcome,
             durationMs: Math.round(performance.now() - started)
@@ -80,8 +91,15 @@ function getOperatorToken() {
     return null;
 }
 
+function allowsLocalConsole(req) {
+    if (req.app.enabled('loopback only')) {
+        return true;
+    }
+    return process.env.NODE_ENV !== 'production';
+}
+
 function isLocalConsoleRequest(req) {
-    if (process.env.NODE_ENV === 'production') {
+    if (!allowsLocalConsole(req)) {
         return false;
     }
     if (!LOOPBACK_ADDRESSES.has(req.socket.remoteAddress)) {
@@ -90,7 +108,7 @@ function isLocalConsoleRequest(req) {
     if (!LOOPBACK_HOST.test(req.get('host') || '')) {
         return false;
     }
-    return !req.get('forwarded') && !req.get('x-forwarded-for');
+    return !FORWARDED_HEADERS.some(header => req.get(header) !== undefined);
 }
 
 function getActivityAccess(req) {

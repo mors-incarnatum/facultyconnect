@@ -650,6 +650,9 @@ function renderConsolePage(meta) {
           duration.className = 'activity-duration';
           if (entry.type === 'http') {
             event.textContent = entry.method + ' ' + entry.route;
+            if (entry.action) {
+              event.textContent = entry.action + ' · ' + event.textContent;
+            }
             result.textContent = entry.outcome;
             if (entry.status !== null) {
               result.textContent = String(entry.status);
@@ -745,7 +748,10 @@ function renderConsolePage(meta) {
 
         if (BOOT.activityAccess === 'disabled') {
           setStatus('Unavailable', 'warn');
-          empty.textContent = 'Server activity is available in the backend process logs.';
+          empty.textContent = 'Server activity is available in the backend process logs. The browser feed requires HTTPS and an operator token.';
+          if (['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
+            empty.textContent = 'Start the backend locally with npm run dev, then reopen this console to view activity.';
+          }
           return;
         }
         form.hidden = false;

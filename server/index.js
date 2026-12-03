@@ -22,7 +22,9 @@ const app = express();
 const clientDistDir = path.resolve(__dirname, '..', 'client', 'dist');
 const clientDistIndex = path.join(clientDistDir, 'index.html');
 const port = resolvePort(process.env.PORT);
+const localServer = process.argv.includes('--local');
 
+app.set('loopback only', localServer);
 app.use(trackHttpRequest);
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 app.use(express.json({ limit: '64kb', strict: true }));
@@ -161,6 +163,13 @@ function getStartupErrorName(err) {
     return 'Error';
 }
 
+function listenForRequests() {
+    if (localServer) {
+        return app.listen(port, '127.0.0.1');
+    }
+    return app.listen(port);
+}
+
 function formatStartupErrorCode(err) {
     const code = err?.code;
     if (Number.isSafeInteger(code)) {
@@ -214,7 +223,7 @@ async function main() {
         configureSession(secret, store);
 
         startupStep = 'HTTP server startup';
-        const server = app.listen(port);
+        const server = listenForRequests();
         await once(server, 'listening');
         recordServerActivity('HTTP server', 'listening', `Port ${port}`);
         void sweepExpiredAppointments();

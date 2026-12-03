@@ -14,6 +14,7 @@ import {
 import AgendaFilterBar from './AgendaFilterBar.jsx';
 import AgendaDayView from './AgendaDayView.jsx';
 import AgendaAllDaysView from './AgendaAllDaysView.jsx';
+import CalendarClass from './CalendarClass.jsx';
 
 function buildWeekDays(startIso) {
     return Array.from({ length: 7 }, function (_, index) {
@@ -33,6 +34,7 @@ export default function AgendaView({
     onWeekStartChange,
     onSelectDate,
     onPick,
+    classMeetingsByDay,
 }) {
     const [displayMode, setDisplayMode] = useState('day');
     const [scope, setScope] = useState('all');
@@ -52,6 +54,7 @@ export default function AgendaView({
     const endNextWeek = useMemo(function () { return addDays(startThisWeek, 13); }, [startThisWeek]);
 
     const weekDays = useMemo(function () { return buildWeekDays(weekStart); }, [weekStart]);
+    const classDays = weekDays.filter(function (date) { return classMeetingsByDay?.get(date)?.length; });
     const agendaFilters = useMemo(function () {
         return {
             scope,
@@ -270,6 +273,24 @@ export default function AgendaView({
                     </button>
                 </div>
             </div>
+
+            {classDays.length > 0 && (
+                <section className="agenda-class-list" aria-label="Enrolled classes this week">
+                    <h3>Enrolled classes this week</h3>
+                    <div className="agenda-class-days">
+                        {classDays.map(function (date) {
+                            return (
+                                <div className="agenda-class-day" key={date}>
+                                    <h4>{fmtShort(date)}</h4>
+                                    {classMeetingsByDay.get(date).map(function ({ key, section, meeting }) {
+                                        return <CalendarClass key={key} section={section} meeting={meeting} />;
+                                    })}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+            )}
 
             {displayMode === 'day' ? (
                 <AgendaDayView

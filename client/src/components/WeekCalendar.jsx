@@ -11,6 +11,7 @@ import { useAppointmentData, useClockState, useFacultyDirectory, useStudentWorks
 import AgendaView from './calendar/AgendaView.jsx';
 import WeekGridView from './calendar/WeekGridView.jsx';
 import { ACTIVE } from '../utils/presentation.js';
+import { getSectionMeetings, weekdayOfIso } from '../utils/enrollment.js';
 
 function buildDays(startIso, count) {
     return Array.from({ length: count }, function (_, index) {
@@ -18,7 +19,7 @@ function buildDays(startIso, count) {
     });
 }
 
-export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId, onPick, pickedSlotId, title, viewActions, className = '' }) {
+export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId, enrolledSections, onPick, pickedSlotId, title, viewActions, className = '' }) {
     const { today } = useClockState();
     const { slots, appointments, getSlot } = useAppointmentData();
     const { getFaculty } = useFacultyDirectory();
@@ -70,6 +71,29 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
     const days = useMemo(function () {
         return buildDays(weekStart, includeWeekend ? 7 : 5);
     }, [weekStart, includeWeekend]);
+
+    const classMeetingsByDay = useMemo(function () {
+        const byDate = new Map();
+        if (!enrolledSections?.length) return byDate;
+
+        const dates = buildDays(weekStart, 7);
+        const byWeekday = new Map(dates.map(function (date) {
+            const entries = [];
+            byDate.set(date, entries);
+            return [weekdayOfIso(date), entries];
+        }));
+        enrolledSections.forEach(function (section) {
+            getSectionMeetings(section).forEach(function (meeting, index) {
+                if (meeting?.start && meeting.end && meeting.start < meeting.end) {
+                    byWeekday.get(meeting.day)?.push({ key: `${section.id}-${index}`, section, meeting });
+                }
+            });
+        });
+        byDate.forEach(function (entries) {
+            entries.sort(function (a, b) { return a.meeting.start.localeCompare(b.meeting.start); });
+        });
+        return byDate;
+    }, [enrolledSections, weekStart]);
 
     const visibleSlots = useMemo(function () {
         if (!bookableFacultyIds) return slots;
@@ -162,6 +186,7 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
                     onWeekStartChange={setWeekStart}
                     onSelectDate={setSelectedDate}
                     onPick={onPick}
+                    classMeetingsByDay={classMeetingsByDay}
                 />
             ) : (
                 <WeekGridView
@@ -178,6 +203,7 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
                     pickedSlotId={pickedSlotId}
                     getFaculty={getFaculty}
                     findClassConflict={findClassConflict}
+                    classMeetingsByDay={classMeetingsByDay}
                     onPrevWeek={function () { stepWeek(addDays(weekStart, -7)); }}
                     onThisWeek={function () { stepWeek(weekStartOf(today)); }}
                     onNextWeek={function () { stepWeek(addDays(weekStart, 7)); }}
@@ -192,6 +218,9 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
                 <span><i aria-hidden="true" style={{ background: 'var(--confirmed-bg, var(--grey-bg))', border: '1px solid var(--line)' }} />Confirmed</span>
                 <span><i aria-hidden="true" style={{ background: 'var(--amber-bg)' }} />Reserved / pending</span>
                 <span><i aria-hidden="true" style={{ background: 'var(--red-bg, #fdecea)', border: '1px dashed var(--red, #b42318)' }} />Class conflict</span>
+                {Array.from(classMeetingsByDay.values()).some(function (meetings) { return meetings.length > 0; }) && (
+                    <span><i aria-hidden="true" className="calendar-class-swatch" />Enrolled class</span>
+                )}
             </div>
         </div>
     );

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { addDays, addMinutes, fmtDayHeader, fmtRange, fmtShort, fmtTime } from '../../utils/format.js';
 import { formatSlotLocation } from '../../utils/presentation.js';
 import { PERIODS, shortFacultyName } from '../../utils/calendarAgenda.js';
+import CalendarClass from './CalendarClass.jsx';
 
 function WeekGridCell({ day, items, pickedSlotId, getFaculty, findClassConflict, onPick }) {
     if (!items || !items.length) {
@@ -77,6 +78,7 @@ export default function WeekGridView({
     pickedSlotId,
     getFaculty,
     findClassConflict,
+    classMeetingsByDay,
     onPrevWeek,
     onThisWeek,
     onNextWeek,
@@ -87,6 +89,13 @@ export default function WeekGridView({
     const activePeriodCount = periodCounts[period] || 0;
     const otherPeriod = period === 'morning' ? 'afternoon' : 'morning';
     const otherPeriodCount = periodCounts[otherPeriod] || 0;
+    const classCounts = { morning: 0, afternoon: 0 };
+    days.forEach(function (day) {
+        classMeetingsByDay?.get(day)?.forEach(function ({ meeting }) {
+            if (meeting.start < '12:00') classCounts.morning += 1;
+            if (meeting.end > '12:00') classCounts.afternoon += 1;
+        });
+    });
 
     return (
         <>
@@ -112,13 +121,13 @@ export default function WeekGridView({
                                 aria-pressed={period === key}
                                 onClick={function () { onPeriodChange(key); }}
                             >
-                                {key === 'morning' ? 'Morning' : 'Afternoon'} ({periodCounts[key] || 0})
+                                {key === 'morning' ? 'Morning' : 'Afternoon'} ({(periodCounts[key] || 0) + classCounts[key]})
                             </button>
                         );
                     })}
                 </div>
             </div>
-            {activePeriodCount === 0 && (
+            {activePeriodCount === 0 && classCounts[period] === 0 && (
                 <p className="notice" role="status">
                     {!openCount
                         ? 'No available times for the current faculty search.'
@@ -126,24 +135,31 @@ export default function WeekGridView({
                 </p>
             )}
             <div className="cal-scroll">
-                <div className={`calendar-days ${includeWeekend ? 'full-week' : ''}`.trim()} role="group" aria-label="Weekly availability">
+                <div className={`calendar-days ${includeWeekend ? 'full-week' : ''}`.trim()} role="group" aria-label="Weekly calendar">
                     {days.map(function (day) {
-                        const dayTimes = times.filter(function (time) {
-                            const entries = cells[`${day}|${time}`];
-                            return Boolean(entries && entries.length);
+                        const events = (classMeetingsByDay?.get(day) || []).filter(function ({ meeting }) {
+                            return period === 'morning' ? meeting.start < '12:00' : meeting.end > '12:00';
+                        }).map(function (entry) {
+                            return { ...entry, start: entry.meeting.start };
                         });
+                        times.forEach(function (time) {
+                            const items = cells[`${day}|${time}`];
+                            if (items?.length) events.push({ key: time, start: time, items });
+                        });
+                        events.sort(function (a, b) { return a.start.localeCompare(b.start); });
                         return (
                             <section className="calendar-day" key={day} aria-label={fmtDayHeader(day)}>
                                 <h4 className={`calendar-day-heading ${day === today ? 'today' : ''}`.trim()}>
                                     {fmtDayHeader(day)}
                                 </h4>
                                 <p className="calendar-period-label">{period === 'morning' ? 'Morning' : 'Afternoon'}</p>
-                                {dayTimes.map(function (time) {
+                                {events.map(function ({ key, items, section, meeting }) {
+                                    if (meeting) return <CalendarClass key={key} section={section} meeting={meeting} />;
                                     return (
-                                        <div className="calendar-slot" key={time}>
+                                        <div className="calendar-slot" key={key}>
                                             <WeekGridCell
                                                 day={day}
-                                                items={cells[`${day}|${time}`]}
+                                                items={items}
                                                 pickedSlotId={pickedSlotId}
                                                 getFaculty={getFaculty}
                                                 findClassConflict={findClassConflict}
@@ -152,7 +168,7 @@ export default function WeekGridView({
                                         </div>
                                     );
                                 })}
-                                {!dayTimes.length && <p className="muted small calendar-empty">No times in this period</p>}
+                                {!events.length && <p className="muted small calendar-empty">No times in this period</p>}
                             </section>
                         );
                     })}

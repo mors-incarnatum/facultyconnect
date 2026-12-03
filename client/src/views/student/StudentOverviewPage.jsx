@@ -117,6 +117,7 @@ export default function StudentOverviewPage() {
                         facultyIds={calendarFacultyIds}
                         bookableFacultyIds={bookableFacultyIds}
                         studentId={user && user.id}
+                        enrolledSections={studentEnrolledSections}
                         onPick={setSlotChoices}
                     />
                 </section>

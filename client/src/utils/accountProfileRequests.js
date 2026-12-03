@@ -9,7 +9,7 @@ export function useAccountProfileRequests(updateActor) {
             return accountFailure(res, 'Unable to load profile details.');
         }
         updateActor(res.data.user);
-        let courseSections = [];
+        let courseSections;
         if (Array.isArray(res.data.courseSections)) {
             courseSections = res.data.courseSections;
         }
@@ -34,19 +34,19 @@ export function useAccountProfileRequests(updateActor) {
     }, [saveUserDetails]);
 
     const updateAcademic = useCallback(async function (payload) {
-        const result = await saveUserDetails('/account/academic', payload, 'Unable to save academic details.');
-        if (!result.ok) {
-            return result;
+        const res = await postJson('/account/academic', payload);
+        if (isInvalidUserResponse(res)) {
+            return accountFailure(res, 'Unable to save academic details.');
         }
-        const res = await Promise.resolve({ data: { user: result.user } });
+        updateActor(res.data.user);
         return {
             ok: true,
             user: res.data.user,
-            courseSections: [],
-            matchedExistingCount: 0,
-            warnings: null,
+            courseSections: res.data.courseSections,
+            matchedExistingCount: res.data.matchedExistingCount || 0,
+            warnings: res.data.warnings || null,
         };
-    }, [saveUserDetails]);
+    }, [updateActor]);
 
     const changePassword = useCallback(async function (payload) {
         const res = await postJson('/account/password', payload);

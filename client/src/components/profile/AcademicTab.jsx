@@ -140,11 +140,11 @@ function buildAcademicPayload(form, isStudent) {
     };
 }
 
-function hasSubmittedClassItems(isStudent, payload) {
-    if (isStudent) {
-        return payload.sectionIds.length > 0;
+function hasSavedCourseSections(response) {
+    if (!response?.ok) {
+        return false;
     }
-    return payload.classes.length > 0;
+    return Array.isArray(response.courseSections);
 }
 
 function isMatchingCourseAppointment(appt, sec) {
@@ -499,21 +499,15 @@ export default function AcademicTab({
         setResetKey(function (count) { return count + 1; });
     }
 
-    async function resolveSavedSections(res, payload) {
-        if (Array.isArray(res.courseSections) && res.courseSections.length > 0) {
-            return res.courseSections;
+    async function resolveSavedSections(res) {
+        if (hasSavedCourseSections(res)) {
+            return { courseSections: res.courseSections, outOfDate: false };
         }
-        if (hasSubmittedClassItems(isStudent, payload)) {
-            const refreshed = await fetchProfile();
-            if (refreshed.ok && Array.isArray(refreshed.courseSections)) {
-                return refreshed.courseSections;
-            }
-            return savedCourseSections;
+        const refreshed = await fetchProfile();
+        if (hasSavedCourseSections(refreshed)) {
+            return { courseSections: refreshed.courseSections, outOfDate: false };
         }
-        if (Array.isArray(res.courseSections)) {
-            return res.courseSections;
-        }
-        return savedCourseSections;
+        return { courseSections: savedCourseSections, outOfDate: true };
     }
 
     function handleFailureResponse(res) {
@@ -556,11 +550,15 @@ export default function AcademicTab({
                 handleFailureResponse(res);
                 return;
             }
-            const nextSections = await resolveSavedSections(res, payload);
+            const resolvedSections = await resolveSavedSections(res);
+            const nextSections = resolvedSections.courseSections;
             setForm(buildAcademicForm(res.user, nextSections));
             setErrors({});
             setAcademicWarnings(res.warnings || null);
             onAcademicSaved(res.user, nextSections);
+            if (resolvedSections.outOfDate) {
+                setFormError('Academic details saved, but course sections may be out of date. Reload your profile to confirm them.');
+            }
             setFeedback('Academic details saved.');
         } finally {
             setSaving(false);

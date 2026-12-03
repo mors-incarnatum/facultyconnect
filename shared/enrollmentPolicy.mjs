@@ -106,5 +106,11 @@ export function findClassScheduleConflict(slot, enrolledSections) {
     if (!dayName) {
         return null;
     }
-    return enrolledSections.find((sec) => findSectionConflict(sec, dayName, slot)) || null;
+    for (const sec of enrolledSections) {
+        const conflict = findSectionConflict(sec, dayName, slot);
+        if (conflict) {
+            return conflict;
+        }
+    }
+    return null;
 }

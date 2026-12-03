@@ -93,6 +93,23 @@ function modelForRole(role) {
     return Student;
 }
 
+function trimmedString(value, fallback) {
+    if (typeof value === 'string' && value.trim()) {
+        return value.trim();
+    }
+    if (fallback !== undefined) {
+        return fallback;
+    }
+    return '';
+}
+
+function actorRole(req) {
+    if (req.actor && req.actor.role === 'faculty') {
+        return 'faculty';
+    }
+    return 'student';
+}
+
 async function enrichSectionsWithFaculty(sections) {
     if (!Array.isArray(sections) || !sections.length) {
         return [];
@@ -111,22 +128,6 @@ async function enrichSectionsWithFaculty(sections) {
     facultyDocs.forEach(function (f) {
         facultyById[f.id] = f;
     });
-function trimmedString(value, fallback) {
-    if (typeof value === 'string' && value.trim()) {
-        return value.trim();
-    }
-    if (fallback !== undefined) {
-        return fallback;
-    }
-    return '';
-}
-
-function actorRole(req) {
-    if (req.actor && req.actor.role === 'faculty') {
-        return 'faculty';
-    }
-    return 'student';
-}
 
     return sections.map(function (sec) {
         let fac = null;

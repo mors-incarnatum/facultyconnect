@@ -22,6 +22,8 @@ const schedulePublication = require('../services/schedulePublicationService.js')
 const projections = require('../utils/projections.js');
 
 const clock = require('../utils/clock.js');
+const enrollment = require('../utils/enrollment.js');
+const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 
 const presentation = require('../utils/presentation.js');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
@@ -196,7 +198,7 @@ const facultyController = {
             var results = await Promise.all([
                 db.findMany(Slot, { facultyId: facultyId }, '-_id -__v'),
                 db.findOne(Schedule, { facultyId: facultyId }, '-_id -__v -publication'),
-                db.findMany(CourseSection, { facultyId: facultyId }, '-_id -__v')
+                db.findMany(CourseSection, { facultyId: facultyId, term: classPolicy.CURRENT_TERM }, '-_id -__v')
             ]);
             var slots = results[0];
             var scheduleDoc = results[1];
@@ -424,6 +426,20 @@ const facultyController = {
             if (error) {
                 var isOverlap = error === 'This time overlaps an existing slot.';
                 return res.status(isOverlap ? 409 : 400).send({ ok: false, error: error });
+            }
+
+            var facultySections = await db.findMany(
+                CourseSection,
+                { facultyId: facultyId, term: classPolicy.CURRENT_TERM },
+                '-_id -__v',
+                { lean: true }
+            );
+            var classConflict = enrollment.findClassScheduleConflict(candidate, facultySections);
+            if (classConflict) {
+                return res.status(409).send({
+                    ok: false,
+                    error: 'This consultation slot overlaps with your ' + classConflict.courseCode + ' (' + classConflict.section + ') class schedule.'
+                });
             }
 
             if (id) {

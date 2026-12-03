@@ -4,6 +4,7 @@ import { getJson, postJson, setSessionExpiredHandler } from '../utils/api.js';
 function failure(res, fallback) {
     return {
         ok: false,
+        code: (res.data && res.data.code) || '',
         error: (res.data && res.data.error) || res.error || fallback,
         fieldErrors: (res.data && (res.data.fieldErrors || res.data.errors)) || {},
         status: res.status,
@@ -221,6 +222,7 @@ export function useAccounts({ setSelection, onSignIn, onSignOut }) {
             user: res.data.user,
             courseSections: Array.isArray(res.data.courseSections) ? res.data.courseSections : [],
             matchedExistingCount: res.data.matchedExistingCount || 0,
+            warnings: (res.data && res.data.warnings) || null,
         };
     }, [updateActor]);
 

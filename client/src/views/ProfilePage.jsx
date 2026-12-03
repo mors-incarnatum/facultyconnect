@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAuthState, useFeedback } from '../hooks/useApp.js';
+import { useAppointmentData, useAuthState, useFeedback } from '../hooks/useApp.js';
+import { getJson } from '../utils/api.js';
+import { findClassScheduleConflict as findSlotClassConflict } from '../utils/enrollment.js';
 import { departments } from '../utils/presentation.js';
 import { normalizeFieldErrors, utf8ByteLength } from '../utils/validation.js';
 import Avatar from '../components/Avatar.jsx';
@@ -9,6 +11,7 @@ import FormErrorSummary from '../components/FormErrorSummary.jsx';
 import PageHead from '../components/PageHead.jsx';
 import StatusState from '../components/StatusState.jsx';
 import ClassScheduleEditor from '../components/ClassScheduleEditor.jsx';
+import CourseSectionSelector from '../components/CourseSectionSelector.jsx';
 import {
     AVATAR_PRESETS,
     CAMPUSES,
@@ -19,21 +22,6 @@ import {
 } from '../../../shared/classSchedulePolicy.mjs';
 
 const VALID_TABS = ['personal', 'academic', 'account'];
-
-function splitCourseSections(sections) {
-    const classes = [];
-    const legacySections = [];
-    (sections || []).forEach(function (sec) {
-        const entry = courseSectionToClassEntry(sec);
-        if (!entry) return;
-        if (entry.editable) {
-            classes.push(entry);
-        } else {
-            legacySections.push(entry);
-        }
-    });
-    return { classes: classes, legacySections: legacySections };
-}
 
 function buildPersonalForm(user) {
     return {
@@ -52,14 +40,15 @@ function buildPersonalForm(user) {
 }
 
 function buildAcademicForm(user, courseSections) {
-    const split = splitCourseSections(courseSections);
+    const classes = (courseSections || []).map(courseSectionToClassEntry).filter(Boolean);
+    const sectionIds = (courseSections || []).map(function (sec) { return sec.id; }).filter(Boolean);
     return {
         program: user?.program && user.program !== 'Undeclared' ? user.program : '',
         yearLevel: user?.yearLevel || '',
         department: user?.department || departments[0],
         campus: user?.campus || CAMPUSES[0],
-        classes: split.classes,
-        legacySections: split.legacySections,
+        classes: classes,
+        sectionIds: sectionIds,
     };
 }
 
@@ -85,6 +74,7 @@ function areStringArraysEqual(a, b) {
 
 export default function ProfilePage() {
     const { user, fetchProfile, updateProfile, updateAcademic, changePassword } = useAuthState();
+    const { appointments, slots } = useAppointmentData();
     const { setFeedback } = useFeedback();
     const [searchParams, setSearchParams] = useSearchParams();
 
@@ -177,13 +167,13 @@ export default function ProfilePage() {
         if (isStudent) {
             if (academicForm.program !== savedAcademicSnapshot.program) return true;
             if (academicForm.yearLevel !== savedAcademicSnapshot.yearLevel) return true;
-        } else {
-            if (academicForm.department !== savedAcademicSnapshot.department) return true;
-            if (academicForm.campus !== savedAcademicSnapshot.campus) return true;
+            return !areStringArraysEqual(
+                academicForm.sectionIds.slice().sort(),
+                savedAcademicSnapshot.sectionIds.slice().sort()
+            );
         }
-        const currentLegacyIds = academicForm.legacySections.map(function (sec) { return sec.id; });
-        const savedLegacyIds = savedAcademicSnapshot.legacySections.map(function (sec) { return sec.id; });
-        if (!areStringArraysEqual(currentLegacyIds, savedLegacyIds)) return true;
+        if (academicForm.department !== savedAcademicSnapshot.department) return true;
+        if (academicForm.campus !== savedAcademicSnapshot.campus) return true;
         return !areStringArraysEqual(
             serializeClassesForCompare(academicForm.classes),
             serializeClassesForCompare(savedAcademicSnapshot.classes)
@@ -350,10 +340,48 @@ export default function ProfilePage() {
         setAcademicError('');
     }
 
-    function handleRemoveLegacySection(sectionId) {
+    const [catalog, setCatalog] = useState([]);
+    const [catalogLoading, setCatalogLoading] = useState(false);
+    const [catalogError, setCatalogError] = useState('');
+    const [academicWarnings, setAcademicWarnings] = useState(null);
+
+    const reloadCatalog = useCallback(function () {
+        if (!isStudent) return;
+        setCatalogLoading(true);
+        setCatalogError('');
+        getJson('/course-sections')
+            .then(function (data) {
+                setCatalog(Array.isArray(data?.courseSections) ? data.courseSections : []);
+            })
+            .catch(function (err) {
+                setCatalogError(err?.message || 'Unable to load course sections.');
+            })
+            .finally(function () {
+                setCatalogLoading(false);
+            });
+    }, [isStudent]);
+
+    useEffect(function () {
+        reloadCatalog();
+    }, [reloadCatalog]);
+
+    function handleSectionIdsChange(sectionIds) {
+        setAcademicForm(function (prev) {
+            return Object.assign({}, prev, { sectionIds: sectionIds });
+        });
+        setAcademicErrors(function (prev) {
+            if (!prev.sectionIds) return prev;
+            const next = Object.assign({}, prev);
+            delete next.sectionIds;
+            return next;
+        });
+        setAcademicError('');
+    }
+
+    function handleRemoveUnassigned(sectionId) {
         setAcademicForm(function (prev) {
             return Object.assign({}, prev, {
-                legacySections: prev.legacySections.filter(function (sec) { return sec.id !== sectionId; }),
+                sectionIds: prev.sectionIds.filter(function (id) { return id !== sectionId; }),
             });
         });
         setAcademicError('');
@@ -363,18 +391,17 @@ export default function ProfilePage() {
         event.preventDefault();
         if (savingAcademic) return;
 
-        if (hasPendingClassDraft) {
+        if (!isStudent && hasPendingClassDraft) {
             setAcademicError('Click Add or Save on your in-progress class entry before saving academic details.');
             return;
         }
 
-        const scheduleError = validateClassRows(
-            academicForm.classes,
-            academicForm.legacySections
-        );
-        if (scheduleError) {
-            setAcademicError(scheduleError);
-            return;
+        if (!isStudent) {
+            const scheduleError = validateClassRows(academicForm.classes);
+            if (scheduleError) {
+                setAcademicError(scheduleError);
+                return;
+            }
         }
 
         const nextErrors = {};
@@ -413,20 +440,16 @@ export default function ProfilePage() {
                 room: entry.room,
             };
         });
-        const preservedSectionIds = academicForm.legacySections.map(function (sec) { return sec.id; });
-
         const payload = isStudent
             ? {
                 program: academicForm.program.trim(),
                 yearLevel: academicForm.yearLevel,
-                classes: serializedClasses,
-                preservedSectionIds: preservedSectionIds,
+                sectionIds: academicForm.sectionIds,
             }
             : {
                 department: academicForm.department,
                 campus: academicForm.campus,
                 classes: serializedClasses,
-                preservedSectionIds: preservedSectionIds,
             };
 
         setSavingAcademic(true);
@@ -434,6 +457,9 @@ export default function ProfilePage() {
         try {
             const res = await updateAcademic(payload);
             if (!res.ok) {
+                if (res.code === 'section_unavailable' || res.code === 'section_unassigned') {
+                    reloadCatalog();
+                }
                 if (res.fieldErrors && Object.keys(res.fieldErrors).length) {
                     setAcademicAttempt(function (count) { return count + 1; });
                     setAcademicErrors(normalizeFieldErrors(res.fieldErrors));
@@ -446,11 +472,8 @@ export default function ProfilePage() {
             setSavedCourseSections(sections);
             setAcademicForm(buildAcademicForm(res.user, sections));
             setAcademicErrors({});
-            if (isStudent && res.matchedExistingCount > 0) {
-                setFeedback(`Academic details saved. Matched ${res.matchedExistingCount} ${res.matchedExistingCount === 1 ? 'course' : 'courses'} with faculty records.`);
-            } else {
-                setFeedback('Academic details saved.');
-            }
+            setAcademicWarnings(res.warnings || null);
+            setFeedback('Academic details saved.');
         } finally {
             setSavingAcademic(false);
         }
@@ -554,7 +577,63 @@ export default function ProfilePage() {
         );
     }
 
-    const totalClassCount = academicForm.classes.length + academicForm.legacySections.length;
+    const totalClassCount = isStudent ? academicForm.sectionIds.length : academicForm.classes.length;
+    const unassignedSections = useMemo(function () {
+        if (!isStudent) return [];
+        const selectedSet = new Set(academicForm.sectionIds);
+        return (savedCourseSections || []).filter(function (sec) {
+            return !sec.facultyId && selectedSet.has(sec.id);
+        });
+    }, [isStudent, savedCourseSections, academicForm.sectionIds]);
+
+    const liveWarnings = useMemo(function () {
+        if (!isStudent) {
+            return { droppedWithBookings: [], overlappingAppointments: [] };
+        }
+        const selectedSet = new Set(academicForm.sectionIds);
+        const activeAppts = (appointments || []).filter(function (appt) {
+            return appt.status === 'pending' || appt.status === 'confirmed';
+        });
+        const droppedWithBookings = [];
+        for (const sec of savedCourseSections || []) {
+            if (selectedSet.has(sec.id)) continue;
+            const matching = activeAppts.filter(function (appt) {
+                return appt.type === 'course-specific' && (
+                    appt.sectionId === sec.id ||
+                    String(appt.courseCode || '').toUpperCase() === String(sec.courseCode || '').toUpperCase()
+                );
+            });
+            if (matching.length > 0) {
+                droppedWithBookings.push({
+                    sectionId: sec.id,
+                    courseCode: sec.courseCode,
+                    section: sec.section,
+                    appointmentCount: matching.length,
+                });
+            }
+        }
+        const selectedSections = catalog
+            .filter(function (sec) { return selectedSet.has(sec.id); })
+            .concat(unassignedSections);
+        const slotMap = new Map((slots || []).map(function (s) { return [s.id, s]; }));
+        const overlappingAppointments = [];
+        for (const appt of activeAppts) {
+            const slot = slotMap.get(appt.slotId) || { date: appt.date, start: appt.start, end: appt.end };
+            const conflict = findSlotClassConflict(slot, selectedSections);
+            if (conflict) {
+                overlappingAppointments.push({
+                    sectionId: conflict.id,
+                    courseCode: conflict.courseCode,
+                    section: conflict.section,
+                    appointmentId: appt.id,
+                    date: slot.date,
+                    start: slot.start,
+                    end: slot.end,
+                });
+            }
+        }
+        return { droppedWithBookings: droppedWithBookings, overlappingAppointments: overlappingAppointments };
+    }, [isStudent, academicForm.sectionIds, savedCourseSections, appointments, slots, catalog, unassignedSections]);
     const displayPronouns = (activeTab === 'personal' ? personalForm.pronouns : (profileUser?.pronouns || '')).trim();
     const affiliation = isStudent
         ? (academicForm.program.trim() || (profileUser?.program && profileUser.program !== 'Undeclared' ? profileUser.program : ''))
@@ -886,17 +965,74 @@ export default function ProfilePage() {
 
                         <hr className="divider" />
 
-                        <ClassScheduleEditor
-                            key={academicResetKey}
-                            role={role}
-                            classes={academicForm.classes}
-                            legacySections={academicForm.legacySections}
-                            onChange={handleClassesChange}
-                            onRemoveLegacy={handleRemoveLegacySection}
-                            onPendingDraftChange={setHasPendingClassDraft}
-                            disabled={savingAcademic}
-                            collapsible
-                        />
+                        {isStudent ? (
+                            <>
+                                <CourseSectionSelector
+                                    selectedIds={academicForm.sectionIds}
+                                    onChange={handleSectionIdsChange}
+                                    unassignedSections={unassignedSections}
+                                    onRemoveUnassigned={handleRemoveUnassigned}
+                                    catalog={catalog}
+                                    catalogLoading={catalogLoading}
+                                    catalogError={catalogError}
+                                    onRetryCatalog={reloadCatalog}
+                                    disabled={savingAcademic}
+                                    error={academicErrors.sectionIds}
+                                />
+                                {(liveWarnings.droppedWithBookings.length > 0 || liveWarnings.overlappingAppointments.length > 0) && (
+                                    <div className="academic-warning-box" role="status">
+                                        <strong>Heads up about your existing consultations</strong>
+                                        <ul>
+                                            {liveWarnings.droppedWithBookings.map(function (item) {
+                                                return (
+                                                    <li key={`drop-${item.sectionId}`}>
+                                                        Dropping {item.courseCode} · {item.section} leaves {item.appointmentCount} active course-specific {item.appointmentCount === 1 ? 'consultation' : 'consultations'} in place.
+                                                    </li>
+                                                );
+                                            })}
+                                            {liveWarnings.overlappingAppointments.map(function (item) {
+                                                return (
+                                                    <li key={`overlap-${item.appointmentId}-${item.sectionId}`}>
+                                                        {item.courseCode} · {item.section} overlaps your {item.date} ({item.start}–{item.end}) consultation.
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </div>
+                                )}
+                                {academicWarnings && (academicWarnings.droppedWithBookings?.length > 0 || academicWarnings.overlappingAppointments?.length > 0) && (
+                                    <div className="academic-warning-box" role="status">
+                                        <strong>Saved with active consultation notices</strong>
+                                        <ul>
+                                            {(academicWarnings.droppedWithBookings || []).map(function (item) {
+                                                return (
+                                                    <li key={`saved-drop-${item.sectionId}`}>
+                                                        {item.courseCode} · {item.section} was dropped while {item.appointmentCount} active {item.appointmentCount === 1 ? 'consultation remains' : 'consultations remain'} scheduled.
+                                                    </li>
+                                                );
+                                            })}
+                                            {(academicWarnings.overlappingAppointments || []).map(function (item) {
+                                                return (
+                                                    <li key={`saved-overlap-${item.appointmentId}-${item.sectionId}`}>
+                                                        {item.courseCode} · {item.section} overlaps your {item.date} ({item.start}–{item.end}) consultation.
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <ClassScheduleEditor
+                                key={academicResetKey}
+                                role={role}
+                                classes={academicForm.classes}
+                                onChange={handleClassesChange}
+                                onPendingDraftChange={setHasPendingClassDraft}
+                                disabled={savingAcademic}
+                                collapsible
+                            />
+                        )}
 
                         <div className="profile-form-footer">
                             <div className="profile-form-actions">

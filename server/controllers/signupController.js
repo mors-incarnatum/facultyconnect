@@ -30,6 +30,7 @@ function parseAccountData(rawBody) {
         campus: typeof body.campus === 'string' && body.campus.trim() ? body.campus.trim() : 'Manila',
         program: typeof body.program === 'string' && body.program.trim() ? body.program.trim() : 'Undeclared',
         yearLevel: typeof body.yearLevel === 'string' ? body.yearLevel.trim() : '',
+        sectionIds: Array.isArray(body.sectionIds) ? body.sectionIds : [],
         classes: Array.isArray(body.classes) ? body.classes : [],
         password: typeof body.password === 'string' ? body.password : ''
     };
@@ -70,6 +71,7 @@ async function createFacultyAccount(accountData) {
 
     if (!faculty) return null;
     let scheduleCreated = false;
+    let syncResult = null;
     try {
         const schedule = await db.insertOne(Schedule, {
             facultyId: facultyId,
@@ -83,11 +85,10 @@ async function createFacultyAccount(accountData) {
         scheduleCreated = true;
 
         if (accountData.classes.length) {
-            const syncResult = await courseSectionSync.syncFacultyClasses({
+            syncResult = await courseSectionSync.syncFacultyClasses({
                 facultyId: facultyId,
                 term: classPolicy.CURRENT_TERM,
-                classes: accountData.classes,
-                preservedSectionIds: []
+                classes: accountData.classes
             });
             if (!syncResult.ok) {
                 await db.deleteOne(Schedule, { facultyId: facultyId });
@@ -95,6 +96,7 @@ async function createFacultyAccount(accountData) {
                 return {
                     conflict: true,
                     status: syncResult.status || 409,
+                    code: syncResult.code,
                     error: syncResult.error,
                     fieldErrors: syncResult.fieldErrors || { classes: syncResult.error }
                 };
@@ -112,6 +114,13 @@ async function createFacultyAccount(accountData) {
             }
         };
     } catch (err) {
+        if (syncResult && syncResult.ok) {
+            await courseSectionSync.rollbackFacultySync({
+                facultyId: facultyId,
+                createdSectionIds: syncResult.createdSectionIds,
+                updatedSnapshots: syncResult.updatedSnapshots
+            });
+        }
         if (scheduleCreated) {
             await db.deleteOne(Schedule, { facultyId: facultyId });
         }
@@ -136,24 +145,25 @@ async function createStudentAccount(accountData) {
     if (!student) return null;
 
     try {
-        if (accountData.classes.length) {
-            const syncResult = await courseSectionSync.syncStudentClasses({
+        if (accountData.sectionIds.length > 0) {
+            const syncResult = await courseSectionSync.syncStudentSelectedSections({
                 studentId: studentId,
                 term: classPolicy.CURRENT_TERM,
-                classes: accountData.classes,
-                preservedSectionIds: [],
+                sectionIds: accountData.sectionIds,
                 previousSectionIds: []
             });
             if (!syncResult.ok) {
                 await db.deleteOne(Student, { id: studentId });
                 return {
                     conflict: true,
-                    status: syncResult.status || 400,
+                    status: syncResult.status || 409,
+                    code: syncResult.code,
                     error: syncResult.error,
-                    fieldErrors: syncResult.fieldErrors || { classes: syncResult.error }
+                    fieldErrors: syncResult.fieldErrors || { sectionIds: syncResult.error }
                 };
             }
             await db.updateOne(Student, { id: studentId }, { $set: { enrolledSectionIds: syncResult.sectionIds } });
+            student.enrolledSectionIds = syncResult.sectionIds;
         }
         return { user: sessionAuth.safeUser(student) };
     } catch (err) {
@@ -183,7 +193,7 @@ const signupController = {
     /* validates the registration request and creates a student or faculty account */
     postRegister: validation.withValidation([
         validation.validateBody(
-            ['role', 'name', 'email', 'department', 'campus', 'program', 'yearLevel', 'classes', 'password', 'confirmPassword'],
+            ['role', 'name', 'email', 'department', 'campus', 'program', 'yearLevel', 'sectionIds', 'classes', 'password', 'confirmPassword'],
             ['role', 'name', 'email', 'password', 'confirmPassword'],
             {
                 role: 16,
@@ -193,6 +203,7 @@ const signupController = {
                 campus: 20,
                 program: 120,
                 yearLevel: 40,
+                sectionIds: 'array',
                 classes: 'array',
                 password: 256,
                 confirmPassword: 256
@@ -219,7 +230,9 @@ const signupController = {
             const runCreate = function () {
                 return createAccountWithRetry(createAccount, accountData);
             };
-            const account = accountData.classes.length
+            const shouldSerializeSections = (accountData.role === 'student' && accountData.sectionIds.length)
+                || (accountData.role === 'faculty' && accountData.classes.length);
+            const account = shouldSerializeSections
                 ? await serializeSlotWrite(['sections:' + classPolicy.CURRENT_TERM], runCreate)
                 : await runCreate();
 
@@ -229,6 +242,7 @@ const signupController = {
             if (account.conflict) {
                 return res.status(account.status || 409).send({
                     ok: false,
+                    code: account.code,
                     error: account.error,
                     fieldErrors: account.fieldErrors || {}
                 });
@@ -249,7 +263,10 @@ const signupController = {
         res.set('Cache-Control', 'no-store');
         try {
             const email = req.query.email.trim().toLowerCase();
-            const existing = await db.findOne(User, { email: email }, 'id', { lean: true });
+            const existing = await db.findOne(User, { email: email }, 'id', {
+                lean: true,
+                collation: { locale: 'en', strength: 2 }
+            });
             return res.send({ ok: true, available: !existing });
         } catch (err) {
             return httpErrors.respondError(res, err, 'Unable to check email availability.');

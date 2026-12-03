@@ -11,6 +11,7 @@ const projections = require('../utils/projections.js');
 const { findAppointments } = require('../services/appointmentService.js');
 const presentation = require('../utils/presentation.js');
 const enrollment = require('../utils/enrollment.js');
+const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
 
@@ -50,11 +51,11 @@ const profileController = {
             var dept = typeof req.query.dept === 'string' ? req.query.dept.trim() : '';
             var query = dept ? { department: dept } : {};
 
-            var allSections = await db.findMany(CourseSection, {}, '-_id -__v', { lean: true });
+            var allSections = await db.findMany(CourseSection, { term: classPolicy.CURRENT_TERM }, '-_id -__v', { lean: true });
 
             // fetch matching faculty summaries and attach derived courses/subjects from CourseSection
             var facultyDocs = await db.findMany(Faculty, query, FACULTY_SUMMARY_PROJECTION, { lean: true });
-            var facultyList = enrollment.attachFacultyTeachingFields(facultyDocs, allSections);
+            var facultyList = enrollment.attachFacultyTeachingFields(facultyDocs, allSections, classPolicy.CURRENT_TERM);
 
             // filter in memory across name, department, derived subjects/courses, and specialties
             var results = facultyList.filter(function (f) {
@@ -94,11 +95,11 @@ const profileController = {
                 // load faculty member's slots and taught course sections in parallel
                 var related = await Promise.all([
                     db.findMany(Slot, { facultyId: req.params.id }, '-_id -__v'),
-                    db.findMany(CourseSection, { facultyId: req.params.id }, 'facultyId courseCode courseName -_id', { lean: true })
+                    db.findMany(CourseSection, { facultyId: req.params.id, term: classPolicy.CURRENT_TERM }, 'facultyId courseCode courseName term -_id', { lean: true })
                 ]);
                 var slots = related[0];
                 var sections = related[1];
-                var enrichedFaculty = enrollment.attachFacultyTeachingFields([result], sections)[0];
+                var enrichedFaculty = enrollment.attachFacultyTeachingFields([result], sections, classPolicy.CURRENT_TERM)[0];
                 var slotIds = slots.map(function (slot) { return slot.id; });
                 var appointments = await findAppointments({ slotId: { $in: slotIds } }, null, slots);
                 var occupiedSlots = appointments.filter(function (appointment) {
@@ -129,6 +130,54 @@ const profileController = {
             });
         } catch (err) {
             return httpErrors.respondError(res, err, 'Unable to load faculty profile.');
+        }
+    }),
+
+    /*
+        executed when client requests `GET /api/course-sections`
+        lists published course sections for the current term with public faculty summary
+    */
+    getCourseSections: validation.withValidation([
+        validation.validateQuery([], [], {})
+    ], async function (req, res) {
+        try {
+            var sections = await db.findMany(
+                CourseSection,
+                { term: classPolicy.CURRENT_TERM, facultyId: { $ne: '' } },
+                '-_id -__v',
+                { lean: true }
+            );
+            var facultyIds = Array.from(new Set(sections.map(function (sec) { return sec.facultyId; }).filter(Boolean)));
+            var facultyDocs = facultyIds.length
+                ? await db.findMany(Faculty, { id: { $in: facultyIds } }, 'id name department avatar -_id', { lean: true })
+                : [];
+            var facultyById = {};
+            facultyDocs.forEach(function (f) {
+                facultyById[f.id] = f;
+            });
+
+            var courseSections = sections.slice().sort(function (a, b) {
+                var codeCmp = String(a.courseCode || '').localeCompare(String(b.courseCode || ''));
+                if (codeCmp !== 0) {
+                    return codeCmp;
+                }
+                return String(a.section || '').localeCompare(String(b.section || ''));
+            }).map(function (sec) {
+                var fac = facultyById[sec.facultyId] || null;
+                return Object.assign({}, sec, {
+                    facultyName: fac ? fac.name : '',
+                    facultyDepartment: fac ? fac.department : '',
+                    facultyAvatar: fac ? fac.avatar : ''
+                });
+            });
+
+            return res.send({
+                ok: true,
+                term: classPolicy.CURRENT_TERM,
+                courseSections: courseSections
+            });
+        } catch (err) {
+            return httpErrors.respondError(res, err, 'Unable to load course sections.');
         }
     })
 

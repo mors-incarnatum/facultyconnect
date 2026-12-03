@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import Field from './Field.jsx';
-import { formatSectionSchedule } from '../utils/enrollment.js';
 import {
     CAMPUSES,
     CLASS_INTERVALS,
@@ -47,9 +46,7 @@ function hasAnyDraftValue(draft) {
 export default function ClassScheduleEditor({
     role,
     classes = [],
-    legacySections = [],
     onChange,
-    onRemoveLegacy,
     onPendingDraftChange,
     disabled = false,
     collapsible = false,
@@ -65,12 +62,11 @@ export default function ClassScheduleEditor({
 
     const isStudent = role === 'student';
     const heading = isStudent ? 'Your enrollment' : 'Your teaching load';
-    const totalCount = classes.length + legacySections.length;
+    const totalCount = classes.length;
     const isPanelVisible = !collapsible || panelOpen || editingIndex !== null || totalCount === 0;
-    const scheduleError = validateClassRows(classes, legacySections);
+    const scheduleError = validateClassRows(classes);
     const occupiedEntries = classes
-        .filter(function (_entry, index) { return index !== editingIndex; })
-        .concat(legacySections);
+        .filter(function (_entry, index) { return index !== editingIndex; });
     const intervalConflicts = new Map(CLASS_INTERVALS.map(function (item) {
         const conflict = draft.meetingDays
             ? findClassScheduleConflict({
@@ -172,11 +168,7 @@ export default function ClassScheduleEditor({
                 && entry.courseCode.toUpperCase() === candidate.courseCode
                 && entry.section.toUpperCase() === candidate.section;
         });
-        const duplicateLegacy = legacySections.some(function (sec) {
-            return String(sec.courseCode || '').toUpperCase() === candidate.courseCode
-                && String(sec.section || '').toUpperCase() === candidate.section;
-        });
-        if (duplicateEditable || duplicateLegacy) {
+        if (duplicateEditable) {
             return {
                 ok: false,
                 fieldErrors: { courseCode: 'Already listed.', section: 'Already listed.' },
@@ -209,7 +201,7 @@ export default function ClassScheduleEditor({
             : classes.map(function (entry, idx) {
                 return idx === editingIndex ? result.candidate : entry;
             });
-        const scheduleError = validateClassRows(nextClasses, legacySections);
+        const scheduleError = validateClassRows(nextClasses);
         if (scheduleError) {
             setRowError(scheduleError);
             return;
@@ -334,42 +326,6 @@ export default function ClassScheduleEditor({
                 </p>
             ) : (
                 <ul className="class-rows">
-                    {legacySections.map(function (sec) {
-                        const raw = sec.rawSection || sec;
-                        const label = `${sec.courseCode} ${sec.section}`;
-                        return (
-                            <li key={sec.id} className="class-row">
-                                <div className="class-row-info">
-                                    <div className="class-row-title">
-                                        <strong>{sec.courseCode}</strong>
-                                        <span className="class-row-section">{sec.section}</span>
-                                        {sec.courseName && sec.courseName !== sec.courseCode && (
-                                            <span className="muted small">{sec.courseName}</span>
-                                        )}
-                                    </div>
-                                    <div className="class-row-meta muted small">
-                                        {formatSectionSchedule(raw) || 'Existing schedule'} · Existing schedule
-                                    </div>
-                                </div>
-                                <div className="class-row-actions">
-                                    {typeof onRemoveLegacy === 'function' && (
-                                        <button
-                                            type="button"
-                                            className="btn sm btn-ghost-danger"
-                                            disabled={disabled}
-                                            aria-label={`Remove ${label}`}
-                                            onClick={function () {
-                                                onRemoveLegacy(sec.id);
-                                                setStatusMessage(`Removed ${sec.courseCode} · ${sec.section}.`);
-                                            }}
-                                        >
-                                            Remove
-                                        </button>
-                                    )}
-                                </div>
-                            </li>
-                        );
-                    })}
                     {classes.map(function (entry, index) {
                         const label = `${entry.courseCode} ${entry.section}`;
                         const isEditing = editingIndex === index;

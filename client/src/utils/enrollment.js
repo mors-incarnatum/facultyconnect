@@ -16,8 +16,14 @@ export function weekdayOfIso(isoDate) {
         return '';
     }
     const parts = isoDate.split('-').map(Number);
-    const date = new Date(parts[0], parts[1] - 1, parts[2]);
-    return WEEKDAYS[date.getDay()] || '';
+    const year = parts[0];
+    const month = parts[1];
+    const day = parts[2];
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+        return '';
+    }
+    return WEEKDAYS[date.getUTCDay()] || '';
 }
 
 export function formatSectionDays(days) {
@@ -31,19 +37,7 @@ export function getSectionMeetings(sec) {
     if (!sec) {
         return [];
     }
-    if (Array.isArray(sec.meetings) && sec.meetings.length) {
-        return sec.meetings;
-    }
-    return (Array.isArray(sec.days) ? sec.days : []).map(function (day) {
-        return {
-            day: day,
-            start: sec.start,
-            end: sec.end,
-            mode: 'in-person',
-            campus: sec.campus,
-            room: sec.room,
-        };
-    });
+    return Array.isArray(sec.meetings) ? sec.meetings : [];
 }
 
 export function formatSectionSchedule(sec) {

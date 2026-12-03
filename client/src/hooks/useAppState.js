@@ -427,14 +427,14 @@ export function useAppState() {
     const updateAcademic = useCallback(async function (payload) {
         const result = await accounts.updateAcademic(payload);
         if (result.ok) {
-            if (Array.isArray(result.courseSections)) {
+            if (session?.role === 'faculty' && Array.isArray(result.courseSections)) {
                 setCourseSections(result.courseSections);
             }
             markWorkspaceDataChanged();
             await refreshWorkspace(null, null, { force: true });
         }
         return result;
-    }, [accounts.updateAcademic, markWorkspaceDataChanged, refreshWorkspace]);
+    }, [accounts.updateAcademic, markWorkspaceDataChanged, refreshWorkspace, session?.role]);
 
     const authContext = useMemo(function () {
         return {

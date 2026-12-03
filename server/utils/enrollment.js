@@ -9,8 +9,14 @@ function weekdayOfIso(isoDate) {
         return '';
     }
     var parts = isoDate.split('-').map(Number);
-    var date = new Date(parts[0], parts[1] - 1, parts[2]);
-    return WEEKDAYS[date.getDay()] || '';
+    var year = parts[0];
+    var month = parts[1];
+    var day = parts[2];
+    var date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+        return '';
+    }
+    return WEEKDAYS[date.getUTCDay()] || '';
 }
 
 /*
@@ -63,11 +69,7 @@ function findClassScheduleConflict(slot, enrolledSections) {
     }
     for (var i = 0; i < enrolledSections.length; i++) {
         var sec = enrolledSections[i];
-        var meetings = Array.isArray(sec.meetings) && sec.meetings.length
-            ? sec.meetings
-            : (Array.isArray(sec.days) ? sec.days.map(function (day) {
-                return { day: day, start: sec.start, end: sec.end };
-            }) : []);
+        var meetings = Array.isArray(sec.meetings) ? sec.meetings : [];
         for (var meetingIndex = 0; meetingIndex < meetings.length; meetingIndex++) {
             var meeting = meetings[meetingIndex];
             if (meeting.day === dayName && meeting.start < slot.end && slot.start < meeting.end) {
@@ -87,12 +89,15 @@ function findClassScheduleConflict(slot, enrolledSections) {
     derives `courses` (unique course codes) and `subjects` (unique course titles)
     from `CourseSection` records and attaches them to plain faculty objects
 */
-function attachFacultyTeachingFields(facultyList, courseSections) {
+function attachFacultyTeachingFields(facultyList, courseSections, term) {
     var byFaculty = {};
     var sections = courseSections || [];
     for (var i = 0; i < sections.length; i++) {
         var sec = sections[i];
         if (!sec || !sec.facultyId) {
+            continue;
+        }
+        if (term && sec.term !== term) {
             continue;
         }
         if (!byFaculty[sec.facultyId]) {

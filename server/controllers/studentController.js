@@ -23,6 +23,7 @@ const clock = require('../utils/clock.js');
 
 const presentation = require('../utils/presentation.js');
 const enrollment = require('../utils/enrollment.js');
+const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
@@ -264,7 +265,9 @@ async function createStudentAppointment(req, res) {
                 }
 
                 // Recheck consultation eligibility and class conflicts against current records.
-                var allSections = await db.findMany(CourseSection, {}, '-__v');
+                var allSections = (student.enrolledSectionIds && student.enrolledSectionIds.length)
+                    ? await db.findMany(CourseSection, { id: { $in: student.enrolledSectionIds } }, '-_id -__v', { lean: true })
+                    : [];
                 var enrolled = enrollment.getEnrolledSections(student, allSections);
                 var faculty = fields.consultationType === 'general'
                     ? await db.findOne(Faculty, { id: slot.facultyId, offersGeneralConsultations: true }, 'id')
@@ -474,8 +477,8 @@ const studentController = {
 
             var student = await db.findOne(Student, { id: studentId }, 'id enrolledTerm enrolledSectionIds -_id');
             if (!student) return res.status(404).send({ ok: false, error: 'Student account not found.' });
-            var term = requestedTerm || (student && student.enrolledTerm) || 'Term 1, AY 2026–2027';
-            var allSections = await db.findMany(CourseSection, term ? { term: term } : {}, '-__v');
+            var term = requestedTerm || (student && student.enrolledTerm) || classPolicy.CURRENT_TERM;
+            var allSections = await db.findMany(CourseSection, term ? { term: term } : {}, '-_id -__v');
 
             return res.send({
                 ok: true,
@@ -501,19 +504,21 @@ const studentController = {
 
             var slot = await db.findOne(Slot, { id: slotId }, '-_id -__v', { lean: true });
             if (slot == null) {
-                return res.send({ available: false, slot: null, holder: null, studentConflict: false, isTermFaculty: true, classConflict: null, consultationTypes: [], eligibleCourseSections: [] });
+                return res.send({ available: false, slot: null, holder: null, studentConflict: false, isTermFaculty: false, classConflict: null, consultationTypes: [], eligibleCourseSections: [] });
             }
 
             var now = new Date();
             var holder = await findActiveSlotHolder(slotId, slot, now);
             var conflictAppt = await findStudentOverlappingAppointment(studentId, slot, now);
 
-            var isTermFaculty = true;
+            var isTermFaculty = false;
             var classConflict = null;
             var eligibleCourseSections = [];
             var student = await db.findOne(Student, { id: studentId }, 'id enrolledTerm enrolledSectionIds -_id');
             if (student != null) {
-                var allSections = await db.findMany(CourseSection, {}, '-_id -__v');
+                var allSections = (student.enrolledSectionIds && student.enrolledSectionIds.length)
+                    ? await db.findMany(CourseSection, { id: { $in: student.enrolledSectionIds } }, '-_id -__v', { lean: true })
+                    : [];
                 var enrolled = enrollment.getEnrolledSections(student, allSections);
                 eligibleCourseSections = enrolled.filter(function (section) {
                     return section.facultyId === slot.facultyId;
@@ -637,8 +642,4 @@ const studentController = {
 
 };
 
-/*
-    exports the object `studentController` (defined above)
-    when another script imports from this file
-*/
 module.exports = studentController;

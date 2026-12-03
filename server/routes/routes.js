@@ -68,6 +68,9 @@ app.post('/logout',
 /* Search the public faculty directory. */
 app.get('/faculty',
     profileController.getFacultySearch);
+/* List published course sections for the current term. */
+app.get('/course-sections',
+    profileController.getCourseSections);
 /* Load the authenticated faculty member's workspace data. */
 app.get('/faculty/workspace',
     auth.requireAuth('faculty'),

@@ -33,6 +33,28 @@ function modelForRole(role) {
     return role === 'faculty' ? Faculty : Student;
 }
 
+async function enrichSectionsWithFaculty(sections) {
+    if (!Array.isArray(sections) || !sections.length) {
+        return [];
+    }
+    const facultyIds = Array.from(new Set(sections.map(function (sec) { return sec.facultyId; }).filter(Boolean)));
+    const facultyDocs = facultyIds.length
+        ? await db.findMany(Faculty, { id: { $in: facultyIds } }, 'id name department avatar -_id', { lean: true })
+        : [];
+    const facultyById = {};
+    facultyDocs.forEach(function (f) {
+        facultyById[f.id] = f;
+    });
+    return sections.map(function (sec) {
+        const fac = sec.facultyId ? facultyById[sec.facultyId] : null;
+        return Object.assign({}, sec, {
+            facultyName: fac ? fac.name : '',
+            facultyDepartment: fac ? fac.department : '',
+            facultyAvatar: fac ? fac.avatar : ''
+        });
+    });
+}
+
 const accountController = {
     /* loads the authenticated user's full profile and linked CourseSection records */
     getProfile: validation.withValidation([
@@ -49,12 +71,23 @@ const accountController = {
             let courseSections = [];
             if (req.actor.role === 'student') {
                 const sectionIds = Array.isArray(user.enrolledSectionIds) ? user.enrolledSectionIds : [];
-                courseSections = sectionIds.length
-                    ? await db.findMany(CourseSection, { id: { $in: sectionIds } }, '-_id -__v', { lean: true })
+                const rawSections = sectionIds.length
+                    ? await db.findMany(
+                        CourseSection,
+                        { id: { $in: sectionIds }, term: user.enrolledTerm || classPolicy.CURRENT_TERM },
+                        '-_id -__v',
+                        { lean: true }
+                    )
                     : [];
+                courseSections = await enrichSectionsWithFaculty(rawSections);
             } else {
                 user.offersGeneralConsultations = user.offersGeneralConsultations === true;
-                courseSections = await db.findMany(CourseSection, { facultyId: req.actor.id }, '-_id -__v', { lean: true });
+                courseSections = await db.findMany(
+                    CourseSection,
+                    { facultyId: req.actor.id, term: classPolicy.CURRENT_TERM },
+                    '-_id -__v',
+                    { lean: true }
+                );
             }
 
             return res.send({
@@ -149,12 +182,12 @@ const accountController = {
     postUpdateAcademic: validation.withValidation(function (req) {
         const role = req.actor && req.actor.role === 'faculty' ? 'faculty' : 'student';
         const allowed = role === 'faculty'
-            ? ['department', 'campus', 'classes', 'preservedSectionIds']
-            : ['program', 'yearLevel', 'classes', 'preservedSectionIds'];
+            ? ['department', 'campus', 'classes']
+            : ['program', 'yearLevel', 'sectionIds'];
         const required = role === 'faculty' ? ['department', 'campus'] : [];
         const limits = role === 'faculty'
-            ? { department: 120, campus: 20, classes: 'array', preservedSectionIds: 'array' }
-            : { program: 120, yearLevel: 40, classes: 'array', preservedSectionIds: 'array' };
+            ? { department: 120, campus: 20, classes: 'array' }
+            : { program: 120, yearLevel: 40, sectionIds: 'array' };
         return [validation.validateBody(allowed, required, limits, validation.academicUpdateCheck(role))];
     }, async function (req, res) {
         res.set('Cache-Control', 'no-store');
@@ -162,27 +195,26 @@ const accountController = {
             const actorId = req.actor.id;
             const role = req.actor.role;
             const body = req.body || {};
+            const lockKeys = role === 'faculty'
+                ? ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, 'faculty:' + actorId]
+                : ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, 'student:' + actorId];
 
-            return await serializeSlotWrite([
-                'academic:' + actorId,
-                'sections:' + classPolicy.CURRENT_TERM
-            ], async function () {
+            return await serializeSlotWrite(lockKeys, async function () {
                 if (role === 'student') {
                     const student = await db.findOne(Student, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
                     if (!student) {
                         return res.status(404).send({ ok: false, error: 'Student account not found.' });
                     }
-                    const term = student.enrolledTerm || classPolicy.CURRENT_TERM;
-                    const syncResult = await courseSectionSync.syncStudentClasses({
+                    const syncResult = await courseSectionSync.syncStudentSelectedSections({
                         studentId: actorId,
-                        term: term,
-                        classes: Array.isArray(body.classes) ? body.classes : [],
-                        preservedSectionIds: Array.isArray(body.preservedSectionIds) ? body.preservedSectionIds : [],
+                        term: classPolicy.CURRENT_TERM,
+                        sectionIds: Array.isArray(body.sectionIds) ? body.sectionIds : [],
                         previousSectionIds: Array.isArray(student.enrolledSectionIds) ? student.enrolledSectionIds : []
                     });
                     if (!syncResult.ok) {
                         return res.status(syncResult.status || 400).send({
                             ok: false,
+                            code: syncResult.code,
                             error: syncResult.error,
                             fieldErrors: syncResult.fieldErrors || {}
                         });
@@ -197,21 +229,19 @@ const accountController = {
                         $set: {
                             program: program,
                             yearLevel: yearLevel,
-                            enrolledTerm: term,
+                            enrolledTerm: classPolicy.CURRENT_TERM,
                             enrolledSectionIds: syncResult.sectionIds
                         }
                     });
 
                     const updated = await db.findOne(Student, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
-                    const sections = syncResult.sectionIds.length
-                        ? await db.findMany(CourseSection, { id: { $in: syncResult.sectionIds } }, '-_id -__v', { lean: true })
-                        : [];
+                    const enrichedSections = await enrichSectionsWithFaculty(syncResult.enrolledSections || []);
 
                     return res.send({
                         ok: true,
                         user: updated,
-                        courseSections: sections,
-                        matchedExistingCount: syncResult.matchedExistingCount
+                        courseSections: enrichedSections,
+                        warnings: syncResult.warnings
                     });
                 }
 
@@ -223,8 +253,7 @@ const accountController = {
                 const syncResult = await courseSectionSync.syncFacultyClasses({
                     facultyId: actorId,
                     term: classPolicy.CURRENT_TERM,
-                    classes: Array.isArray(body.classes) ? body.classes : [],
-                    preservedSectionIds: Array.isArray(body.preservedSectionIds) ? body.preservedSectionIds : []
+                    classes: Array.isArray(body.classes) ? body.classes : []
                 });
                 if (!syncResult.ok) {
                     return res.status(syncResult.status || 409).send({
@@ -242,7 +271,12 @@ const accountController = {
                 });
 
                 const updated = await db.findOne(Faculty, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
-                const sections = await db.findMany(CourseSection, { facultyId: actorId }, '-_id -__v', { lean: true });
+                const sections = await db.findMany(
+                    CourseSection,
+                    { facultyId: actorId, term: classPolicy.CURRENT_TERM },
+                    '-_id -__v',
+                    { lean: true }
+                );
 
                 return res.send({
                     ok: true,

@@ -6,11 +6,15 @@ import Field from '../components/Field.jsx';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
 import FormErrorSummary from '../components/FormErrorSummary.jsx';
 import ClassScheduleEditor from '../components/ClassScheduleEditor.jsx';
+import CourseSectionSelector from '../components/CourseSectionSelector.jsx';
+import { getJson } from '../utils/api.js';
+import { formatSectionSchedule } from '../utils/enrollment.js';
 import { validateEmail, utf8ByteLength, normalizeFieldErrors } from '../utils/validation.js';
 import {
     CAMPUSES,
     YEAR_LEVELS,
     formatCompactInterval,
+    hasDistinctCourseName,
     meetingDayLabel,
     modalityLabel,
 } from '../../../shared/classSchedulePolicy.mjs';
@@ -74,9 +78,12 @@ function RegisterPage() {
         confirm: '',
     });
     const [academicByRole, setAcademicByRole] = useState({
-        student: { program: '', yearLevel: '', classes: [] },
+        student: { program: '', yearLevel: '', sectionIds: [] },
         faculty: { department: departments[0], campus: CAMPUSES[0], classes: [] },
     });
+    const [catalog, setCatalog] = useState([]);
+    const [catalogLoading, setCatalogLoading] = useState(false);
+    const [catalogError, setCatalogError] = useState('');
     const [hasPendingClassDraft, setHasPendingClassDraft] = useState(false);
     const [error, setError] = useState('');
     const [errors, setErrors] = useState({});
@@ -92,12 +99,28 @@ function RegisterPage() {
     const currentAcademic = academicByRole[role];
 
     useEffect(function () {
+        reloadCatalog();
         return function () {
             if (emailTimerRef.current) {
                 clearTimeout(emailTimerRef.current);
             }
         };
     }, []);
+
+    function reloadCatalog() {
+        setCatalogLoading(true);
+        setCatalogError('');
+        getJson('/course-sections')
+            .then(function (data) {
+                setCatalog(Array.isArray(data?.courseSections) ? data.courseSections : []);
+            })
+            .catch(function (err) {
+                setCatalogError(err?.message || 'Unable to load course sections.');
+            })
+            .finally(function () {
+                setCatalogLoading(false);
+            });
+    }
 
     function focusHeading() {
         requestAnimationFrame(function () {
@@ -202,6 +225,27 @@ function RegisterPage() {
         setError('');
     }
 
+    function handleSectionIdsChange(sectionIds) {
+        setAcademicByRole(function (prev) {
+            return {
+                ...prev,
+                student: {
+                    ...prev.student,
+                    sectionIds: sectionIds,
+                },
+            };
+        });
+        setErrors(function (prev) {
+            if (!prev.sectionIds) {
+                return prev;
+            }
+            const next = { ...prev };
+            delete next.sectionIds;
+            return next;
+        });
+        setError('');
+    }
+
     function handleRoleChange(nextRole) {
         setRole(nextRole);
         setErrors({});
@@ -232,7 +276,7 @@ function RegisterPage() {
                 setError('');
                 return;
             }
-            if (hasPendingClassDraft) {
+            if (role === 'faculty' && hasPendingClassDraft) {
                 setError('Click Add or Save on your in-progress class entry before continuing, or click Skip for now.');
                 return;
             }
@@ -301,7 +345,7 @@ function RegisterPage() {
                 email: email,
                 program: currentAcademic.program.trim(),
                 yearLevel: currentAcademic.yearLevel,
-                classes: currentAcademic.classes,
+                sectionIds: currentAcademic.sectionIds,
                 password: account.password,
                 confirmPassword: account.confirm,
             };
@@ -309,6 +353,9 @@ function RegisterPage() {
         try {
             const res = await register(payload);
             if (!res.ok) {
+                if (res.code === 'section_unavailable' || res.code === 'section_unassigned') {
+                    reloadCatalog();
+                }
                 if (res.fieldErrors && Object.keys(res.fieldErrors).length) {
                     const normalized = normalizeFieldErrors(res.fieldErrors);
                     const hasAccountField = ['name', 'email', 'password', 'confirm'].some(function (key) {
@@ -544,15 +591,30 @@ function RegisterPage() {
                             </div>
                         )}
 
-                        <ClassScheduleEditor
-                            role={role}
-                            classes={currentAcademic.classes}
-                            onChange={handleClassesChange}
-                            onPendingDraftChange={setHasPendingClassDraft}
-                            disabled={submitting}
-                        />
-                        {errors.classes && (
-                            <div className="form-error" role="alert">{errors.classes}</div>
+                        {role === 'student' ? (
+                            <CourseSectionSelector
+                                selectedIds={currentAcademic.sectionIds}
+                                onChange={handleSectionIdsChange}
+                                catalog={catalog}
+                                catalogLoading={catalogLoading}
+                                catalogError={catalogError}
+                                onRetryCatalog={reloadCatalog}
+                                disabled={submitting}
+                                error={errors.sectionIds}
+                            />
+                        ) : (
+                            <>
+                                <ClassScheduleEditor
+                                    role={role}
+                                    classes={currentAcademic.classes}
+                                    onChange={handleClassesChange}
+                                    onPendingDraftChange={setHasPendingClassDraft}
+                                    disabled={submitting}
+                                />
+                                {errors.classes && (
+                                    <div className="form-error" role="alert">{errors.classes}</div>
+                                )}
+                            </>
                         )}
                     </div>
                 )}
@@ -607,7 +669,28 @@ function RegisterPage() {
                                 </button>
                             </div>
                             <dd>
-                                {currentAcademic.classes.length ? (
+                                {role === 'student' ? (
+                                    currentAcademic.sectionIds.length ? (
+                                        <ul className="review-class-list">
+                                            {currentAcademic.sectionIds.map(function (sectionId) {
+                                                const sec = catalog.find(function (item) { return item.id === sectionId; });
+                                                if (!sec) {
+                                                    return <li key={sectionId}>Section {sectionId}</li>;
+                                                }
+                                                return (
+                                                    <li key={sec.id}>
+                                                        <strong>{sec.courseCode} · {sec.section}</strong>
+                                                        {hasDistinctCourseName(sec) ? ` — ${sec.courseName}` : ''}
+                                                        {sec.facultyName ? ` · ${sec.facultyName}` : ''}
+                                                        {formatSectionSchedule(sec) ? ` · ${formatSectionSchedule(sec)}` : ''}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    ) : (
+                                        'No course sections selected yet'
+                                    )
+                                ) : currentAcademic.classes.length ? (
                                     <ul className="review-class-list">
                                         {currentAcademic.classes.map(function (entry, index) {
                                             return (

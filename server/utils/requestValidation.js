@@ -258,6 +258,14 @@ function loginCheck(body) {
     return Object.keys(fields).length ? fields : null;
 }
 
+function validateSectionIds(sectionIds) {
+    if (!Array.isArray(sectionIds) || sectionIds.length > classPolicy.MAX_CLASS_ROWS
+        || sectionIds.some(function (id) { return typeof id !== 'string' || !ID_PATTERN.test(id); })) {
+        return 'Use valid course section IDs.';
+    }
+    return null;
+}
+
 function registrationCheck(body) {
     const fields = {};
     if (!['student', 'faculty'].includes(body.role)) fields.role = 'Choose a supported account type.';
@@ -286,6 +294,18 @@ function registrationCheck(body) {
         if (body.yearLevel !== undefined && body.yearLevel !== '') {
             fields.yearLevel = 'Year level is only available for student accounts.';
         }
+        if (body.sectionIds !== undefined) {
+            fields.sectionIds = 'Course section selection is only available for student accounts.';
+        }
+        if (body.preservedSectionIds !== undefined) {
+            fields.preservedSectionIds = 'preservedSectionIds is no longer supported.';
+        }
+        if (body.classes !== undefined) {
+            const classError = classPolicy.validateClassRows(body.classes);
+            if (classError) {
+                fields.classes = classError;
+            }
+        }
     }
     if (body.role === 'student') {
         if (body.department !== undefined && body.department !== '') {
@@ -294,17 +314,23 @@ function registrationCheck(body) {
         if (body.campus !== undefined && body.campus !== '') {
             fields.campus = 'Campus is only available for faculty accounts.';
         }
+        if (body.classes !== undefined) {
+            fields.classes = 'Class row creation is only available for faculty accounts.';
+        }
+        if (body.preservedSectionIds !== undefined) {
+            fields.preservedSectionIds = 'preservedSectionIds is no longer supported.';
+        }
         if (body.program !== undefined && (typeof body.program !== 'string' || body.program.trim().length > 120)) {
             fields.program = 'Enter a program name of 120 characters or fewer.';
         }
         if (body.yearLevel !== undefined && body.yearLevel !== '' && (typeof body.yearLevel !== 'string' || !classPolicy.YEAR_LEVELS.includes(body.yearLevel.trim()))) {
             fields.yearLevel = 'Choose a valid year level.';
         }
-    }
-    if (body.classes !== undefined) {
-        const classError = classPolicy.validateClassRows(body.classes);
-        if (classError) {
-            fields.classes = classError;
+        if (body.sectionIds !== undefined) {
+            const sectionError = validateSectionIds(body.sectionIds);
+            if (sectionError) {
+                fields.sectionIds = sectionError;
+            }
         }
     }
     return Object.keys(fields).length ? fields : null;
@@ -373,6 +399,18 @@ function academicUpdateCheck(role) {
                 && (typeof body.yearLevel !== 'string' || !classPolicy.YEAR_LEVELS.includes(body.yearLevel.trim()))) {
                 fields.yearLevel = 'Choose a valid year level.';
             }
+            if (body.classes !== undefined) {
+                fields.classes = 'Class row creation is only available for faculty accounts.';
+            }
+            if (body.preservedSectionIds !== undefined) {
+                fields.preservedSectionIds = 'preservedSectionIds is no longer supported.';
+            }
+            if (body.sectionIds !== undefined) {
+                const sectionError = validateSectionIds(body.sectionIds);
+                if (sectionError) {
+                    fields.sectionIds = sectionError;
+                }
+            }
         } else if (role === 'faculty') {
             if (typeof body.department !== 'string' || !classPolicy.DEPARTMENTS.includes(body.department.trim())) {
                 fields.department = 'Choose a valid department.';
@@ -380,17 +418,17 @@ function academicUpdateCheck(role) {
             if (typeof body.campus !== 'string' || !classPolicy.CAMPUSES.includes(body.campus.trim())) {
                 fields.campus = 'Choose Manila or Laguna.';
             }
-        }
-        if (body.classes !== undefined) {
-            const classError = classPolicy.validateClassRows(body.classes);
-            if (classError) {
-                fields.classes = classError;
+            if (body.sectionIds !== undefined) {
+                fields.sectionIds = 'Course section selection is only available for student accounts.';
             }
-        }
-        if (body.preservedSectionIds !== undefined) {
-            if (!Array.isArray(body.preservedSectionIds) || body.preservedSectionIds.length > 30
-                || body.preservedSectionIds.some(function (id) { return typeof id !== 'string' || !ID_PATTERN.test(id); })) {
-                fields.preservedSectionIds = 'Use valid section IDs.';
+            if (body.preservedSectionIds !== undefined) {
+                fields.preservedSectionIds = 'preservedSectionIds is no longer supported.';
+            }
+            if (body.classes !== undefined) {
+                const classError = classPolicy.validateClassRows(body.classes);
+                if (classError) {
+                    fields.classes = classError;
+                }
             }
         }
         return Object.keys(fields).length ? fields : null;

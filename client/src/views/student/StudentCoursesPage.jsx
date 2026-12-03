@@ -5,6 +5,7 @@ import Avatar from '../../components/Avatar.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import StatusState from '../../components/StatusState.jsx';
 import { formatSectionSchedule } from '../../utils/enrollment.js';
+import { hasDistinctCourseName } from '../../../../shared/classSchedulePolicy.mjs';
 
 export default function StudentCoursesPage() {
     const { user } = useAuthState();
@@ -38,7 +39,7 @@ export default function StudentCoursesPage() {
         <>
             <PageHead
                 title="My enrolled courses"
-                subtitle="Your enrolled course sections and class schedules for this term. Manage your self-entered classes in My profile."
+                subtitle="Your enrolled course sections and class schedules for this term. Manage your enrolled course sections in My profile."
             />
             <section className="card">
                 <div className="section-heading-row">
@@ -57,7 +58,10 @@ export default function StudentCoursesPage() {
                                     const faculty = getFaculty(section.facultyId);
                                     return (
                                         <tr key={section.id}>
-                                            <td><strong>{section.courseCode}</strong><div className="muted small">{section.courseName}</div></td>
+                                            <td>
+                                                <strong>{section.courseCode}</strong>
+                                                {hasDistinctCourseName(section) ? <div className="muted small">{section.courseName}</div> : null}
+                                            </td>
                                             <td>{section.section}</td>
                                             <td>{formatSectionSchedule(section)}</td>
                                             <td>{faculty?.name || 'Faculty assignment pending'}</td>
@@ -72,8 +76,8 @@ export default function StudentCoursesPage() {
                         layout="inline"
                         tone="empty"
                         icon="book"
-                        title="No classes added yet"
-                        description="Add your enrolled classes in My profile to track your schedule and match with term faculty."
+                        title="No enrolled courses yet"
+                        description="Select your enrolled course sections in My profile to track your schedule and match with term faculty."
                     />
                 )}
             </section>

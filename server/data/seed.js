@@ -30,8 +30,15 @@ var LAGUNA_ROOMS = {
 };
 
 function weekdayOf(isoDate) {
+    if (typeof isoDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+        return '';
+    }
     var parts = isoDate.split('-').map(Number);
-    return WEEKDAYS[new Date(parts[0], parts[1] - 1, parts[2]).getDay()];
+    var date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    if (date.getUTCFullYear() !== parts[0] || date.getUTCMonth() !== parts[1] - 1 || date.getUTCDate() !== parts[2]) {
+        return '';
+    }
+    return WEEKDAYS[date.getUTCDay()] || '';
 }
 
 /*
@@ -126,7 +133,23 @@ function buildSeededWeeklyHours(facultyId, manilaRoom, lagunaRoom) {
             weeklyRow('Friday', true, '09:00', '11:00', lagunaRoom, 'Laguna')
         ]
     };
-    return byFaculty[facultyId] || presentation.defaultWeeklyHours(manilaRoom, lagunaRoom);
+    var rows = byFaculty[facultyId] || presentation.defaultWeeklyHours(manilaRoom, lagunaRoom);
+    var taughtSections = (initialData.initialCourseSections || []).filter(function (sec) {
+        return sec.facultyId === facultyId;
+    });
+    return rows.map(function (row) {
+        if (!row.enabled || !Array.isArray(row.intervals)) {
+            return row;
+        }
+        var hasOverlap = row.intervals.some(function (iv) {
+            return taughtSections.some(function (sec) {
+                return (sec.meetings || []).some(function (m) {
+                    return m.day === row.day && m.start < iv.end && iv.start < m.end;
+                });
+            });
+        });
+        return hasOverlap ? Object.assign({}, row, { enabled: false }) : row;
+    });
 }
 
 async function prepareSeedUsers(records, role) {
@@ -233,6 +256,51 @@ const seed = {
                 var passwordHash = await credentials.hashPassword(legacy.pw);
                 await db.updateOne(User, { _id: legacy._id }, { $set: { passwordHash: passwordHash }, $unset: { pw: '' } }, { strict: false });
             }
+        }
+
+        // Idempotent migration for legacy CourseSection records (corrupted term, flat days, or non-canonical meetings)
+        var seededSectionById = {};
+        for (var sIdx = 0; sIdx < data.initialCourseSections.length; sIdx++) {
+            seededSectionById[data.initialCourseSections[sIdx].id] = data.initialCourseSections[sIdx];
+        }
+        var legacySections = await db.findMany(CourseSection, {
+            $or: [
+                { term: 'Term 1, AY 2026?2027' },
+                { days: { $exists: true } },
+                { meetings: { $exists: false } },
+                { meetings: { $size: 0 } },
+                { meetings: { $size: 1 } }
+            ]
+        }, null, { lean: true });
+        for (var ls = 0; ls < legacySections.length; ls++) {
+            var sec = legacySections[ls];
+            var seededMatch = seededSectionById[sec.id];
+            var nextTerm = sec.term === 'Term 1, AY 2026?2027' ? CURRENT_TERM : sec.term;
+            var nextMeetings = seededMatch ? seededMatch.meetings : null;
+            if (!nextMeetings) {
+                var src = Array.isArray(sec.meetings) && sec.meetings.length ? sec.meetings[0] : {};
+                var day = src.day || (Array.isArray(sec.days) && sec.days[0]) || 'Monday';
+                var pairDays = (day === 'Tuesday' || day === 'Friday') ? ['Tuesday', 'Friday'] : ['Monday', 'Thursday'];
+                nextMeetings = pairDays.map(function (d) {
+                    return {
+                        day: d,
+                        start: src.start || sec.start || '09:15',
+                        end: src.end || sec.end || '10:45',
+                        mode: src.mode || 'in-person',
+                        campus: src.campus || sec.campus || 'Manila',
+                        room: (src.room || sec.room || 'GK201').trim()
+                    };
+                });
+            }
+            await db.updateOne(
+                CourseSection,
+                { _id: sec._id },
+                {
+                    $set: { term: nextTerm, meetings: nextMeetings },
+                    $unset: { days: '', start: '', end: '', campus: '', room: '' }
+                },
+                { strict: false }
+            );
         }
     }
 

@@ -559,14 +559,24 @@
       "courseName": "Data Structures and Algorithms",
       "section": "S11",
       "facultyId": "f1",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "09:15",
-      "end": "10:45",
-      "campus": "Manila",
-      "room": "GK201"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        }
+      ]
     },
     {
       "id": "sec02",
@@ -575,14 +585,24 @@
       "courseName": "Algorithms and Complexity",
       "section": "S12",
       "facultyId": "f1",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Laguna",
-      "room": "MRE204"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRE204"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRE204"
+        }
+      ]
     },
     {
       "id": "sec03",
@@ -591,14 +611,24 @@
       "courseName": "Logic Formulation and Introductory Programming",
       "section": "S11",
       "facultyId": "f2",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "GK302B"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        }
+      ]
     },
     {
       "id": "sec04",
@@ -607,14 +637,24 @@
       "courseName": "Programming with Structured Data Types",
       "section": "S12",
       "facultyId": "f2",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "14:30",
-      "end": "16:00",
-      "campus": "Laguna",
-      "room": "MRW102"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRW102"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRW102"
+        }
+      ]
     },
     {
       "id": "sec05",
@@ -623,14 +663,24 @@
       "courseName": "Introduction to Computer Organization and Architecture 1",
       "section": "S11",
       "facultyId": "f3",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "13:00",
-      "end": "14:30",
-      "campus": "Manila",
-      "room": "GK304"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK304"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK304"
+        }
+      ]
     },
     {
       "id": "sec06",
@@ -639,14 +689,24 @@
       "courseName": "Computer Networks",
       "section": "S11",
       "facultyId": "f3",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "09:15",
-      "end": "10:45",
-      "campus": "Laguna",
-      "room": "MRR201"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRR201"
+        },
+        {
+          "day": "Friday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRR201"
+        }
+      ]
     },
     {
       "id": "sec07",
@@ -655,14 +715,24 @@
       "courseName": "Web Application Development",
       "section": "S11",
       "facultyId": "f4",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "13:00",
-      "end": "14:30",
-      "campus": "Laguna",
-      "room": "UH204"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "UH204"
+        },
+        {
+          "day": "Friday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "UH204"
+        }
+      ]
     },
     {
       "id": "sec08",
@@ -671,14 +741,24 @@
       "courseName": "Information Management",
       "section": "S12",
       "facultyId": "f4",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "14:30",
-      "end": "16:00",
-      "campus": "Manila",
-      "room": "V302"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        },
+        {
+          "day": "Thursday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        }
+      ]
     },
     {
       "id": "sec09",
@@ -687,14 +767,24 @@
       "courseName": "Object Oriented Programming",
       "section": "S11",
       "facultyId": "f5",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "14:30",
-      "end": "16:00",
-      "campus": "Manila",
-      "room": "GK306"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Thursday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
     },
     {
       "id": "sec10",
@@ -703,13 +793,24 @@
       "courseName": "Software Engineering",
       "section": "S11",
       "facultyId": "f5",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "10:00",
-      "end": "12:00",
-      "campus": "Manila",
-      "room": "GK306"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
     },
     {
       "id": "sec11",
@@ -718,14 +819,24 @@
       "courseName": "Information Management",
       "section": "S11",
       "facultyId": "f6",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "14:30",
-      "end": "16:00",
-      "campus": "Laguna",
-      "room": "GT109"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "GT109"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "GT109"
+        }
+      ]
     },
     {
       "id": "sec12",
@@ -734,13 +845,24 @@
       "courseName": "Web Application Development",
       "section": "S12",
       "facultyId": "f6",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "13:00",
-      "end": "15:00",
-      "campus": "Manila",
-      "room": "A201"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "A201"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "A201"
+        }
+      ]
     },
     {
       "id": "sec13",
@@ -749,14 +871,24 @@
       "courseName": "Logic Formulation and Introductory Programming",
       "section": "S12",
       "facultyId": "f2",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "09:15",
-      "end": "10:45",
-      "campus": "Manila",
-      "room": "GK302B"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        }
+      ]
     },
     {
       "id": "sec18",
@@ -791,14 +923,24 @@
       "courseName": "Information Management",
       "section": "S13",
       "facultyId": "f4",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "V302"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        }
+      ]
     },
     {
       "id": "sec20",
@@ -807,14 +949,24 @@
       "courseName": "Algorithms and Complexity",
       "section": "S11",
       "facultyId": "f1",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "13:00",
-      "end": "14:30",
-      "campus": "Manila",
-      "room": "GK201"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        }
+      ]
     },
     {
       "id": "sec21",
@@ -826,16 +978,16 @@
       "meetings": [
         {
           "day": "Tuesday",
-          "start": "13:00",
-          "end": "14:30",
+          "start": "12:45",
+          "end": "14:15",
           "mode": "in-person",
           "campus": "Manila",
           "room": "UH201"
         },
         {
           "day": "Friday",
-          "start": "13:00",
-          "end": "14:30",
+          "start": "12:45",
+          "end": "14:15",
           "mode": "in-person",
           "campus": "Manila",
           "room": "UH201"
@@ -849,14 +1001,24 @@
       "courseName": "Advanced Software Engineering",
       "section": "S11",
       "facultyId": "f4",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "09:15",
-      "end": "10:45",
-      "campus": "Manila",
-      "room": "V302"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        }
+      ]
     },
     {
       "id": "sec25",
@@ -865,14 +1027,24 @@
       "courseName": "Advanced Database Systems",
       "section": "S11",
       "facultyId": "f5",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "GK306"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
     },
     {
       "id": "sec26",
@@ -907,14 +1079,24 @@
       "courseName": "ST Elective 1",
       "section": "S11",
       "facultyId": "f1",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "13:00",
-      "end": "14:30",
-      "campus": "Manila",
-      "room": "GK201"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        },
+        {
+          "day": "Friday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        }
+      ]
     },
     {
       "id": "sec34",
@@ -925,9 +1107,17 @@
       "facultyId": "f4",
       "meetings": [
         {
-          "day": "Wednesday",
-          "start": "13:00",
-          "end": "15:00",
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
           "mode": "in-person",
           "campus": "Manila",
           "room": "V302"
@@ -944,16 +1134,16 @@
       "meetings": [
         {
           "day": "Tuesday",
-          "start": "15:00",
-          "end": "16:30",
+          "start": "14:30",
+          "end": "16:00",
           "mode": "in-person",
           "campus": "Manila",
           "room": "UH201"
         },
         {
           "day": "Friday",
-          "start": "15:00",
-          "end": "16:30",
+          "start": "14:30",
+          "end": "16:00",
           "mode": "in-person",
           "campus": "Manila",
           "room": "UH201"
@@ -967,14 +1157,24 @@
       "courseName": "ST Elective 4",
       "section": "S11",
       "facultyId": "f5",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "09:15",
-      "end": "10:45",
-      "campus": "Manila",
-      "room": "GK306"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Friday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
     },
     {
       "id": "sec38",
@@ -983,14 +1183,24 @@
       "courseName": "Basic Routing and Switching",
       "section": "S11",
       "facultyId": "f10",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "08:00",
-      "end": "09:00",
-      "campus": "Manila",
-      "room": "MH306"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Friday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
     },
     {
       "id": "sec39",
@@ -999,14 +1209,24 @@
       "courseName": "Introduction to Information Security",
       "section": "S11",
       "facultyId": "f10",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "MH306"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
     },
     {
       "id": "sec40",
@@ -1015,14 +1235,24 @@
       "courseName": "Mobile Applications Development",
       "section": "S11",
       "facultyId": "f9",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "MH304"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        }
+      ]
     },
     {
       "id": "sec41",
@@ -1031,14 +1261,24 @@
       "courseName": "Systems Design and Development",
       "section": "S11",
       "facultyId": "f9",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "MH304"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        }
+      ]
     },
     {
       "id": "sec42",
@@ -1047,13 +1287,24 @@
       "courseName": "Systems Administration",
       "section": "S11",
       "facultyId": "f9",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "10:00",
-      "end": "12:00",
-      "campus": "Manila",
-      "room": "MH304"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        }
+      ]
     },
     {
       "id": "sec43",
@@ -1062,14 +1313,24 @@
       "courseName": "IS Elective 1",
       "section": "S11",
       "facultyId": "f9",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "15:00",
-      "end": "16:30",
-      "campus": "Manila",
-      "room": "MH304"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        }
+      ]
     },
     {
       "id": "sec44",
@@ -1078,14 +1339,24 @@
       "courseName": "Statistical Modeling and Simulation",
       "section": "S11",
       "facultyId": "f7",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "MH305"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        }
+      ]
     },
     {
       "id": "sec45",
@@ -1094,14 +1365,24 @@
       "courseName": "Practical Electricity and Electronics",
       "section": "S11",
       "facultyId": "f3",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "UH201"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        }
+      ]
     },
     {
       "id": "sec46",
@@ -1110,14 +1391,24 @@
       "courseName": "Data Communication",
       "section": "S11",
       "facultyId": "f7",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "MH305"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        }
+      ]
     },
     {
       "id": "sec47",
@@ -1126,14 +1417,24 @@
       "courseName": "Introduction to Operating Systems",
       "section": "S11",
       "facultyId": "f2",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "GK302B"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        },
+        {
+          "day": "Friday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        }
+      ]
     },
     {
       "id": "sec48",
@@ -1142,14 +1443,24 @@
       "courseName": "Secure Web Development",
       "section": "S11",
       "facultyId": "f5",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "GK306"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
     },
     {
       "id": "sec49",
@@ -1158,14 +1469,24 @@
       "courseName": "CSE Elective 2",
       "section": "S11",
       "facultyId": "f8",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "GK305"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        }
+      ]
     },
     {
       "id": "sec50",
@@ -1174,14 +1495,24 @@
       "courseName": "CSE: Machine Learning",
       "section": "S11",
       "facultyId": "f1",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "15:00",
-      "end": "16:30",
-      "campus": "Manila",
-      "room": "GK302A"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302A"
+        },
+        {
+          "day": "Thursday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302A"
+        }
+      ]
     },
     {
       "id": "sec51",
@@ -1190,14 +1521,24 @@
       "courseName": "Multiprocessing and Parallel Computing",
       "section": "S11",
       "facultyId": "f8",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "GK305"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        }
+      ]
     },
     {
       "id": "sec52",
@@ -1206,13 +1547,24 @@
       "courseName": "Microprocessor Interfacing",
       "section": "S11",
       "facultyId": "f8",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "10:00",
-      "end": "12:00",
-      "campus": "Manila",
-      "room": "GK305"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        }
+      ]
     },
     {
       "id": "sec53",
@@ -1221,14 +1573,24 @@
       "courseName": "Information Management",
       "section": "S14",
       "facultyId": "f10",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "15:00",
-      "end": "16:30",
-      "campus": "Manila",
-      "room": "MH306"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Thursday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
     },
     {
       "id": "sec54",
@@ -1237,14 +1599,24 @@
       "courseName": "Data Structures and Algorithms",
       "section": "S12",
       "facultyId": "f10",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "MH306"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
     },
     {
       "id": "sec55",
@@ -1253,14 +1625,24 @@
       "courseName": "Computer Networks",
       "section": "S12",
       "facultyId": "f7",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "15:00",
-      "end": "16:30",
-      "campus": "Manila",
-      "room": "MH305"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        }
+      ]
     },
     {
       "id": "sec56",
@@ -1269,13 +1651,24 @@
       "courseName": "Advanced Programming and Theory of Programming Languages",
       "section": "S12",
       "facultyId": "f7",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "10:00",
-      "end": "12:00",
-      "campus": "Manila",
-      "room": "MH305"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        }
+      ]
     },
     {
       "id": "sec57",
@@ -1284,14 +1677,24 @@
       "courseName": "Basic Routing and Switching",
       "section": "S12",
       "facultyId": "f4",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:00",
-      "campus": "Manila",
-      "room": "MH302"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH302"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH302"
+        }
+      ]
     },
     {
       "id": "sec58",
@@ -1300,14 +1703,24 @@
       "courseName": "Introduction to Information Security",
       "section": "S12",
       "facultyId": "f6",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "12:30",
-      "end": "14:00",
-      "campus": "Manila",
-      "room": "MH201"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH201"
+        },
+        {
+          "day": "Friday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH201"
+        }
+      ]
     },
     {
       "id": "sec59",
@@ -1316,13 +1729,24 @@
       "courseName": "Software Engineering",
       "section": "S12",
       "facultyId": "f11",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "10:00",
-      "end": "12:00",
-      "campus": "Manila",
-      "room": "GK308"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        }
+      ]
     },
     {
       "id": "sec60",
@@ -1331,14 +1755,24 @@
       "courseName": "Advanced Database Systems",
       "section": "S12",
       "facultyId": "f11",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "GK308"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        }
+      ]
     },
     {
       "id": "sec61",
@@ -1347,14 +1781,24 @@
       "courseName": "Advanced Programming and Theory of Programming Languages",
       "section": "S13",
       "facultyId": "f11",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "GK308"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        }
+      ]
     },
     {
       "id": "sec62",
@@ -1363,14 +1807,24 @@
       "courseName": "Basic Routing and Switching",
       "section": "S13",
       "facultyId": "f12",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "MH308"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        }
+      ]
     },
     {
       "id": "sec63",
@@ -1379,14 +1833,24 @@
       "courseName": "Introduction to Information Security",
       "section": "S13",
       "facultyId": "f12",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "MH308"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        }
+      ]
     },
     {
       "id": "sec64",
@@ -1395,13 +1859,24 @@
       "courseName": "Information Management",
       "section": "S15",
       "facultyId": "f12",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "10:00",
-      "end": "12:00",
-      "campus": "Manila",
-      "room": "MH308"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        }
+      ]
     },
     {
       "id": "sec65",
@@ -1410,14 +1885,24 @@
       "courseName": "Introduction to Computer Organization and Architecture 2",
       "section": "S12",
       "facultyId": "f13",
-      "days": [
-        "Monday",
-        "Thursday"
-      ],
-      "start": "08:00",
-      "end": "09:30",
-      "campus": "Manila",
-      "room": "UH205"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        }
+      ]
     },
     {
       "id": "sec66",
@@ -1426,14 +1911,24 @@
       "courseName": "Microprocessor Interfacing",
       "section": "S12",
       "facultyId": "f13",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "11:00",
-      "end": "12:30",
-      "campus": "Manila",
-      "room": "UH205"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        }
+      ]
     },
     {
       "id": "sec67",
@@ -1442,75 +1937,128 @@
       "courseName": "Computer Networks",
       "section": "S13",
       "facultyId": "f13",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "10:00",
-      "end": "12:00",
-      "campus": "Manila",
-      "room": "UH205"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        }
+      ]
     },
     {
       "id": "sec68",
-      "term": "Term 1, AY 2026?2027",
+      "term": "Term 1, AY 2026–2027",
       "courseCode": "ISANDE2",
       "courseName": "Systems Design and Development",
       "section": "S12",
       "facultyId": "f6",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "09:30",
-      "end": "11:00",
-      "campus": "Manila",
-      "room": "MH201"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH201"
+        },
+        {
+          "day": "Friday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH201"
+        }
+      ]
     },
     {
       "id": "sec69",
-      "term": "Term 1, AY 2026?2027",
+      "term": "Term 1, AY 2026–2027",
       "courseCode": "ISSYSAD",
       "courseName": "Systems Administration",
       "section": "S12",
       "facultyId": "f12",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "08:00",
-      "end": "10:00",
-      "campus": "Manila",
-      "room": "MH308"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        }
+      ]
     },
     {
       "id": "sec70",
-      "term": "Term 1, AY 2026?2027",
+      "term": "Term 1, AY 2026–2027",
       "courseCode": "ISELEC1",
       "courseName": "IS Elective 1",
       "section": "S12",
       "facultyId": "f10",
-      "days": [
-        "Tuesday",
-        "Friday"
-      ],
-      "start": "15:00",
-      "end": "16:30",
-      "campus": "Manila",
-      "room": "MH306"
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
     },
     {
       "id": "sec71",
-      "term": "Term 1, AY 2026?2027",
+      "term": "Term 1, AY 2026–2027",
       "courseCode": "CEMICRO",
       "courseName": "Microprocessor Interfacing",
       "section": "S13",
       "facultyId": "f13",
-      "days": [
-        "Wednesday"
-      ],
-      "start": "08:00",
-      "end": "10:00",
-      "campus": "Manila",
-      "room": "UH205"
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        }
+      ]
     }
   ],
   "initialSlots": [
@@ -1528,8 +2076,8 @@
     {
       "id": "sl02",
       "facultyId": "f1",
-      "start": "15:00",
-      "end": "15:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "GK302A",
       "dayOffset": 3,
@@ -1561,8 +2109,8 @@
     {
       "id": "sl05",
       "facultyId": "f1",
-      "start": "13:00",
-      "end": "13:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "MRE204",
       "dayOffset": 6,
@@ -1594,8 +2142,8 @@
     {
       "id": "sl08",
       "facultyId": "f1",
-      "start": "13:00",
-      "end": "13:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "GK302A",
       "dayOffset": -8,
@@ -1605,19 +2153,19 @@
     {
       "id": "sl09",
       "facultyId": "f1",
-      "start": "09:30",
-      "end": "10:00",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "MRE204",
       "dayOffset": -7,
       "campus": "Laguna",
-      "weekday": "Tuesday"
+      "weekday": "Wednesday"
     },
     {
       "id": "sl10",
       "facultyId": "f2",
-      "start": "14:00",
-      "end": "14:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "online",
       "location": "Online consultation",
       "dayOffset": 6,
@@ -1682,8 +2230,8 @@
     {
       "id": "sl16",
       "facultyId": "f3",
-      "start": "11:00",
-      "end": "11:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "GK304",
       "dayOffset": 3,
@@ -1726,8 +2274,8 @@
     {
       "id": "sl20",
       "facultyId": "f4",
-      "start": "13:00",
-      "end": "13:30",
+      "start": "16:15",
+      "end": "16:45",
       "mode": "in-person",
       "location": "MH302",
       "dayOffset": 6,
@@ -1748,8 +2296,8 @@
     {
       "id": "sl22",
       "facultyId": "f4",
-      "start": "11:00",
-      "end": "11:30",
+      "start": "16:15",
+      "end": "16:45",
       "mode": "in-person",
       "location": "LC1-206",
       "dayOffset": 2,
@@ -1759,8 +2307,8 @@
     {
       "id": "sl23",
       "facultyId": "f4",
-      "start": "13:00",
-      "end": "13:30",
+      "start": "16:15",
+      "end": "16:45",
       "mode": "in-person",
       "location": "MH302",
       "dayOffset": -5,
@@ -1792,8 +2340,8 @@
     {
       "id": "sl26",
       "facultyId": "f5",
-      "start": "13:30",
-      "end": "14:00",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "MRR204",
       "dayOffset": 2,
@@ -1803,8 +2351,8 @@
     {
       "id": "sl27",
       "facultyId": "f5",
-      "start": "10:00",
-      "end": "10:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "GK306",
       "dayOffset": 0,
@@ -1814,8 +2362,8 @@
     {
       "id": "sl28",
       "facultyId": "f5",
-      "start": "14:00",
-      "end": "14:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "MRR204",
       "dayOffset": 9,
@@ -1836,8 +2384,8 @@
     {
       "id": "sl30",
       "facultyId": "f6",
-      "start": "10:30",
-      "end": "11:00",
+      "start": "11:00",
+      "end": "11:30",
       "mode": "in-person",
       "location": "MH201",
       "dayOffset": 2,
@@ -1847,8 +2395,8 @@
     {
       "id": "sl31",
       "facultyId": "f6",
-      "start": "14:00",
-      "end": "14:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "LC2-104",
       "dayOffset": 3,
@@ -1891,8 +2439,8 @@
     {
       "id": "sl35",
       "facultyId": "f1",
-      "start": "11:00",
-      "end": "11:30",
+      "start": "16:15",
+      "end": "16:45",
       "mode": "in-person",
       "location": "MRE204",
       "dayOffset": 9,
@@ -1924,8 +2472,8 @@
     {
       "id": "sl38",
       "facultyId": "f2",
-      "start": "13:00",
-      "end": "13:30",
+      "start": "09:15",
+      "end": "09:45",
       "mode": "in-person",
       "location": "MRW102",
       "dayOffset": 14,
@@ -1946,8 +2494,8 @@
     {
       "id": "sl40",
       "facultyId": "f4",
-      "start": "13:30",
-      "end": "14:00",
+      "start": "16:15",
+      "end": "16:45",
       "mode": "in-person",
       "location": "LC1-206",
       "dayOffset": 16,
@@ -1957,8 +2505,8 @@
     {
       "id": "sl41",
       "facultyId": "f5",
-      "start": "10:00",
-      "end": "10:30",
+      "start": "07:30",
+      "end": "08:00",
       "mode": "in-person",
       "location": "MRR204",
       "dayOffset": 17,

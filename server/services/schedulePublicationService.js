@@ -8,6 +8,9 @@ const format = require('../utils/format.js');
 const presentation = require('../utils/presentation.js');
 const { declineExpiredAppointments } = require('./appointmentService.js');
 const { isDuplicateKey } = require('../utils/mongoErrors.js');
+const CourseSection = require('../models/CourseSectionModel.js');
+const enrollment = require('../utils/enrollment.js');
+const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 
 const MAX_ID_RETRIES = 3;
 
@@ -195,10 +198,12 @@ async function publishFacultySchedule(facultyId, schedule) {
 
     var reads = await Promise.all([
         db.findMany(Slot, { facultyId: facultyId }),
-        db.findMany(Slot, {}, 'id')
+        db.findMany(Slot, {}, 'id'),
+        db.findMany(CourseSection, { facultyId: facultyId, term: classPolicy.CURRENT_TERM }, '-_id -__v', { lean: true })
     ]);
     var existingFacultySlots = reads[0];
     var allSlotIds = reads[1];
+    var facultySections = reads[2];
     var facultySlotIds = existingFacultySlots.map(function (slot) { return slot.id; });
 
     await declineExpiredAppointments();
@@ -236,6 +241,19 @@ async function publishFacultySchedule(facultyId, schedule) {
     await new Schedule(scheduleDoc).validate();
 
     var desiredSlots = toFacultySlotRecords(generated.slots, facultyId);
+    for (var s = 0; s < desiredSlots.length; s++) {
+        var desiredSlot = desiredSlots[s];
+        var conflict = enrollment.findClassScheduleConflict(desiredSlot, facultySections);
+        if (conflict) {
+            return {
+                status: 409,
+                data: {
+                    ok: false,
+                    error: 'Weekly schedule overlaps with your ' + conflict.courseCode + ' (' + conflict.section + ') class schedule on ' + desiredSlot.date + ' (' + desiredSlot.start + '–' + desiredSlot.end + ').'
+                }
+            };
+        }
+    }
     await syncFacultySlots(facultyId, existingFacultySlots, desiredSlots, facultyAppointments);
     await db.updateOne(Schedule, { facultyId: facultyId }, { $set: scheduleDoc }, { upsert: true });
     var updatedSlots = await db.findMany(Slot, { facultyId: facultyId }, '-_id -__v');

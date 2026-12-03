@@ -143,8 +143,7 @@ export function validateSingleClassRow(raw) {
     return '';
 }
 
-export function validateClassRows(rows, preservedSections) {
-    preservedSections = Array.isArray(preservedSections) ? preservedSections : [];
+export function validateClassRows(rows) {
     if (rows === undefined) {
         return '';
     }
@@ -167,17 +166,53 @@ export function validateClassRows(rows, preservedSections) {
         }
         seen.add(key);
     }
-    const scheduledEntries = rows.concat(preservedSections);
-    for (let i = 0; i < scheduledEntries.length; i += 1) {
+    for (let i = 0; i < rows.length; i += 1) {
         const conflict = findClassScheduleConflict(
-            scheduledEntries[i],
-            scheduledEntries.slice(i + 1)
+            rows[i],
+            rows.slice(i + 1)
         );
         if (conflict) {
             return conflict.message;
         }
     }
     return '';
+}
+
+export function validateSelectedSections(sections) {
+    if (!Array.isArray(sections)) {
+        return 'Use a valid list of sections.';
+    }
+    if (sections.length > MAX_CLASS_ROWS) {
+        return `You can select at most ${MAX_CLASS_ROWS} sections.`;
+    }
+    const seenCodes = new Set();
+    for (let i = 0; i < sections.length; i += 1) {
+        const sec = sections[i];
+        const code = sec && typeof sec.courseCode === 'string' ? sec.courseCode.trim().toUpperCase() : '';
+        if (!code) {
+            return 'Each selected section must have a course code.';
+        }
+        if (seenCodes.has(code)) {
+            return `You can only select one section for ${code}.`;
+        }
+        seenCodes.add(code);
+    }
+    for (let i = 0; i < sections.length; i += 1) {
+        const conflict = findClassScheduleConflict(sections[i], sections.slice(i + 1));
+        if (conflict) {
+            return conflict.message;
+        }
+    }
+    return '';
+}
+
+export function hasDistinctCourseName(section) {
+    return Boolean(
+        section
+        && typeof section.courseName === 'string'
+        && section.courseName.trim()
+        && section.courseName.trim().toUpperCase() !== String(section.courseCode || '').trim().toUpperCase()
+    );
 }
 
 export function findClassScheduleConflict(candidate, existingEntries) {
@@ -236,11 +271,6 @@ function getScheduleMeetings(entry) {
     if (Array.isArray(entry.meetings) && entry.meetings.length) {
         return entry.meetings;
     }
-    if (Array.isArray(entry.days) && entry.days.length) {
-        return entry.days.map(function (day) {
-            return { day: day, start: entry.start, end: entry.end };
-        });
-    }
     return buildMeetingsFromClassRow(entry);
 }
 
@@ -256,18 +286,7 @@ export function courseSectionToClassEntry(sec) {
         facultyId: sec.facultyId || '',
     };
 
-    const meetings = Array.isArray(sec.meetings) && sec.meetings.length
-        ? sec.meetings
-        : (Array.isArray(sec.days) ? sec.days.map(function (day) {
-            return {
-                day: day,
-                start: sec.start,
-                end: sec.end,
-                mode: 'in-person',
-                campus: sec.campus || 'Manila',
-                room: sec.room || '',
-            };
-        }) : []);
+    const meetings = Array.isArray(sec.meetings) ? sec.meetings : [];
 
     if (meetings.length === 2) {
         const meetingDays = meetingPairFromDays(meetings.map(function (m) { return m.day; }));
@@ -297,11 +316,7 @@ export function courseSectionToClassEntry(sec) {
         }
     }
 
-    return Object.assign({}, base, {
-        editable: false,
-        legacy: true,
-        rawSection: sec,
-    });
+    return null;
 }
 
 export function buildMeetingsFromClassRow(raw) {

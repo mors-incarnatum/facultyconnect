@@ -57,12 +57,18 @@ function failureResult(status, error, extra) {
     return Object.assign({ ok: false, status: status, error: error }, extra);
 }
 
-async function createCourseSectionWithRetry(doc) {
+function withSectionId(doc) {
+    return Object.assign({}, doc, { id: 'sec-' + randomUUID() });
+}
+
+async function createCourseSectionWithRetry(doc, session) {
+    if (session) {
+        // A duplicate key aborts the transaction, so retrying the insert on this session cannot succeed.
+        return await db.insertOne(CourseSection, withSectionId(doc), { session: session });
+    }
     for (let attempt = 0; attempt < MAX_ID_RETRIES; attempt += 1) {
         try {
-            return await db.insertOne(CourseSection, Object.assign({}, doc, {
-                id: 'sec-' + randomUUID()
-            }));
+            return await db.insertOne(CourseSection, withSectionId(doc));
         } catch (err) {
             if (isDuplicateKey(err, 'id') && attempt + 1 < MAX_ID_RETRIES) {
                 continue;
@@ -147,7 +153,7 @@ function validateStudentSectionSelections(dedupedIds, byId, previousSet) {
     return { ok: true, selectedDocs: selectedDocs };
 }
 
-async function resolvePreservedHistoricalIds(previousIds, byId, term) {
+async function resolvePreservedHistoricalIds(previousIds, byId, term, readOptions) {
     const nonActiveCandidates = previousIds.filter(function (id) {
         return Boolean(id) && !byId.has(id);
     });
@@ -158,7 +164,7 @@ async function resolvePreservedHistoricalIds(previousIds, byId, term) {
         CourseSection,
         { id: { $in: nonActiveCandidates }, term: { $ne: term } },
         'id -_id',
-        { lean: true }
+        readOptions
     );
     const historicalSet = new Set(historicalDocs.map(function (doc) { return doc.id; }));
     return nonActiveCandidates.filter(function (id) {
@@ -200,7 +206,7 @@ function collectHeldSectionIds(students, targetSet) {
     return heldSet;
 }
 
-async function applyOrphanedSectionCleanup(orphanedIds, studentId) {
+async function applyOrphanedSectionCleanup(orphanedIds, studentId, readOptions) {
     if (!orphanedIds.length) {
         return;
     }
@@ -208,14 +214,14 @@ async function applyOrphanedSectionCleanup(orphanedIds, studentId) {
         Student,
         { id: { $ne: studentId }, enrolledSectionIds: { $in: orphanedIds } },
         'enrolledSectionIds -_id',
-        { lean: true }
+        readOptions
     );
     const heldSet = collectHeldSectionIds(otherHolders, new Set(orphanedIds));
     const toDelete = orphanedIds.filter(function (id) {
         return !heldSet.has(id);
     });
     if (toDelete.length) {
-        await db.deleteMany(CourseSection, { id: { $in: toDelete }, facultyId: '' });
+        await db.deleteMany(CourseSection, { id: { $in: toDelete }, facultyId: '' }, { session: readOptions.session });
     }
 }
 
@@ -265,7 +271,7 @@ function buildOverlappingAppointmentWarnings(futureAppts, slotById, selectedDocs
     return warnings;
 }
 
-async function computeStudentEnrollmentWarnings(studentId, removedActiveIds, selectedDocs, byId) {
+async function computeStudentEnrollmentWarnings(studentId, { removedActiveIds, selectedDocs, byId }, readOptions) {
     const empty = { droppedWithBookings: [], overlappingAppointments: [] };
     if (!studentId) {
         return empty;
@@ -274,13 +280,13 @@ async function computeStudentEnrollmentWarnings(studentId, removedActiveIds, sel
         Appointment,
         { studentId: studentId, status: { $in: appointmentPolicy.ACTIVE } },
         '-_id -__v',
-        { lean: true }
+        readOptions
     );
     if (!activeAppts.length) {
         return empty;
     }
     const slotIds = Array.from(new Set(activeAppts.map(function (a) { return a.slotId; })));
-    const slots = await db.findMany(Slot, { id: { $in: slotIds } }, '-_id -__v', { lean: true });
+    const slots = await db.findMany(Slot, { id: { $in: slotIds } }, '-_id -__v', readOptions);
     const slotById = indexSlotsById(slots);
     const now = new Date();
     const isActiveFutureAppointment = function (appt) {
@@ -313,10 +319,12 @@ function arrayOrEmpty(value) {
     unassigned sections, and returning non-blocking active-appointment warnings
 */
 async function syncStudentSelectedSections(options) {
-    const studentId = options && options.studentId;
-    const term = (options && options.term) || classPolicy.CURRENT_TERM;
-    const rawSectionIds = arrayOrEmpty(options && options.sectionIds);
-    const previousIds = arrayOrEmpty(options && options.previousSectionIds);
+    const selection = options || {};
+    const studentId = selection.studentId;
+    const term = selection.term || classPolicy.CURRENT_TERM;
+    const rawSectionIds = arrayOrEmpty(selection.sectionIds);
+    const previousIds = arrayOrEmpty(selection.previousSectionIds);
+    const readOptions = { lean: true, session: selection.session };
 
     const dedupedIds = dedupeSectionIds(rawSectionIds);
     if (dedupedIds.length > classPolicy.MAX_CLASS_ROWS) {
@@ -324,24 +332,23 @@ async function syncStudentSelectedSections(options) {
         return failureResult(400, limitMsg, { fieldErrors: { sectionIds: limitMsg } });
     }
 
-    const allTermSections = await db.findMany(CourseSection, { term: term }, '-_id -__v', { lean: true });
+    const allTermSections = await db.findMany(CourseSection, { term: term }, '-_id -__v', readOptions);
     const byId = indexSectionsById(allTermSections);
     const selectionCheck = validateStudentSectionSelections(dedupedIds, byId, new Set(previousIds));
     if (!selectionCheck.ok) {
         return selectionCheck;
     }
 
-    const preservedHistoricalIds = await resolvePreservedHistoricalIds(previousIds, byId, term);
+    const preservedHistoricalIds = await resolvePreservedHistoricalIds(previousIds, byId, term, readOptions);
     const nextSectionIds = preservedHistoricalIds.concat(dedupedIds);
     const removalPlan = planStudentSectionRemovals(previousIds, new Set(nextSectionIds), byId);
 
-    await applyOrphanedSectionCleanup(removalPlan.orphanedUnassignedIds, studentId);
-    const warnings = await computeStudentEnrollmentWarnings(
-        studentId,
-        removalPlan.removedActiveIds,
-        selectionCheck.selectedDocs,
-        byId
-    );
+    const warnings = await computeStudentEnrollmentWarnings(studentId, {
+        removedActiveIds: removalPlan.removedActiveIds,
+        selectedDocs: selectionCheck.selectedDocs,
+        byId: byId
+    }, readOptions);
+    await applyOrphanedSectionCleanup(removalPlan.orphanedUnassignedIds, studentId, readOptions);
 
     return {
         ok: true,
@@ -437,8 +444,8 @@ function planFacultyClassOperations(normalizedRows, byKey, ownedById, context) {
     };
 }
 
-async function validateFacultySlotConflicts(facultyId, candidateSections, now) {
-    const facultySlots = await db.findMany(Slot, { facultyId: facultyId }, '-_id -__v', { lean: true });
+async function validateFacultySlotConflicts(facultyId, candidateSections, now, readOptions) {
+    const facultySlots = await db.findMany(Slot, { facultyId: facultyId }, '-_id -__v', readOptions);
     for (let i = 0; i < facultySlots.length; i += 1) {
         const slot = facultySlots[i];
         if (!clock.isFutureSlot(slot, now)) {
@@ -512,7 +519,7 @@ function findEnrolledStudentConflict(item, enrolledStudents, termById) {
     return '';
 }
 
-async function validateEnrolledStudentConflicts(plannedOps, allTermSections) {
+async function validateEnrolledStudentConflicts(plannedOps, allTermSections, readOptions) {
     const sectionsNeedingCheck = collectSectionsNeedingStudentCheck(plannedOps);
     if (!sectionsNeedingCheck.length) {
         return { ok: true };
@@ -523,7 +530,7 @@ async function validateEnrolledStudentConflicts(plannedOps, allTermSections) {
         Student,
         { enrolledSectionIds: { $in: checkIds } },
         'id enrolledSectionIds -_id',
-        { lean: true }
+        readOptions
     );
     const studentsBySection = indexStudentsBySectionId(enrolledStudents, new Set(checkIds));
 
@@ -544,7 +551,7 @@ function isFutureActiveAppointment(appt, slot, now) {
     return !presentation.shouldAutoDecline(appt, slot, now);
 }
 
-async function validateDroppedSectionBookings(droppedOwnedSections, ownedById, now) {
+async function validateDroppedSectionBookings(droppedOwnedSections, ownedById, now, readOptions) {
     if (!droppedOwnedSections.length) {
         return { ok: true };
     }
@@ -553,13 +560,13 @@ async function validateDroppedSectionBookings(droppedOwnedSections, ownedById, n
         Appointment,
         { courseSectionId: { $in: droppedIds }, status: { $in: appointmentPolicy.ACTIVE } },
         '-_id -__v',
-        { lean: true }
+        readOptions
     );
     if (!activeSectionAppts.length) {
         return { ok: true };
     }
     const apptSlotIds = Array.from(new Set(activeSectionAppts.map(function (a) { return a.slotId; })));
-    const apptSlots = await db.findMany(Slot, { id: { $in: apptSlotIds } }, '-_id -__v', { lean: true });
+    const apptSlots = await db.findMany(Slot, { id: { $in: apptSlotIds } }, '-_id -__v', readOptions);
     const apptSlotById = indexSlotsById(apptSlots);
 
     for (let i = 0; i < activeSectionAppts.length; i += 1) {
@@ -577,20 +584,20 @@ async function validateDroppedSectionBookings(droppedOwnedSections, ownedById, n
     return { ok: true };
 }
 
-async function validateFacultySyncPlan(plan, allTermSections, ownedById, facultyId) {
+async function validateFacultySyncPlan(plan, { allTermSections, ownedById, facultyId }, readOptions) {
     const now = new Date();
-    const slotCheck = await validateFacultySlotConflicts(facultyId, plan.candidateSections, now);
+    const slotCheck = await validateFacultySlotConflicts(facultyId, plan.candidateSections, now, readOptions);
     if (!slotCheck.ok) {
         return slotCheck;
     }
-    const studentCheck = await validateEnrolledStudentConflicts(plan.plannedOps, allTermSections);
+    const studentCheck = await validateEnrolledStudentConflicts(plan.plannedOps, allTermSections, readOptions);
     if (!studentCheck.ok) {
         return studentCheck;
     }
-    return await validateDroppedSectionBookings(plan.droppedOwnedSections, ownedById, now);
+    return await validateDroppedSectionBookings(plan.droppedOwnedSections, ownedById, now, readOptions);
 }
 
-async function findHeldSectionIdSet(droppedOwnedSections) {
+async function findHeldSectionIdSet(droppedOwnedSections, readOptions) {
     if (!droppedOwnedSections.length) {
         return new Set();
     }
@@ -599,12 +606,12 @@ async function findHeldSectionIdSet(droppedOwnedSections) {
         Student,
         { enrolledSectionIds: { $in: droppedIds } },
         'enrolledSectionIds -_id',
-        { lean: true }
+        readOptions
     );
     return collectHeldSectionIds(holders, new Set(droppedIds));
 }
 
-async function applyPlannedOp(tx, op, facultyId, term) {
+async function applyPlannedOp(tx, op, { facultyId, term, session }) {
     if (op.type === 'update') {
         await tx.updateSection(op.existing, { facultyId: facultyId, meetings: op.meetings });
         return;
@@ -617,7 +624,7 @@ async function applyPlannedOp(tx, op, facultyId, term) {
             section: op.row.section,
             facultyId: facultyId,
             meetings: op.meetings
-        });
+        }, session);
     });
 }
 
@@ -628,15 +635,33 @@ function isCreateDuplicateSectionError(currentOp, err) {
     return isDuplicateKeyOnFields(err, ['term', 'courseCode', 'section']);
 }
 
-async function applyFacultySyncPlan(plan, facultyId, term) {
-    const heldSet = await findHeldSectionIdSet(plan.droppedOwnedSections);
-    const tx = new FacultySyncTransaction();
+async function handleFacultySyncError(tx, currentOp, err) {
+    if (!tx.session) {
+        await tx.rollback();
+    }
+    if (!isCreateDuplicateSectionError(currentOp, err)) {
+        throw err;
+    }
+    const msg = `${currentOp.row.courseCode} (${currentOp.row.section}) is already assigned to another faculty member for this term.`;
+    const conflict = failureResult(409, msg, { fieldErrors: { classes: msg } });
+    if (tx.session) {
+        err.facultySectionConflict = conflict;
+        throw err;
+    }
+    return conflict;
+}
+
+async function applyFacultySyncPlan(plan, facultyId, term, readOptions) {
+    const session = readOptions.session;
+    const heldSet = await findHeldSectionIdSet(plan.droppedOwnedSections, readOptions);
+    const tx = new FacultySyncTransaction(undefined, session);
+    const context = { facultyId: facultyId, term: term, session: session };
     let currentOp = null;
 
     try {
         for (let i = 0; i < plan.plannedOps.length; i += 1) {
             currentOp = plan.plannedOps[i];
-            await applyPlannedOp(tx, currentOp, facultyId, term);
+            await applyPlannedOp(tx, currentOp, context);
         }
         currentOp = null;
         for (let i = 0; i < plan.droppedOwnedSections.length; i += 1) {
@@ -651,12 +676,7 @@ async function applyFacultySyncPlan(plan, facultyId, term) {
             deletedSnapshots: snapshot.deletedSnapshots
         };
     } catch (err) {
-        await tx.rollback();
-        if (isCreateDuplicateSectionError(currentOp, err)) {
-            const msg = `${currentOp.row.courseCode} (${currentOp.row.section}) is already assigned to another faculty member for this term.`;
-            return failureResult(409, msg, { fieldErrors: { classes: msg } });
-        }
-        throw err;
+        return await handleFacultySyncError(tx, currentOp, err);
     }
 }
 
@@ -668,13 +688,14 @@ async function applyFacultySyncPlan(plan, facultyId, term) {
 async function syncFacultyClasses(options) {
     const facultyId = options.facultyId;
     const term = options.term || classPolicy.CURRENT_TERM;
+    const readOptions = { lean: true, session: options.session };
     const normalizedRows = arrayOrEmpty(options.classes).map(classPolicy.normalizeClassRow);
     const validationError = classPolicy.validateClassRows(normalizedRows);
     if (validationError) {
         return failureResult(400, validationError, { fieldErrors: { classes: validationError } });
     }
 
-    const allTermSections = await db.findMany(CourseSection, { term: term }, '-_id -__v', { lean: true });
+    const allTermSections = await db.findMany(CourseSection, { term: term }, '-_id -__v', readOptions);
     const byKey = indexSectionsByKey(allTermSections);
     const ownedById = indexOwnedSectionsById(allTermSections, facultyId);
     const plan = planFacultyClassOperations(normalizedRows, byKey, ownedById, {
@@ -685,11 +706,15 @@ async function syncFacultyClasses(options) {
         return plan;
     }
 
-    const validation = await validateFacultySyncPlan(plan, allTermSections, ownedById, facultyId);
+    const validation = await validateFacultySyncPlan(plan, {
+        allTermSections: allTermSections,
+        ownedById: ownedById,
+        facultyId: facultyId
+    }, readOptions);
     if (!validation.ok) {
         return validation;
     }
-    return await applyFacultySyncPlan(plan, facultyId, term);
+    return await applyFacultySyncPlan(plan, facultyId, term, readOptions);
 }
 
 /*

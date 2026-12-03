@@ -35,7 +35,11 @@ const database = {
     /*
         inserts a single `doc` to the database based on the model `model`
     */
-    insertOne: async function (model, doc) {
+    insertOne: async function (model, doc, options) {
+        if (options) {
+            const [created] = await model.create([doc], options);
+            return created;
+        }
         return await model.create(doc);
     },
 
@@ -90,16 +94,16 @@ const database = {
         deletes a single document based on the model `model`
         filtered by the object `conditions`
     */
-    deleteOne: async function (model, conditions) {
-        return await model.deleteOne(conditions);
+    deleteOne: async function (model, conditions, options) {
+        return await model.deleteOne(conditions, options);
     },
 
     /*
         deletes multiple documents based on the model `model`
         filtered by the object `conditions`
     */
-    deleteMany: async function (model, conditions) {
-        return await model.deleteMany(conditions);
+    deleteMany: async function (model, conditions, options) {
+        return await model.deleteMany(conditions, options);
     }
 
 };

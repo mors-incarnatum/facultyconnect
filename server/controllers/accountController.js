@@ -110,7 +110,7 @@ function actorRole(req) {
     return 'student';
 }
 
-async function enrichSectionsWithFaculty(sections) {
+async function enrichSectionsWithFaculty(sections, session) {
     if (!Array.isArray(sections) || !sections.length) {
         return [];
     }
@@ -121,7 +121,7 @@ async function enrichSectionsWithFaculty(sections) {
             Faculty,
             { id: { $in: facultyIds } },
             'id name department avatar -_id',
-            { lean: true }
+            { lean: true, session: session }
         );
     }
     const facultyById = {};
@@ -171,42 +171,57 @@ function getStudentAcademicUpdate(body, sectionIds) {
     };
 }
 
-function sendStudentSectionSyncError(res, syncResult) {
-    return res.status(syncResult.status || 400).send({
-        ok: false,
-        code: syncResult.code,
-        error: syncResult.error,
-        fieldErrors: syncResult.fieldErrors || {}
-    });
+function academicConflictResponse(syncResult, fallbackStatus) {
+    return {
+        status: syncResult.status || fallbackStatus,
+        body: {
+            ok: false,
+            code: syncResult.code,
+            error: syncResult.error,
+            fieldErrors: syncResult.fieldErrors || {}
+        }
+    };
 }
 
-async function updateStudentAcademicDetails(actorId, body, res) {
-    const student = await db.findOne(Student, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
+async function updateAcademicProfile(model, actorId, update, session) {
+    const filter = { id: actorId };
+    const result = await db.updateOne(model, filter, update, { session: session });
+    if (result.matchedCount !== 1) {
+        throw new Error('Academic profile update did not match an account.');
+    }
+    return await db.findOne(model, filter, projections.USER_SUMMARY_PROJECTION, { lean: true, session: session });
+}
+
+async function updateStudentAcademicDetails(actorId, body, session) {
+    const student = await db.findOne(Student, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true, session: session });
     if (!student) {
-        return res.status(404).send({ ok: false, error: 'Student account not found.' });
+        return { status: 404, body: { ok: false, error: 'Student account not found.' } };
     }
 
     const syncResult = await courseSectionSync.syncStudentSelectedSections({
         studentId: actorId,
         term: classPolicy.CURRENT_TERM,
         sectionIds: getStudentSectionIds(body.sectionIds),
-        previousSectionIds: getStudentSectionIds(student.enrolledSectionIds)
+        previousSectionIds: getStudentSectionIds(student.enrolledSectionIds),
+        session: session
     });
     if (!syncResult.ok) {
-        return sendStudentSectionSyncError(res, syncResult);
+        return academicConflictResponse(syncResult, 400);
     }
 
-    await db.updateOne(Student, { id: actorId }, getStudentAcademicUpdate(body, syncResult.sectionIds));
-
-    const updated = await db.findOne(Student, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
-    const courseSections = await enrichSectionsWithFaculty(syncResult.enrolledSections || []);
-    return res.send({ ok: true, user: updated, courseSections: courseSections, warnings: syncResult.warnings });
+    const updated = await updateAcademicProfile(Student, actorId, getStudentAcademicUpdate(body, syncResult.sectionIds), session);
+    const courseSections = await enrichSectionsWithFaculty(syncResult.enrolledSections, session);
+    return {
+        status: 200,
+        body: { ok: true, user: updated, courseSections: courseSections, warnings: syncResult.warnings }
+    };
 }
 
-async function updateFacultyAcademicDetails(actorId, body, res) {
-    const faculty = await db.findOne(Faculty, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
+async function updateFacultyAcademicDetails(actorId, body, session) {
+    const readOptions = { lean: true, session: session };
+    const faculty = await db.findOne(Faculty, { id: actorId }, projections.USER_SUMMARY_PROJECTION, readOptions);
     if (!faculty) {
-        return res.status(404).send({ ok: false, error: 'Faculty account not found.' });
+        return { status: 404, body: { ok: false, error: 'Faculty account not found.' } };
     }
 
     let classes = [];
@@ -216,27 +231,31 @@ async function updateFacultyAcademicDetails(actorId, body, res) {
     const syncResult = await courseSectionSync.syncFacultyClasses({
         facultyId: actorId,
         term: classPolicy.CURRENT_TERM,
-        classes: classes
+        classes: classes,
+        session: session
     });
     if (!syncResult.ok) {
-        return res.status(syncResult.status || 409).send({
-            ok: false,
-            error: syncResult.error,
-            fieldErrors: syncResult.fieldErrors || {}
-        });
+        return academicConflictResponse(syncResult, 409);
     }
 
-    await db.updateOne(Faculty, { id: actorId }, {
+    const updated = await updateAcademicProfile(Faculty, actorId, {
         $set: { department: body.department.trim(), campus: body.campus.trim() }
-    });
-    const updated = await db.findOne(Faculty, { id: actorId }, projections.USER_SUMMARY_PROJECTION, { lean: true });
+    }, session);
     const courseSections = await db.findMany(
         CourseSection,
         { facultyId: actorId, term: classPolicy.CURRENT_TERM },
         '-_id -__v',
-        { lean: true }
+        readOptions
     );
-    return res.send({ ok: true, user: updated, courseSections: courseSections });
+    return { status: 200, body: { ok: true, user: updated, courseSections: courseSections } };
+}
+
+async function saveAcademicDetails(updateDetails, actorId, body) {
+    let result;
+    await db.transaction(async function (session) {
+        result = await updateDetails(actorId, body, session);
+    });
+    return result;
 }
 
 const accountController = {
@@ -410,18 +429,21 @@ const accountController = {
             const actorId = req.actor.id;
             const role = req.actor.role;
             const body = req.body || {};
-            let lockKeys = ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, 'student:' + actorId];
+            const lockKeys = ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, role + ':' + actorId];
+            let updateDetails = updateStudentAcademicDetails;
             if (role === 'faculty') {
-                lockKeys = ['academic:' + actorId, 'sections:' + classPolicy.CURRENT_TERM, 'faculty:' + actorId];
+                updateDetails = updateFacultyAcademicDetails;
             }
 
-            return await serializeSlotWrite(lockKeys, async function () {
-                if (role === 'student') {
-                    return updateStudentAcademicDetails(actorId, body, res);
-                }
-                return updateFacultyAcademicDetails(actorId, body, res);
+            const result = await serializeSlotWrite(lockKeys, function () {
+                return saveAcademicDetails(updateDetails, actorId, body);
             });
+            return res.status(result.status).send(result.body);
         } catch (err) {
+            if (err.facultySectionConflict) {
+                const result = academicConflictResponse(err.facultySectionConflict, 409);
+                return res.status(result.status).send(result.body);
+            }
             return httpErrors.respondError(res, err, 'Unable to save academic details.');
         }
     }),

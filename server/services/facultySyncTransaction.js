@@ -102,12 +102,13 @@ async function revertUndoEntry(entry) {
 }
 
 class FacultySyncTransaction {
-    constructor(initial) {
+    constructor(initial, session) {
         const seed = initial || {};
         this.createdSectionIds = copyCreatedIds(seed.createdSectionIds);
         this.updatedSnapshots = copyMappedArray(seed.updatedSnapshots, cloneUpdateSnapshot);
         this.deletedSnapshots = copyMappedArray(seed.deletedSnapshots, cloneSectionDoc);
         this.status = normalizeStatus(seed.status);
+        this.session = session;
         this._undoLog = [];
     }
 
@@ -129,7 +130,8 @@ class FacultySyncTransaction {
         await db.updateOne(
             CourseSection,
             { id: existing.id },
-            { $set: nextFields }
+            { $set: nextFields },
+            { session: this.session }
         );
         this.updatedSnapshots.push(snapshot);
         this._undoLog.push({ kind: 'update', snapshot: snapshot });
@@ -152,7 +154,7 @@ class FacultySyncTransaction {
             return;
         }
         const snapshot = cloneSectionDoc(existing);
-        await db.deleteOne(CourseSection, { id: existing.id });
+        await db.deleteOne(CourseSection, { id: existing.id }, { session: this.session });
         this.deletedSnapshots.push(snapshot);
         this._undoLog.push({ kind: 'delete', snapshot: snapshot });
     }

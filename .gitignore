@@ -6,6 +6,7 @@ dist-static/
 .env
 .env.*
 !.env.example
+/server/facultyconnect-backend.env
 /server/data/.seed-password-hashes.json
 *.log
 

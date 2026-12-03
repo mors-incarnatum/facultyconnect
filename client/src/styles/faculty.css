@@ -30,30 +30,6 @@
   gap: 24px;
   align-items: start;
 }
-.faculty-toolbar {
-  margin: 0;
-}
-.weekly-hours {
-  display: grid;
-  grid-template-columns: 76px 100px minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  margin: 20px 0;
-}
-.weekly-hours .field {
-  margin: 0;
-  min-width: 0;
-}
-.weekly-hours .field > span {
-  font-size: 11px;
-}
-.weekly-hours .field input {
-  font-size: 13px;
-}
-.weekly-hours input:disabled {
-  color: var(--muted);
-  opacity: .5;
-}
 .slot-actions {
   display: flex;
   gap: 12px;
@@ -72,47 +48,6 @@
 .faculty-help {
   max-width: 760px;
 }
-
-/* Consultation discovery & scheduling editor */
-.demo-notice {
-  margin-bottom: 16px;
-  font-size: 14px;
-}
-.day-hours {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
-  margin: 18px 0;
-}
-.day-hours legend {
-  font-weight: 700;
-  padding: 0 6px;
-}
-.interval-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-.interval-row .field {
-  flex: 1;
-  min-width: 0;
-}
-.copy-days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 12px 0;
-}
-.copy-days label {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.copy-days input {
-  width: auto;
-}
 .draft-controls {
   position: static;
   display: flex;
@@ -122,49 +57,14 @@
   padding: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   margin-top: 20px;
-  box-shadow: 0 3px 12px #0001;
-}
-.draft-guard {
-  border: 2px solid var(--green);
-  margin-bottom: 20px;
-}
-.agenda-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.agenda-filters .field {
-  flex: 1;
-  min-width: 130px;
-}
-.agenda-slot {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: 6px;
-  padding: 14px;
-  margin: 10px 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
-  overflow-wrap: anywhere;
-}
-.agenda-slot.selected {
-  background: var(--green-100);
-  border-color: var(--green);
+  box-shadow: 0 3px 12px var(--shadow-sm);
 }
 .slot-date {
   margin-top: 22px;
 }
-.mobile-details-back {
-  display: none;
-}
 
-/* Faculty Profile Character & Pictures styling */
 .profile-card {
   display: flex;
   flex-direction: column;
@@ -195,7 +95,7 @@
   color: var(--muted);
   background: var(--grey-bg);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   vertical-align: middle;
 }
 .profile-rank {
@@ -233,7 +133,7 @@
   background: var(--grey-bg);
   color: var(--ink);
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--line);
 }
 .profile-tag.highlight {
@@ -242,13 +142,13 @@
   border-color: rgba(45, 90, 72, 0.2);
 }
 .profile-tip {
-  background: #fdfaf3;
-  border: 1px solid #ebd9b8;
+  background: var(--surface-subtle);
+  border: 1px solid var(--tip-border);
   border-radius: var(--radius);
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.45;
-  color: #614619;
+  color: var(--tip-ink);
   display: flex;
   gap: 10px;
   align-items: flex-start;

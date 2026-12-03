@@ -1,21 +1,29 @@
 :root {
   --bg: #f5f2eb;
   --surface: #ffffff;
-  --paper: var(--surface);
+  --surface-subtle: #faf8f5;
   --green: #2d5a48;
-  --green-500: var(--green);
   --green-dark: #234a3a;
   --green-100: #e8eee4;
   --green-200: #dcebe1;
   --ink: #26332c;
-  --muted: #66726b;
+  --muted: #59645e;
   --line: #e3e0d6;
+  --line-strong: #cfd8ca;
   --amber-bg: #fdf1cf;
   --amber: #8a5a00;
   --red-bg: #f6e3df;
   --red: #8a3b2e;
   --grey-bg: #ece9e1;
+  --confirmed-bg: #f1efe6;
+  --tip-border: #ebd9b8;
+  --tip-ink: #614619;
+  --shadow-sm: rgba(0, 0, 0, 0.08);
+  --radius-sm: 6px;
   --radius: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
   --serif: "Lora", Georgia, serif;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }

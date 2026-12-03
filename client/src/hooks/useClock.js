@@ -1,25 +1,49 @@
 import { useEffect, useState } from 'react';
 
+function minuteBucket(date) {
+    return Math.floor(date.getTime() / 60000);
+}
+
 export function useClock() {
-  const [now, setNow] = useState(() => new Date());
+    const [now, setNow] = useState(function () {
+        return new Date();
+    });
 
-  useEffect(() => {
-    let timer;
-    const refresh = () => {
-      const current = new Date();
-      setNow(current);
-      clearTimeout(timer);
-      timer = setTimeout(refresh, 60000 - current.getTime() % 60000);
-    };
-    refresh();
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, []);
+    useEffect(function () {
+        let timer;
 
-  return now;
+        function scheduleNext(current) {
+            clearTimeout(timer);
+            timer = setTimeout(tick, 60000 - (current.getTime() % 60000));
+        }
+
+        function tick() {
+            const current = new Date();
+            setNow(function (prev) {
+                if (minuteBucket(current) !== minuteBucket(prev)) {
+                    return current;
+                }
+                return prev;
+            });
+            scheduleNext(current);
+        }
+
+        function handleVisibilityChange() {
+            if (document.visibilityState === 'hidden') {
+                return;
+            }
+            tick();
+        }
+
+        scheduleNext(new Date());
+        window.addEventListener('focus', tick);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return function () {
+            clearTimeout(timer);
+            window.removeEventListener('focus', tick);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, []);
+
+    return now;
 }

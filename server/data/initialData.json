@@ -1,0 +1,3630 @@
+{
+  "initialFaculty": [
+    {
+      "id": "f1",
+      "name": "Dr. Sofia Santos",
+      "email": "sofia.santos@dlsu.edu.ph",
+      "rank": "Associate Professor",
+      "department": "Software Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/sofia-santos.svg",
+      "motto": "Demystifying algorithms one whiteboard trace at a time. Never fear recursion!",
+      "specialties": [
+        "Data Structures & Algorithms",
+        "Algorithmic Complexity",
+        "Graph Theory",
+        "Competitive Programming"
+      ],
+      "education": "Ph.D. in Computer Science, De La Salle University; M.S. Computer Science, UP Diliman",
+      "consultationStyle": "Interactive problem solving, whiteboard state tracing, high patience, and warm Earl Grey tea.",
+      "consultationTip": "Bring your pseudocode or a failing edge-case test. We'll trace the call stack step-by-step together!",
+      "office": "GK302A",
+      "bio": "Algorithms enthusiast, competitive programming mentor, and big-O notation purist. Dr. Santos has guided hundreds of students through complex graph traversals, dynamic programming hurdles, and the dreaded CCDSALG machine project. Her consultations are collaborative problem-solving sessions where students are encouraged to draw out memory states and question edge cases.",
+      "campus": "Manila",
+      "offersGeneralConsultations": true
+    },
+    {
+      "id": "f2",
+      "name": "Dr. Miguel Reyes",
+      "email": "miguel.reyes@dlsu.edu.ph",
+      "rank": "Assistant Professor",
+      "department": "Software Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/miguel-reyes.svg",
+      "motto": "Pointers aren't scary once you can picture memory. Let's conquer the segfaults together.",
+      "specialties": [
+        "Introductory Programming (C)",
+        "Memory Management",
+        "Structured Data Types",
+        "CS Education"
+      ],
+      "education": "Ph.D. in Information Technology, University of Melbourne; B.S. Computer Science, DLSU (Magna Cum Laude)",
+      "consultationStyle": "Live code tracing, visual memory layout sketches, and friendly step-by-step GDB debugging.",
+      "consultationTip": "Segfault? Bring your GDB backtrace or terminal output and we'll hunt down that dangling pointer in minutes.",
+      "office": "GK302B",
+      "bio": "Dedicated mentor for novice programmers navigating the foundational leap into C programming. Dr. Reyes believes that wrestling with memory allocation and structs is a rite of passage, not a roadblock. Renowned for his patient debugging style, terminal workflows, and relatable analogies (like explaining linked lists using Manila train cars).",
+      "campus": "Manila",
+      "offersGeneralConsultations": true
+    },
+    {
+      "id": "f3",
+      "name": "Prof. Andrea Cruz",
+      "email": "andrea.cruz@dlsu.edu.ph",
+      "rank": "Professor",
+      "department": "Computer Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/andrea-cruz.svg",
+      "motto": "From silicon gates to global packets, understanding the physical heartbeat of computing.",
+      "specialties": [
+        "Computer Architecture",
+        "Network Routing & Protocols",
+        "Packet Analysis (Wireshark)",
+        "Embedded Systems"
+      ],
+      "education": "Ph.D. in Electrical & Computer Engineering, NTU Singapore; B.S. Computer Engineering, DLSU",
+      "consultationStyle": "Hardware block diagrams, packet trace reviews, subnetting drills, and calm, authoritative guidance.",
+      "consultationTip": "Stuck on Wireshark captures or pipeline stalls? Grab your lab sheets and packet capture files.",
+      "office": "GK304",
+      "bio": "Veteran computer architect and networking researcher with 15+ years in high-performance computing and packet-switched topologies. Prof. Cruz makes deep hardware concepts tangible, whether you're calculating subnet masks, deciphering CPU pipeline hazards, or configuring VLANs. Fiercely supportive of undergraduate research and women in systems engineering.",
+      "campus": "Manila",
+      "offersGeneralConsultations": true
+    },
+    {
+      "id": "f4",
+      "name": "Dr. Paolo Mendoza",
+      "email": "paolo.mendoza@dlsu.edu.ph",
+      "rank": "Lecturer",
+      "department": "Information Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/paolo-mendoza.svg",
+      "motto": "Building scalable, resilient web systems that withstand real human traffic.",
+      "specialties": [
+        "Full-Stack Web Architecture",
+        "RESTful API Design",
+        "Relational Database Modeling",
+        "Modern JavaScript/TypeScript"
+      ],
+      "education": "Doctor of Information Technology, DLSU; Former Principal Engineer at FinTech SEA",
+      "consultationStyle": "Live architecture review, REST API contract inspection, DevTools network debugging, and agile code reviews.",
+      "consultationTip": "Have your repository branch pulled and database migrations ready. We'll inspect network requests and query latency together.",
+      "office": "MH302",
+      "bio": "Practicing engineering consultant by day and passionate tech lecturer by night. Dr. Mendoza bridges academic theory with high-growth startup practices. He reviews student web architecture, RESTful API contracts, and schema designs with the eye of a veteran tech lead. A vocal champion of clean Git discipline, automated testing, and snappy frontend performance.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f5",
+      "name": "Dr. Camille Garcia",
+      "email": "camille.garcia@dlsu.edu.ph",
+      "rank": "Associate Professor",
+      "department": "Software Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/camille-garcia.svg",
+      "motto": "Clean architecture is kindness to your future self. Design software crafted to last.",
+      "specialties": [
+        "Object-Oriented Design (Java)",
+        "Software Architecture & SOLID",
+        "Unit Testing & Refactoring",
+        "Agile Team Dynamics"
+      ],
+      "education": "Ph.D. in Software Engineering, Carnegie Mellon (Visiting Scholar) / DLSU; B.S. CS-ST",
+      "consultationStyle": "UML refactoring sessions, design pattern walkthroughs, code smell diagnosis, and supportive team mentorship.",
+      "consultationTip": "Bring your class diagrams or git commit log. We can refactor any tangled inheritance hierarchy!",
+      "office": "GK306",
+      "bio": "Software engineering craftsman and OOP evangelist. Dr. Garcia champions SOLID principles, modular patterns, and comprehensive unit testing. Her consultations are celebrated for transforming messy, monolithic God objects into elegant, extensible class hierarchies. She also coaches capstone teams on agile velocity, conflict resolution, and PR etiquette.",
+      "campus": "Manila",
+      "offersGeneralConsultations": true
+    },
+    {
+      "id": "f6",
+      "name": "Prof. Rafael Domingo",
+      "email": "rafael.domingo@dlsu.edu.ph",
+      "rank": "Professor",
+      "department": "Information Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/rafael-domingo.svg",
+      "motto": "Data always tells a story when your schemas, indexes, and queries respect its integrity.",
+      "specialties": [
+        "Database Normalization (3NF/BCNF)",
+        "SQL Query Optimization",
+        "Transaction Concurrency & ACID",
+        "Data Warehousing"
+      ],
+      "education": "Ph.D. in Computer Science, Tokyo Institute of Technology; M.S. Information Systems, DLSU",
+      "consultationStyle": "ERD auditing, SQL EXPLAIN plan dissection, database riddle challenges, and storytelling with a warm smile.",
+      "consultationTip": "Bring your ER diagram and slow SQL queries. We'll turn full table scans into lightning-fast index seeks!",
+      "office": "MH201",
+      "bio": "Database guru and data modeling specialist with three decades of experience consulting on national enterprise database projects. Prof. Domingo is renowned for his humor, infectious love for 3NF normalization, and uncanny ability to spot an N+1 query problem from ten feet away. He loves helping students optimize complex SQL queries and architect robust data pipelines.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f7",
+      "name": "Dr. Bianca Ramirez",
+      "email": "bianca.ramirez@dlsu.edu.ph",
+      "rank": "Assistant Professor",
+      "department": "Information Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/bianca-ramirez.svg",
+      "motto": "Good security begins with understanding the system and the people who use it.",
+      "specialties": [
+        "Network Security",
+        "Threat Modeling",
+        "Data Communications",
+        "Statistical Modeling"
+      ],
+      "education": "Ph.D. in Information Technology, De La Salle University; M.S. Computer Science, Ateneo de Manila University",
+      "consultationStyle": "Practical threat-model walkthroughs, packet analysis, and careful review of security assumptions.",
+      "consultationTip": "Bring your network diagram, threat model, or a concise account of the security behavior you are investigating.",
+      "office": "MH305",
+      "bio": "Dr. Ramirez teaches network security and data communications, with a focus on clear threat models and evidence-based system analysis.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f8",
+      "name": "Dr. Enzo Manaloto",
+      "email": "enzo.manaloto@dlsu.edu.ph",
+      "rank": "Associate Professor",
+      "department": "Computer Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/enzo-manaloto.svg",
+      "motto": "Reliable computing comes from understanding what the hardware is doing.",
+      "specialties": [
+        "Computer Systems Engineering",
+        "Parallel Computing",
+        "Microprocessors",
+        "Embedded Systems"
+      ],
+      "education": "Ph.D. in Computer Engineering, De La Salle University; M.S. Computer Engineering, University of the Philippines Diliman",
+      "consultationStyle": "System diagrams, processor-level examples, and guided analysis of parallel workloads.",
+      "consultationTip": "Bring your architecture diagram, code sample, or measurements so we can connect behavior to the underlying system.",
+      "office": "GK305",
+      "bio": "Dr. Manaloto works across computer architecture, parallel systems, and microprocessor interfacing for computer systems engineering.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f9",
+      "name": "Prof. Aileen Navarro",
+      "email": "aileen.navarro@dlsu.edu.ph",
+      "rank": "Assistant Professor",
+      "department": "Information Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/aileen-navarro.svg",
+      "motto": "Information systems succeed when people, processes, and data fit together.",
+      "specialties": [
+        "Enterprise Automation",
+        "Data Engineering",
+        "AI for Organizations",
+        "Cloud Infrastructure"
+      ],
+      "education": "Ph.D. in Information Systems, De La Salle University; M.S. Information Management, University of the Philippines Diliman",
+      "consultationStyle": "Process mapping, data-flow review, and practical evaluation of organizational technology choices.",
+      "consultationTip": "Bring a process diagram, data model, or a short description of the organizational problem you are solving.",
+      "office": "MH304",
+      "bio": "Prof. Navarro studies how enterprise processes, data platforms, AI systems, and cloud infrastructure support organizations.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f10",
+      "name": "Dr. Lucas Dizon",
+      "email": "lucas.dizon@dlsu.edu.ph",
+      "rank": "Associate Professor",
+      "department": "Information Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/lucas-dizon.svg",
+      "motto": "Strong infrastructure makes dependable services possible.",
+      "specialties": [
+        "Routing and Switching",
+        "Information Security",
+        "Data Structures",
+        "Information Management"
+      ],
+      "education": "Ph.D. in Information Technology, De La Salle University; M.S. Computer Science, University of Santo Tomas",
+      "consultationStyle": "Network topology review, configuration walkthroughs, and structured problem solving.",
+      "consultationTip": "Bring your topology, configuration notes, or a small reproducible example of the issue.",
+      "office": "MH306",
+      "bio": "Dr. Dizon teaches network infrastructure, information security, and core computing courses for information technology students.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f11",
+      "name": "Dr. Mariel Alcantara",
+      "email": "mariel.alcantara@dlsu.edu.ph",
+      "rank": "Assistant Professor",
+      "department": "Software Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/mariel-alcantara.svg",
+      "motto": "Well-designed software makes complex ideas easier to maintain.",
+      "specialties": [
+        "Software Engineering",
+        "Advanced Database Systems",
+        "Programming Languages"
+      ],
+      "education": "Ph.D. in Computer Science, De La Salle University; M.S. Software Engineering, University of the Philippines Diliman",
+      "consultationStyle": "Design reviews, code walkthroughs, and practical discussion of trade-offs.",
+      "consultationTip": "Bring a small code sample or design diagram and the specific decision you want to examine.",
+      "office": "GK308",
+      "bio": "Dr. Alcantara teaches software engineering, database systems, and programming, with an emphasis on clear design and maintainable code.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f12",
+      "name": "Prof. Joaquin Serrano",
+      "email": "joaquin.serrano@dlsu.edu.ph",
+      "rank": "Assistant Professor",
+      "department": "Information Technology",
+      "pronouns": "he/him",
+      "avatar": "/avatars/joaquin-serrano.svg",
+      "motto": "Reliable networks start with clear models and careful configuration.",
+      "specialties": [
+        "Routing and Switching",
+        "Information Security",
+        "Information Management"
+      ],
+      "education": "Ph.D. in Information Technology, De La Salle University; M.S. Computer Science, Ateneo de Manila University",
+      "consultationStyle": "Network topology reviews, configuration walkthroughs, and focused security analysis.",
+      "consultationTip": "Bring your network diagram, configuration notes, or a concise reproduction of the issue.",
+      "office": "MH308",
+      "bio": "Prof. Serrano works on network infrastructure, information security, and information management for modern IT services.",
+      "campus": "Manila"
+    },
+    {
+      "id": "f13",
+      "name": "Dr. Teresa Villanueva",
+      "email": "teresa.villanueva@dlsu.edu.ph",
+      "rank": "Associate Professor",
+      "department": "Computer Technology",
+      "pronouns": "she/her",
+      "avatar": "/avatars/teresa-villanueva.svg",
+      "motto": "Understanding the machine makes the software more predictable.",
+      "specialties": [
+        "Computer Architecture",
+        "Microprocessor Interfacing",
+        "Computer Networks"
+      ],
+      "education": "Ph.D. in Computer Engineering, De La Salle University; M.S. Computer Engineering, University of the Philippines Diliman",
+      "consultationStyle": "Architecture diagrams, hardware-level examples, and guided systems analysis.",
+      "consultationTip": "Bring your block diagram, code sample, or measurements so we can trace the system behavior.",
+      "office": "UH205",
+      "bio": "Dr. Villanueva teaches computer architecture, microprocessor systems, and networking from a hands-on systems perspective.",
+      "campus": "Manila"
+    }
+  ],
+  "initialStudents": [
+    {
+      "id": "s1",
+      "name": "Alex Dela Cruz",
+      "email": "alex_delacruz@dlsu.edu.ph",
+      "pronouns": "he/him",
+      "avatar": "/avatars/alex-delacruz.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec24",
+        "sec25",
+        "sec26",
+        "sec28",
+        "sec59"
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "Maya Reyes",
+      "email": "maya_reyes@dlsu.edu.ph",
+      "pronouns": "she/her",
+      "avatar": "/avatars/maya-reyes.svg",
+      "program": "BS Information Technology",
+      "yearLevel": "2nd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec01",
+        "sec57",
+        "sec64",
+        "sec58",
+        "sec55"
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "Daniel Tan",
+      "email": "daniel_tan@dlsu.edu.ph",
+      "pronouns": "he/him",
+      "avatar": "/avatars/daniel-tan.svg",
+      "program": "BS Computer Science major in Computer Systems Engineering",
+      "yearLevel": "4th Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec48",
+        "sec49",
+        "sec34",
+        "sec47",
+        "sec50"
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "Isabella Navarro",
+      "email": "isabella_navarro@dlsu.edu.ph",
+      "pronouns": "she/her",
+      "avatar": "/avatars/isabella-navarro.svg",
+      "program": "BS Information Systems",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec40",
+        "sec68",
+        "sec69",
+        "sec70",
+        "sec34"
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "Jacob Lim",
+      "email": "jacob_lim@dlsu.edu.ph",
+      "pronouns": "he/him",
+      "avatar": "/avatars/jacob-lim.svg",
+      "program": "BS Computer Science major in Network and Information Security",
+      "yearLevel": "2nd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec18",
+        "sec08",
+        "sec44",
+        "sec67",
+        "sec58"
+      ]
+    },
+    {
+      "id": "s6",
+      "name": "Nina Flores",
+      "email": "nina_flores@dlsu.edu.ph",
+      "pronouns": "she/her",
+      "avatar": "/avatars/nina-flores.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "1st Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec03",
+        "sec08",
+        "sec05",
+        "sec55",
+        "sec01"
+      ]
+    },
+    {
+      "id": "s7",
+      "name": "Ethan Garcia",
+      "email": "ethan_garcia@dlsu.edu.ph",
+      "pronouns": "he/him",
+      "avatar": "/avatars/ethan-garcia.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "2nd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec18",
+        "sec19",
+        "sec20",
+        "sec21",
+        "sec55"
+      ]
+    },
+    {
+      "id": "s8",
+      "name": "Chloe Bautista",
+      "email": "chloe_bautista@dlsu.edu.ph",
+      "pronouns": "she/her",
+      "avatar": "/avatars/chloe-bautista.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec24",
+        "sec25",
+        "sec26",
+        "sec28",
+        "sec59"
+      ]
+    },
+    {
+      "id": "s9",
+      "name": "Lucas Villanueva",
+      "email": "lucas_villanueva@dlsu.edu.ph",
+      "pronouns": "he/him",
+      "avatar": "/avatars/lucas-villanueva.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "4th Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec34",
+        "sec35",
+        "sec36",
+        "sec67",
+        "sec50"
+      ]
+    },
+    {
+      "id": "s10",
+      "name": "Priya Santos",
+      "email": "priya.santos@dlsu.edu.ph",
+      "pronouns": "she/her",
+      "avatar": "/avatars/priya-santos.svg",
+      "program": "BS Computer Science major in Software Technology",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec24",
+        "sec25",
+        "sec26",
+        "sec28",
+        "sec59"
+      ]
+    },
+    {
+      "id": "s11",
+      "name": "Gabriel Yu",
+      "email": "gabriel.yu@dlsu.edu.ph",
+      "pronouns": "he/him",
+      "avatar": "/avatars/gabriel-yu.svg",
+      "program": "BS Information Technology",
+      "yearLevel": "2nd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec38",
+        "sec01",
+        "sec64",
+        "sec58",
+        "sec55"
+      ]
+    },
+    {
+      "id": "s12",
+      "name": "Adrian Velasco",
+      "email": "adrian.velasco@dlsu.edu.ph",
+      "pronouns": "he/him",
+      "avatar": "/avatars/adrian-velasco.svg",
+      "program": "BS Computer Science major in Computer Systems Engineering",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec50",
+        "sec51",
+        "sec71",
+        "sec47",
+        "sec34"
+      ]
+    },
+    {
+      "id": "s13",
+      "name": "Mara Mendoza",
+      "email": "mara.mendoza@dlsu.edu.ph",
+      "pronouns": "she/her",
+      "avatar": "/avatars/mara-mendoza.svg",
+      "program": "BS Information Systems",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec40",
+        "sec68",
+        "sec69",
+        "sec70",
+        "sec34"
+      ]
+    },
+    {
+      "id": "s14",
+      "name": "Rafael Bautista",
+      "email": "rafael.bautista@dlsu.edu.ph",
+      "pronouns": "he/him",
+      "avatar": "/avatars/rafael-bautista.svg",
+      "program": "BS Computer Science major in Network and Information Security",
+      "yearLevel": "3rd Year",
+      "enrolledTerm": "Term 1, AY 2026–2027",
+      "enrolledSectionIds": [
+        "sec10",
+        "sec45",
+        "sec46",
+        "sec47",
+        "sec58"
+      ]
+    }
+  ],
+  "initialCourseSections": [
+    {
+      "id": "sec01",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCDSALG",
+      "courseName": "Data Structures and Algorithms",
+      "section": "S11",
+      "facultyId": "f1",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        }
+      ]
+    },
+    {
+      "id": "sec02",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSALGCM",
+      "courseName": "Algorithms and Complexity",
+      "section": "S12",
+      "facultyId": "f1",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRE204"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRE204"
+        }
+      ]
+    },
+    {
+      "id": "sec03",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCPROG1",
+      "courseName": "Logic Formulation and Introductory Programming",
+      "section": "S11",
+      "facultyId": "f2",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        }
+      ]
+    },
+    {
+      "id": "sec04",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCPROG2",
+      "courseName": "Programming with Structured Data Types",
+      "section": "S12",
+      "facultyId": "f2",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRW102"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRW102"
+        }
+      ]
+    },
+    {
+      "id": "sec05",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSARCH1",
+      "courseName": "Introduction to Computer Organization and Architecture 1",
+      "section": "S11",
+      "facultyId": "f3",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK304"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK304"
+        }
+      ]
+    },
+    {
+      "id": "sec06",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSNETWK",
+      "courseName": "Computer Networks",
+      "section": "S11",
+      "facultyId": "f3",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRR201"
+        },
+        {
+          "day": "Friday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "MRR201"
+        }
+      ]
+    },
+    {
+      "id": "sec07",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCAPDEV",
+      "courseName": "Web Application Development",
+      "section": "S11",
+      "facultyId": "f4",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "UH204"
+        },
+        {
+          "day": "Friday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "UH204"
+        }
+      ]
+    },
+    {
+      "id": "sec08",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseName": "Information Management",
+      "section": "S12",
+      "facultyId": "f4",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        },
+        {
+          "day": "Thursday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        }
+      ]
+    },
+    {
+      "id": "sec09",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCPROG3",
+      "courseName": "Object Oriented Programming",
+      "section": "S11",
+      "facultyId": "f5",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Thursday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
+    },
+    {
+      "id": "sec10",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSSWENG",
+      "courseName": "Software Engineering",
+      "section": "S11",
+      "facultyId": "f5",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
+    },
+    {
+      "id": "sec11",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseName": "Information Management",
+      "section": "S11",
+      "facultyId": "f6",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "GT109"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Laguna",
+          "room": "GT109"
+        }
+      ]
+    },
+    {
+      "id": "sec12",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCAPDEV",
+      "courseName": "Web Application Development",
+      "section": "S12",
+      "facultyId": "f6",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "A201"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "A201"
+        }
+      ]
+    },
+    {
+      "id": "sec13",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCPROG1",
+      "courseName": "Logic Formulation and Introductory Programming",
+      "section": "S12",
+      "facultyId": "f2",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        }
+      ]
+    },
+    {
+      "id": "sec18",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSADPRG",
+      "courseName": "Advanced Programming and Theory of Programming Languages",
+      "section": "S11",
+      "facultyId": "f2",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        }
+      ]
+    },
+    {
+      "id": "sec19",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseName": "Information Management",
+      "section": "S13",
+      "facultyId": "f4",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        }
+      ]
+    },
+    {
+      "id": "sec20",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSALGCM",
+      "courseName": "Algorithms and Complexity",
+      "section": "S11",
+      "facultyId": "f1",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        }
+      ]
+    },
+    {
+      "id": "sec21",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSINTSY",
+      "courseName": "Introduction to Intelligent Systems",
+      "section": "S11",
+      "facultyId": "f3",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        },
+        {
+          "day": "Friday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        }
+      ]
+    },
+    {
+      "id": "sec24",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STSWENG",
+      "courseName": "Advanced Software Engineering",
+      "section": "S11",
+      "facultyId": "f4",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        }
+      ]
+    },
+    {
+      "id": "sec25",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STADVDB",
+      "courseName": "Advanced Database Systems",
+      "section": "S11",
+      "facultyId": "f5",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
+    },
+    {
+      "id": "sec26",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSARCH2",
+      "courseName": "Introduction to Computer Organization and Architecture 2",
+      "section": "S11",
+      "facultyId": "f3",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        }
+      ]
+    },
+    {
+      "id": "sec28",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STELEC1",
+      "courseName": "ST Elective 1",
+      "section": "S11",
+      "facultyId": "f1",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        },
+        {
+          "day": "Friday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK201"
+        }
+      ]
+    },
+    {
+      "id": "sec34",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINOV8",
+      "courseName": "Innovation and Technology Management",
+      "section": "S11",
+      "facultyId": "f4",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "V302"
+        }
+      ]
+    },
+    {
+      "id": "sec35",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STDISCM",
+      "courseName": "Distributed Computing",
+      "section": "S11",
+      "facultyId": "f3",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        }
+      ]
+    },
+    {
+      "id": "sec36",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STELEC4",
+      "courseName": "ST Elective 4",
+      "section": "S11",
+      "facultyId": "f5",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Friday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
+    },
+    {
+      "id": "sec38",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITNET02",
+      "courseName": "Basic Routing and Switching",
+      "section": "S11",
+      "facultyId": "f10",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Friday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
+    },
+    {
+      "id": "sec39",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITSECUR",
+      "courseName": "Introduction to Information Security",
+      "section": "S11",
+      "facultyId": "f10",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
+    },
+    {
+      "id": "sec40",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITISMOB",
+      "courseName": "Mobile Applications Development",
+      "section": "S11",
+      "facultyId": "f9",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        }
+      ]
+    },
+    {
+      "id": "sec41",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISANDE2",
+      "courseName": "Systems Design and Development",
+      "section": "S11",
+      "facultyId": "f9",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        }
+      ]
+    },
+    {
+      "id": "sec42",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISSYSAD",
+      "courseName": "Systems Administration",
+      "section": "S11",
+      "facultyId": "f9",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        }
+      ]
+    },
+    {
+      "id": "sec43",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISELEC1",
+      "courseName": "IS Elective 1",
+      "section": "S11",
+      "facultyId": "f9",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH304"
+        }
+      ]
+    },
+    {
+      "id": "sec44",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSMODEL",
+      "courseName": "Statistical Modeling and Simulation",
+      "section": "S11",
+      "facultyId": "f7",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        }
+      ]
+    },
+    {
+      "id": "sec45",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "NSETRON",
+      "courseName": "Practical Electricity and Electronics",
+      "section": "S11",
+      "facultyId": "f3",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH201"
+        }
+      ]
+    },
+    {
+      "id": "sec46",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "NSCOM03",
+      "courseName": "Data Communication",
+      "section": "S11",
+      "facultyId": "f7",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        }
+      ]
+    },
+    {
+      "id": "sec47",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSOPESY",
+      "courseName": "Introduction to Operating Systems",
+      "section": "S11",
+      "facultyId": "f2",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        },
+        {
+          "day": "Friday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302B"
+        }
+      ]
+    },
+    {
+      "id": "sec48",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSSECDV",
+      "courseName": "Secure Web Development",
+      "section": "S11",
+      "facultyId": "f5",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK306"
+        }
+      ]
+    },
+    {
+      "id": "sec49",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEELEC2",
+      "courseName": "CSE Elective 2",
+      "section": "S11",
+      "facultyId": "f8",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        }
+      ]
+    },
+    {
+      "id": "sec50",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEMCLRN",
+      "courseName": "CSE: Machine Learning",
+      "section": "S11",
+      "facultyId": "f1",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302A"
+        },
+        {
+          "day": "Thursday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK302A"
+        }
+      ]
+    },
+    {
+      "id": "sec51",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEPARCO",
+      "courseName": "Multiprocessing and Parallel Computing",
+      "section": "S11",
+      "facultyId": "f8",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        }
+      ]
+    },
+    {
+      "id": "sec52",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEMICRO",
+      "courseName": "Microprocessor Interfacing",
+      "section": "S11",
+      "facultyId": "f8",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK305"
+        }
+      ]
+    },
+    {
+      "id": "sec53",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseName": "Information Management",
+      "section": "S14",
+      "facultyId": "f10",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Thursday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
+    },
+    {
+      "id": "sec54",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCDSALG",
+      "courseName": "Data Structures and Algorithms",
+      "section": "S12",
+      "facultyId": "f10",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
+    },
+    {
+      "id": "sec55",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSNETWK",
+      "courseName": "Computer Networks",
+      "section": "S12",
+      "facultyId": "f7",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        }
+      ]
+    },
+    {
+      "id": "sec56",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSADPRG",
+      "courseName": "Advanced Programming and Theory of Programming Languages",
+      "section": "S12",
+      "facultyId": "f7",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH305"
+        }
+      ]
+    },
+    {
+      "id": "sec57",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITNET02",
+      "courseName": "Basic Routing and Switching",
+      "section": "S12",
+      "facultyId": "f4",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH302"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH302"
+        }
+      ]
+    },
+    {
+      "id": "sec58",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITSECUR",
+      "courseName": "Introduction to Information Security",
+      "section": "S12",
+      "facultyId": "f6",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH201"
+        },
+        {
+          "day": "Friday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH201"
+        }
+      ]
+    },
+    {
+      "id": "sec59",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSSWENG",
+      "courseName": "Software Engineering",
+      "section": "S12",
+      "facultyId": "f11",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        },
+        {
+          "day": "Thursday",
+          "start": "12:45",
+          "end": "14:15",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        }
+      ]
+    },
+    {
+      "id": "sec60",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "STADVDB",
+      "courseName": "Advanced Database Systems",
+      "section": "S12",
+      "facultyId": "f11",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        }
+      ]
+    },
+    {
+      "id": "sec61",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSADPRG",
+      "courseName": "Advanced Programming and Theory of Programming Languages",
+      "section": "S13",
+      "facultyId": "f11",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "GK308"
+        }
+      ]
+    },
+    {
+      "id": "sec62",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITNET02",
+      "courseName": "Basic Routing and Switching",
+      "section": "S13",
+      "facultyId": "f12",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        }
+      ]
+    },
+    {
+      "id": "sec63",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ITSECUR",
+      "courseName": "Introduction to Information Security",
+      "section": "S13",
+      "facultyId": "f12",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        }
+      ]
+    },
+    {
+      "id": "sec64",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CCINFOM",
+      "courseName": "Information Management",
+      "section": "S15",
+      "facultyId": "f12",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        }
+      ]
+    },
+    {
+      "id": "sec65",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSARCH2",
+      "courseName": "Introduction to Computer Organization and Architecture 2",
+      "section": "S12",
+      "facultyId": "f13",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        },
+        {
+          "day": "Thursday",
+          "start": "07:30",
+          "end": "09:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        }
+      ]
+    },
+    {
+      "id": "sec66",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEMICRO",
+      "courseName": "Microprocessor Interfacing",
+      "section": "S12",
+      "facultyId": "f13",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        },
+        {
+          "day": "Friday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        }
+      ]
+    },
+    {
+      "id": "sec67",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CSNETWK",
+      "courseName": "Computer Networks",
+      "section": "S13",
+      "facultyId": "f13",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        }
+      ]
+    },
+    {
+      "id": "sec68",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISANDE2",
+      "courseName": "Systems Design and Development",
+      "section": "S12",
+      "facultyId": "f6",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH201"
+        },
+        {
+          "day": "Friday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH201"
+        }
+      ]
+    },
+    {
+      "id": "sec69",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISSYSAD",
+      "courseName": "Systems Administration",
+      "section": "S12",
+      "facultyId": "f12",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        },
+        {
+          "day": "Thursday",
+          "start": "09:15",
+          "end": "10:45",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH308"
+        }
+      ]
+    },
+    {
+      "id": "sec70",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "ISELEC1",
+      "courseName": "IS Elective 1",
+      "section": "S12",
+      "facultyId": "f10",
+      "meetings": [
+        {
+          "day": "Tuesday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        },
+        {
+          "day": "Friday",
+          "start": "14:30",
+          "end": "16:00",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "MH306"
+        }
+      ]
+    },
+    {
+      "id": "sec71",
+      "term": "Term 1, AY 2026–2027",
+      "courseCode": "CEMICRO",
+      "courseName": "Microprocessor Interfacing",
+      "section": "S13",
+      "facultyId": "f13",
+      "meetings": [
+        {
+          "day": "Monday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        },
+        {
+          "day": "Thursday",
+          "start": "11:00",
+          "end": "12:30",
+          "mode": "in-person",
+          "campus": "Manila",
+          "room": "UH205"
+        }
+      ]
+    }
+  ],
+  "initialSlots": [
+    {
+      "id": "sl01",
+      "facultyId": "f1",
+      "start": "14:30",
+      "end": "15:00",
+      "mode": "in-person",
+      "location": "GK302A",
+      "campus": "Manila",
+      "date": "2026-12-11",
+      "source": "manual"
+    },
+    {
+      "id": "sl02",
+      "facultyId": "f1",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "GK302A",
+      "campus": "Manila",
+      "date": "2026-12-11",
+      "source": "manual"
+    },
+    {
+      "id": "sl03",
+      "facultyId": "f1",
+      "start": "15:30",
+      "end": "16:00",
+      "mode": "in-person",
+      "location": "GK302A",
+      "campus": "Manila",
+      "date": "2026-12-11",
+      "source": "manual"
+    },
+    {
+      "id": "sl04",
+      "facultyId": "f1",
+      "start": "16:00",
+      "end": "16:30",
+      "mode": "in-person",
+      "location": "GK302A",
+      "campus": "Manila",
+      "date": "2026-12-11",
+      "source": "manual"
+    },
+    {
+      "id": "sl05",
+      "facultyId": "f1",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "MRE204",
+      "campus": "Laguna",
+      "date": "2026-12-14",
+      "source": "manual"
+    },
+    {
+      "id": "sl06",
+      "facultyId": "f1",
+      "start": "10:00",
+      "end": "10:30",
+      "mode": "in-person",
+      "location": "MH202",
+      "campus": "Manila",
+      "date": "2026-12-15",
+      "source": "manual"
+    },
+    {
+      "id": "sl07",
+      "facultyId": "f1",
+      "start": "11:00",
+      "end": "11:30",
+      "mode": "in-person",
+      "location": "GK302A",
+      "campus": "Manila",
+      "date": "2026-12-10",
+      "source": "manual"
+    },
+    {
+      "id": "sl08",
+      "facultyId": "f1",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "GK302A",
+      "campus": "Manila",
+      "date": "2026-11-23",
+      "source": "manual"
+    },
+    {
+      "id": "sl09",
+      "facultyId": "f1",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "MRE204",
+      "campus": "Laguna",
+      "date": "2026-11-25",
+      "source": "manual"
+    },
+    {
+      "id": "sl10",
+      "facultyId": "f2",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "online",
+      "location": "Online consultation",
+      "campus": "",
+      "date": "2026-12-14",
+      "source": "manual"
+    },
+    {
+      "id": "sl11",
+      "facultyId": "f2",
+      "start": "14:30",
+      "end": "15:00",
+      "mode": "online",
+      "location": "Online consultation",
+      "campus": "",
+      "date": "2026-12-14",
+      "source": "manual"
+    },
+    {
+      "id": "sl12",
+      "facultyId": "f2",
+      "start": "13:00",
+      "end": "13:30",
+      "mode": "online",
+      "location": "Online consultation",
+      "campus": "",
+      "date": "2026-12-11",
+      "source": "manual"
+    },
+    {
+      "id": "sl13",
+      "facultyId": "f2",
+      "start": "13:30",
+      "end": "14:00",
+      "mode": "online",
+      "location": "Online consultation",
+      "campus": "",
+      "date": "2026-12-11",
+      "source": "manual"
+    },
+    {
+      "id": "sl14",
+      "facultyId": "f2",
+      "start": "15:00",
+      "end": "15:30",
+      "mode": "in-person",
+      "location": "MH204",
+      "campus": "Manila",
+      "date": "2026-12-16",
+      "source": "manual"
+    },
+    {
+      "id": "sl15",
+      "facultyId": "f3",
+      "start": "11:00",
+      "end": "11:30",
+      "mode": "in-person",
+      "location": "GK304",
+      "campus": "Manila",
+      "date": "2026-12-09",
+      "source": "manual"
+    },
+    {
+      "id": "sl16",
+      "facultyId": "f3",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "GK304",
+      "campus": "Manila",
+      "date": "2026-12-11",
+      "source": "manual"
+    },
+    {
+      "id": "sl17",
+      "facultyId": "f3",
+      "start": "10:30",
+      "end": "11:00",
+      "mode": "in-person",
+      "location": "MRR201",
+      "campus": "Laguna",
+      "date": "2026-12-17",
+      "source": "manual"
+    },
+    {
+      "id": "sl18",
+      "facultyId": "f3",
+      "start": "10:00",
+      "end": "10:30",
+      "mode": "in-person",
+      "location": "GK304",
+      "campus": "Manila",
+      "date": "2026-11-25",
+      "source": "manual"
+    },
+    {
+      "id": "sl19",
+      "facultyId": "f3",
+      "start": "09:30",
+      "end": "10:00",
+      "mode": "in-person",
+      "location": "MRR201",
+      "campus": "Laguna",
+      "date": "2026-12-16",
+      "source": "manual"
+    },
+    {
+      "id": "sl20",
+      "facultyId": "f4",
+      "start": "16:15",
+      "end": "16:45",
+      "mode": "in-person",
+      "location": "MH302",
+      "campus": "Manila",
+      "date": "2026-12-14",
+      "source": "manual"
+    },
+    {
+      "id": "sl21",
+      "facultyId": "f4",
+      "start": "09:00",
+      "end": "09:30",
+      "mode": "in-person",
+      "location": "MH302",
+      "campus": "Manila",
+      "date": "2026-12-08",
+      "source": "manual"
+    },
+    {
+      "id": "sl22",
+      "facultyId": "f4",
+      "start": "16:15",
+      "end": "16:45",
+      "mode": "in-person",
+      "location": "LC1-206",
+      "campus": "Laguna",
+      "date": "2026-12-10",
+      "source": "manual"
+    },
+    {
+      "id": "sl23",
+      "facultyId": "f4",
+      "start": "16:15",
+      "end": "16:45",
+      "mode": "in-person",
+      "location": "MH302",
+      "campus": "Manila",
+      "date": "2026-11-26",
+      "source": "manual"
+    },
+    {
+      "id": "sl24",
+      "facultyId": "f4",
+      "start": "09:00",
+      "end": "09:30",
+      "mode": "in-person",
+      "location": "LC1-206",
+      "campus": "Laguna",
+      "date": "2026-12-15",
+      "source": "manual"
+    },
+    {
+      "id": "sl25",
+      "facultyId": "f5",
+      "start": "09:30",
+      "end": "10:00",
+      "mode": "in-person",
+      "location": "GK306",
+      "campus": "Manila",
+      "date": "2026-12-09",
+      "source": "manual"
+    },
+    {
+      "id": "sl26",
+      "facultyId": "f5",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "MRR204",
+      "campus": "Laguna",
+      "date": "2026-12-10",
+      "source": "manual"
+    },
+    {
+      "id": "sl27",
+      "facultyId": "f5",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "GK306",
+      "campus": "Manila",
+      "date": "2026-12-08",
+      "source": "manual"
+    },
+    {
+      "id": "sl28",
+      "facultyId": "f5",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "MRR204",
+      "campus": "Laguna",
+      "date": "2026-12-17",
+      "source": "manual"
+    },
+    {
+      "id": "sl29",
+      "facultyId": "f5",
+      "start": "14:00",
+      "end": "14:30",
+      "mode": "in-person",
+      "location": "GK306",
+      "campus": "Manila",
+      "date": "2026-11-18",
+      "source": "manual"
+    },
+    {
+      "id": "sl30",
+      "facultyId": "f6",
+      "start": "11:00",
+      "end": "11:30",
+      "mode": "in-person",
+      "location": "MH201",
+      "campus": "Manila",
+      "date": "2026-12-10",
+      "source": "manual"
+    },
+    {
+      "id": "sl31",
+      "facultyId": "f6",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "LC2-104",
+      "campus": "Laguna",
+      "date": "2026-12-11",
+      "source": "manual"
+    },
+    {
+      "id": "sl32",
+      "facultyId": "f6",
+      "start": "11:00",
+      "end": "11:30",
+      "mode": "in-person",
+      "location": "LC2-104",
+      "campus": "Laguna",
+      "date": "2026-12-15",
+      "source": "manual"
+    },
+    {
+      "id": "sl33",
+      "facultyId": "f6",
+      "start": "11:00",
+      "end": "11:30",
+      "mode": "online",
+      "location": "Online consultation",
+      "campus": "",
+      "date": "2026-12-18",
+      "source": "manual"
+    },
+    {
+      "id": "sl34",
+      "facultyId": "f6",
+      "start": "11:30",
+      "end": "12:00",
+      "mode": "in-person",
+      "location": "MH201",
+      "campus": "Manila",
+      "date": "2026-12-08",
+      "source": "manual"
+    },
+    {
+      "id": "sl35",
+      "facultyId": "f1",
+      "start": "16:15",
+      "end": "16:45",
+      "mode": "in-person",
+      "location": "MRE204",
+      "campus": "Laguna",
+      "date": "2026-12-17",
+      "source": "manual"
+    },
+    {
+      "id": "sl36",
+      "facultyId": "f2",
+      "start": "13:00",
+      "end": "13:30",
+      "mode": "online",
+      "location": "Online consultation",
+      "campus": "",
+      "date": "2026-12-18",
+      "source": "manual"
+    },
+    {
+      "id": "sl37",
+      "facultyId": "f1",
+      "start": "11:00",
+      "end": "11:30",
+      "mode": "in-person",
+      "location": "GK302A",
+      "campus": "Manila",
+      "date": "2026-12-21",
+      "source": "manual"
+    },
+    {
+      "id": "sl38",
+      "facultyId": "f2",
+      "start": "09:15",
+      "end": "09:45",
+      "mode": "in-person",
+      "location": "MRW102",
+      "campus": "Laguna",
+      "date": "2026-12-22",
+      "source": "manual"
+    },
+    {
+      "id": "sl39",
+      "facultyId": "f3",
+      "start": "09:30",
+      "end": "10:00",
+      "mode": "in-person",
+      "location": "MRR201",
+      "campus": "Laguna",
+      "date": "2026-12-23",
+      "source": "manual"
+    },
+    {
+      "id": "sl40",
+      "facultyId": "f4",
+      "start": "16:15",
+      "end": "16:45",
+      "mode": "in-person",
+      "location": "LC1-206",
+      "campus": "Laguna",
+      "date": "2026-12-24",
+      "source": "manual"
+    },
+    {
+      "id": "sl41",
+      "facultyId": "f5",
+      "start": "07:30",
+      "end": "08:00",
+      "mode": "in-person",
+      "location": "MRR204",
+      "campus": "Laguna",
+      "date": "2026-12-25",
+      "source": "manual"
+    },
+    {
+      "id": "sl42",
+      "facultyId": "f1",
+      "start": "15:00",
+      "end": "15:30",
+      "mode": "in-person",
+      "location": "MRE204",
+      "campus": "Laguna",
+      "date": "2026-12-25",
+      "source": "manual"
+    }
+  ],
+  "initialAppointments": [
+    {
+      "id": "a1",
+      "studentId": "s1",
+      "slotId": "sl01",
+      "status": "confirmed",
+      "subject": "STELEC1",
+      "topic": "Reviewing ST Elective 1 concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of ST Elective 1?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec28"
+    },
+    {
+      "id": "a2",
+      "studentId": "s1",
+      "slotId": "sl10",
+      "status": "pending",
+      "subject": "Course planning",
+      "topic": "Planning next term’s course load",
+      "consultationType": "general",
+      "description": "I would like help choosing a balanced set of courses for next term. Could we review my options and prerequisites?"
+    },
+    {
+      "id": "a3",
+      "studentId": "s1",
+      "slotId": "sl08",
+      "status": "completed",
+      "subject": "STELEC1",
+      "topic": "Reviewing ST Elective 1 concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of ST Elective 1?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec28"
+    },
+    {
+      "id": "a4",
+      "studentId": "s1",
+      "slotId": "sl18",
+      "status": "declined",
+      "subject": "CSARCH2",
+      "topic": "Reviewing Introduction to Computer Organization and Architecture 2 concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Introduction to Computer Organization and Architecture 2?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec26"
+    },
+    {
+      "id": "a5",
+      "studentId": "s1",
+      "slotId": "sl23",
+      "status": "cancelled",
+      "subject": "STSWENG",
+      "topic": "Reviewing Advanced Software Engineering concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Advanced Software Engineering?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec24"
+    },
+    {
+      "id": "a6",
+      "studentId": "s2",
+      "slotId": "sl02",
+      "status": "pending",
+      "subject": "CCDSALG",
+      "topic": "Binary tree traversal",
+      "description": "I keep mixing up preorder and postorder results and want to practice with examples.",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec01"
+    },
+    {
+      "id": "a7",
+      "studentId": "s3",
+      "slotId": "sl06",
+      "status": "pending",
+      "subject": "CEMCLRN",
+      "topic": "Reviewing CSE: Machine Learning concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of CSE: Machine Learning?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec50"
+    },
+    {
+      "id": "a8",
+      "studentId": "s4",
+      "slotId": "sl09",
+      "status": "completed",
+      "subject": "Study planning",
+      "topic": "Building a weekly study routine",
+      "consultationType": "general",
+      "description": "Could we discuss a practical weekly study plan and ways to stay on track across my courses?"
+    },
+    {
+      "id": "a9",
+      "studentId": "s2",
+      "slotId": "sl20",
+      "status": "pending",
+      "subject": "ITNET02",
+      "topic": "Reviewing Basic Routing and Switching concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Basic Routing and Switching?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec57"
+    },
+    {
+      "id": "a10",
+      "studentId": "s2",
+      "slotId": "sl25",
+      "status": "confirmed",
+      "subject": "Academic progress",
+      "topic": "Setting priorities for this term",
+      "consultationType": "general",
+      "description": "I would like to review my progress this term and identify priorities for improving my overall performance."
+    },
+    {
+      "id": "a11",
+      "studentId": "s3",
+      "slotId": "sl12",
+      "status": "confirmed",
+      "subject": "CSOPESY",
+      "topic": "Reviewing Introduction to Operating Systems concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Introduction to Operating Systems?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec47"
+    },
+    {
+      "id": "a12",
+      "studentId": "s4",
+      "slotId": "sl30",
+      "status": "pending",
+      "subject": "ISANDE2",
+      "topic": "Reviewing Systems Design and Development concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Systems Design and Development?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec68"
+    },
+    {
+      "id": "a13",
+      "studentId": "s5",
+      "slotId": "sl15",
+      "status": "confirmed",
+      "subject": "Curriculum advising",
+      "topic": "Reviewing my degree pathway",
+      "consultationType": "general",
+      "description": "Could you help me understand how my completed courses fit the curriculum and what I should take next?"
+    },
+    {
+      "id": "a14",
+      "studentId": "s5",
+      "slotId": "sl29",
+      "status": "completed",
+      "subject": "Registration planning",
+      "topic": "Preparing for course registration",
+      "consultationType": "general",
+      "description": "I would like guidance on course registration, prerequisites, and building a manageable schedule for next term."
+    },
+    {
+      "id": "a15",
+      "studentId": "s2",
+      "slotId": "sl35",
+      "status": "pending",
+      "subject": "CCDSALG",
+      "topic": "Sorting algorithm comparison",
+      "description": "Request to review the time complexity of merge sort and quicksort before the quiz.",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec01"
+    },
+    {
+      "id": "a16",
+      "studentId": "s3",
+      "slotId": "sl36",
+      "status": "pending",
+      "subject": "CSOPESY",
+      "topic": "Reviewing Introduction to Operating Systems concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Introduction to Operating Systems?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec47"
+    },
+    {
+      "id": "a17",
+      "studentId": "s4",
+      "slotId": "sl37",
+      "status": "pending",
+      "subject": "Learning strategies",
+      "topic": "Managing a demanding workload",
+      "consultationType": "general",
+      "description": "Could we talk about study strategies for balancing several demanding courses and preparing for assessments?"
+    },
+    {
+      "id": "a18",
+      "studentId": "s5",
+      "slotId": "sl38",
+      "status": "pending",
+      "subject": "CSADPRG",
+      "topic": "Reviewing Advanced Programming and Theory of Programming Languages concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Advanced Programming and Theory of Programming Languages?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec18"
+    },
+    {
+      "id": "a19",
+      "studentId": "s1",
+      "slotId": "sl39",
+      "status": "confirmed",
+      "subject": "CSARCH2",
+      "topic": "Reviewing Introduction to Computer Organization and Architecture 2 concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Introduction to Computer Organization and Architecture 2?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec26"
+    },
+    {
+      "id": "a20",
+      "studentId": "s2",
+      "slotId": "sl40",
+      "status": "pending",
+      "subject": "ITNET02",
+      "topic": "Reviewing Basic Routing and Switching concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Basic Routing and Switching?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec57"
+    },
+    {
+      "id": "a21",
+      "studentId": "s5",
+      "slotId": "sl07",
+      "status": "confirmed",
+      "subject": "Academic goals",
+      "topic": "Planning goals for next term",
+      "consultationType": "general",
+      "description": "I would like help setting academic goals for next term and identifying campus resources that could support them."
+    }
+  ],
+  "initialSchedules": [
+    {
+      "facultyId": "f1",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK302A",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:30",
+              "end": "15:30",
+              "location": "MRE204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK302A",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "11:00",
+              "end": "13:00",
+              "location": "GK302A",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "14:00",
+              "end": "16:00",
+              "location": "MRE204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK302A",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f2",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:30",
+              "end": "15:30",
+              "location": "GK302B",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MRW102",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK302B",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:30",
+              "end": "15:30",
+              "location": "GK302B",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MRW102",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK302B",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f3",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "15:00",
+              "end": "17:00",
+              "location": "GK304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "UH201",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "11:00",
+              "end": "13:00",
+              "location": "UH201",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK304",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f4",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "12:30",
+              "end": "14:00",
+              "location": "MH302",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT206",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH302",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH302",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT206",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH302",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f5",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "RL204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "RL204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK306",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f6",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH201",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "EKR104",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH201",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH201",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "EKR104",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH201",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f7",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH305",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f8",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK305",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f9",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH304",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f10",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH306",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f11",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK308",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f12",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH308",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f13",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "UH205",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "UH205",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "UH205",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "UH205",
+      "campus": "Manila",
+      "weeks": 4
+    }
+  ]
+}

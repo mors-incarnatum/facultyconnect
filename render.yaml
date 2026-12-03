@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: facultyconnect-backend
+    runtime: node
+    branch: Phase-3
+    region: virginia
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/session
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: Asia/Manila
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: facultyconnect_phase3_20261203_5e8b48
+      - key: SESSION_SECRET
+        generateValue: true

@@ -1,166 +1,176 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useApp } from '../../hooks/useApp.js';
-import { SEMESTER, UNIVERSITY } from '../../data/initialData.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuthState, useClockState, useFacultyWorkspace, useFeedback } from '../../hooks/useApp.js';
 import { todayLabel } from '../../utils/presentation.js';
 import WorkspaceTrail from './WorkspaceTrail.jsx';
+import WorkspaceSidebar from './WorkspaceSidebar.jsx';
 import ScheduleDraftGuard from '../ScheduleDraftGuard.jsx';
-import Avatar from '../Avatar.jsx';
+import ErrorPage from '../../views/ErrorPage.jsx';
+import {
+    getDraftGuardTarget,
+    useDraftGuardEffects,
+    useRouteFocusAndScroll,
+} from './useShellNavigation.js';
 
-const NAV = {
-  faculty: [
-    { to: "/faculty", label: "Overview", end: true },
-    { to: "/faculty/availability", label: "My availability" },
-    { to: "/faculty/consultations", label: "Consultations" },
-  ],
-  student: [
-    { to: "/student", label: "Overview", end: true },
-    { to: "/student/faculty", label: "Find faculty", also: ["/student/request", "/student/booking-conflict"] },
-    { to: "/student/appointments", label: "My appointments" },
-  ],
-};
-
-/** Layout route: requires a signed-in user of the given role. */
 export default function Shell({ role }) {
-  const { now, user, signOut, scheduleDraft, setScheduleDraft, saveFacultySchedule, feedback, setFeedback } = useApp();
-  const { pathname, search, state } = useLocation();
-  const navigate = useNavigate();
-  const [leaving, setLeaving] = useState(null);
-  const [draftError, setDraftError] = useState("");
-  const [open, setOpen] = useState(false);
-  const loggingOut = useRef(false);
-  const main = useRef(null);
-  const scrollPositions = useRef({});
-  useEffect(() => {
-    const remember = () => { scrollPositions.current[pathname] = window.scrollY; };
-    window.addEventListener("scroll", remember);
-    return () => window.removeEventListener("scroll", remember);
-  }, [pathname]);
+    const { now } = useClockState();
+    const { user, signOut } = useAuthState();
+    const { scheduleDraft, setScheduleDraft, saveFacultySchedule } = useFacultyWorkspace();
+    const { feedback, setFeedback } = useFeedback();
+    const { pathname, search, state, key } = useLocation();
+    const navigate = useNavigate();
+    const [leaving, setLeaving] = useState(null);
+    const [draftError, setDraftError] = useState('');
+    const [open, setOpen] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
+    const loggingOut = useRef(false);
+    const bypassDraftGuard = useRef(false);
+    const main = useRef(null);
 
-  const handleRouteEntry = useEffectEvent(() => {
-    setOpen(false);
-    setFeedback(state?.feedback || "");
-    const heading = main.current?.querySelector("h1");
-    if (heading) {
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-      document.title = `${heading.textContent} · FacultyConnect`;
+    useEffect(function () {
+        if (user) {
+            loggingOut.current = false;
+        }
+    }, [user]);
+
+    const handleBlockNavigation = useCallback(function (target) {
+        setLeaving(target);
+        setDraftError('');
+    }, []);
+
+    useRouteFocusAndScroll({ pathname, search, state, key, mainRef: main, setOpen, setFeedback });
+    useDraftGuardEffects({
+        pathname, search, scheduleDraft, navigate,
+        bypassRef: bypassDraftGuard,
+        onBlock: handleBlockNavigation,
+    });
+
+    const handleCloseSidebar = useCallback(function () { setOpen(false); }, []);
+    const handleToggleSidebar = useCallback(function () {
+        setOpen(function (current) { return !current; });
+    }, []);
+
+    function finishLeaving() {
+        const target = leaving;
+        setLeaving(null);
+        bypassDraftGuard.current = true;
+        if (target === 'logout') {
+            completeSignOut();
+        } else {
+            navigate(target);
+        }
     }
-    window.scrollTo(0, state?.returnScroll ?? scrollPositions.current[pathname] ?? 0);
-  });
 
-  useEffect(() => {
-    handleRouteEntry();
-  }, [pathname]);
-
-  const finishLeaving = () => {
-    const target = leaving;
-    setLeaving(null);
-    if (target === 'logout') {
-      loggingOut.current = true;
-      signOut();
-      navigate('/');
-    } else {
-      navigate(target);
+    async function completeSignOut() {
+        if (signingOut) {
+            return;
+        }
+        setSigningOut(true);
+        loggingOut.current = true;
+        try {
+            const result = await signOut();
+            if (result && result.ok) {
+                navigate('/');
+            } else {
+                loggingOut.current = false;
+            }
+        } finally {
+            setSigningOut(false);
+        }
     }
-  };
 
-  const handleSaveDraft = () => {
-    const result = saveFacultySchedule(scheduleDraft);
-    if (!result.ok) {
-      setDraftError(result.error);
-      return;
+    async function handleSaveDraft() {
+        const result = await saveFacultySchedule(scheduleDraft);
+        if (!result.ok) {
+            setDraftError(result.error);
+            return;
+        }
+        finishLeaving();
     }
-    finishLeaving();
-  };
 
-  const handleDiscardDraft = () => {
-    setScheduleDraft(null);
-    finishLeaving();
-  };
-
-  const handleSignOut = () => {
-    if (scheduleDraft) {
-      setLeaving('logout');
-      return;
+    function handleDiscardDraft() {
+        setScheduleDraft(null);
+        finishLeaving();
     }
-    loggingOut.current = true;
-    signOut();
-    navigate('/');
-  };
 
-  const handleNavigation = (event) => {
-    const anchor = event.target.closest('a');
-    const target = anchor?.getAttribute('href')?.replace(/^#/, '');
-    if (scheduleDraft && target?.startsWith('/') && !target.startsWith('/faculty/availability') && !event.ctrlKey && !event.metaKey) {
-      event.preventDefault();
-      event.stopPropagation();
-      setLeaving(target);
-      setDraftError('');
+    function handleSignOut() {
+        if (scheduleDraft) {
+            handleBlockNavigation('logout');
+            return;
+        }
+        completeSignOut();
     }
-  };
 
-  if (!user && loggingOut.current) return null;
-  if (!user) return <Navigate to="/login" replace state={{ from: pathname + search, role }} />;
-  if (user.role !== role) return <Navigate to={`/${user.role}`} replace />;
+    function handleNavigation(event) {
+        const target = getDraftGuardTarget(event, scheduleDraft);
+        if (!target) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        handleBlockNavigation(target);
+    }
 
-  const isActive = (item) =>
-    item.end ? pathname === item.to : [item.to, ...(item.also || [])].some((p) => pathname.startsWith(p));
+    if (!user && loggingOut.current) {
+        return null;
+    }
+    if (!user) {
+        return <Navigate to="/login" replace state={{ from: pathname + search, role }} />;
+    }
+    if (user.role !== role) {
+        return <ErrorPage status={403} recoveryTo={`/${user.role}`} recoveryLabel="Open my workspace" />;
+    }
 
-  return (
-    <div className={`shell workspace-v2 workspace-${role}`} onClickCapture={handleNavigation}>
-      <a className="skip-link" href="#workspace-content" onClick={(event) => { event.preventDefault(); main.current?.focus(); }}>Skip to content</a>
-      <aside className={`sidebar ${open ? "open" : ""}`}>
-        <div className="mobile-bar">
-          <Link to={`/${role}`} className="brand">FacultyConnect</Link>
-          <button className="btn sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {open ? "Close" : "Menu"}
-          </button>
+    return (
+        <div className={`shell workspace-v2 workspace-${role}`} onClickCapture={handleNavigation}>
+            <a
+                className="skip-link"
+                href="#workspace-content"
+                onClick={function (event) { event.preventDefault(); main.current?.focus(); }}
+            >
+                Skip to content
+            </a>
+            <WorkspaceSidebar
+                role={role}
+                user={user}
+                pathname={pathname}
+                open={open}
+                onToggle={handleToggleSidebar}
+                onClose={handleCloseSidebar}
+                onSignOut={handleSignOut}
+                logoutPending={signingOut}
+            />
+            <main className="main" id="workspace-content" ref={main} tabIndex={-1}>
+                <div className="topline">
+                    <span className="eyebrow">{getWorkspaceLabel(role)}</span>
+                    <span>{todayLabel(now)}</span>
+                </div>
+                {feedback && (
+                    <div className="feedback feedback-toast" role="status" aria-live="polite">
+                        <span>{feedback}</span>
+                        <button type="button" aria-label="Dismiss notification" onClick={function () { setFeedback(''); }}>
+                            ×
+                        </button>
+                    </div>
+                )}
+                {leaving && (
+                    <ScheduleDraftGuard
+                        error={draftError}
+                        onSave={handleSaveDraft}
+                        onDiscard={handleDiscardDraft}
+                        onStay={function () { setLeaving(null); }}
+                    />
+                )}
+                <WorkspaceTrail role={role} />
+                <Outlet />
+            </main>
         </div>
-        <div className="collapsible">
-          <Link to={`/${role}`} className="brand">FacultyConnect</Link>
-          <div className="brand-sub">{UNIVERSITY}</div>
-          <hr />
-          <div className="nav-label">{role} workspace</div>
-          <nav className="nav" aria-label="Primary" onClick={() => setOpen(false)}>
-            {NAV[role].map((item) => (
-              <Link key={item.to} to={item.to} className={isActive(item) ? "active" : ""} aria-current={isActive(item) ? "page" : undefined}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="semester"><strong>{SEMESTER}</strong><span>A little guidance goes a long way.</span></div>
-        </div>
-        <div className="sidebar-foot collapsible">
-          <div className="sidebar-identity">
-            <Avatar person={user} size="sm" />
-            <div style={{ minWidth: 0 }}>
-              <div className="who" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name}</div>
-              <div className="role">{role === "student" ? "Student" : user.department}</div>
-            </div>
-          </div>
-          <Link to={`/${role}/help`} aria-current={pathname === `/${role}/help` ? "page" : undefined}>Help &amp; support</Link>
-          <button className="link-btn" onClick={handleSignOut}>Log out →</button>
-          <p className="session-note">Session workspace · changes reset on reload.</p>
-        </div>
-      </aside>
-      <main className="main" id="workspace-content" ref={main} tabIndex={-1}>
-        <div className="topline">
-          <span className="eyebrow">Your academic connections</span>
-          <span>{todayLabel(now)}</span>
-        </div>
-        {feedback && <div className="feedback feedback-toast" role="status" aria-live="polite"><span>{feedback}</span><button type="button" aria-label="Dismiss notification" onClick={() => setFeedback('')}>×</button></div>}
-        {leaving && (
-          <ScheduleDraftGuard
-            error={draftError}
-            onSave={handleSaveDraft}
-            onDiscard={handleDiscardDraft}
-            onStay={() => setLeaving(null)}
-          />
-        )}
-        <WorkspaceTrail role={role} />
-        <Outlet />
-      </main>
-    </div>
-  );
+    );
+}
+
+function getWorkspaceLabel(role) {
+    if (role === 'faculty') {
+        return 'Faculty workspace';
+    }
+    return 'Student workspace';
 }

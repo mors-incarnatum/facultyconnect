@@ -1,14 +1,44 @@
-/* Responsive Breakpoints */
+@media (max-width: 1100px) and (min-width: 701px) {
+  .availability-calendar .cal-scroll {
+    padding-bottom: 8px;
+  }
+  .availability-calendar .calendar-days.full-week {
+    min-width: 900px;
+  }
+}
 
 @media (max-width: 1100px) {
-  .faculty-dashboard, .faculty-manager {
+  .faculty-dashboard,
+  .faculty-manager,
+  .workspace-v2 .faculty-manager,
+  .request-workspace,
+  .consultation-detail-grid {
     grid-template-columns: 1fr;
   }
-  .two-col, .overview-grid {
+  .two-col,
+  .overview-grid {
     grid-template-columns: 1fr;
+  }
+  .student-overview-grid {
+    row-gap: 24px;
+  }
+  .student-overview-grid > section {
+    display: flex;
+    flex-direction: column;
+    grid-row: auto;
+    grid-template-rows: none;
   }
   .stat-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .workspace-v2 .faculty-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .workspace-v2 .consultation-records .appt-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .consultation-records .appt-row > .btn {
+    grid-column: 1 / -1;
   }
   .mobile-details-back {
     display: inline-block;
@@ -29,9 +59,6 @@
   }
   .auth-main {
     padding: 32px 24px;
-  }
-  .weekly-hours {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .shell {
     grid-template-columns: 1fr;
@@ -63,7 +90,8 @@
   .page-head h1 {
     font-size: 30px;
   }
-  .search-bar, .hero-search, .field-row {
+  .search-bar,
+  .field-row {
     grid-template-columns: 1fr;
   }
   .list-head {
@@ -71,6 +99,9 @@
   }
   .row {
     grid-template-columns: 1fr;
+  }
+  .row.faculty-result {
+    grid-template-columns: minmax(0, 1.45fr) minmax(145px, 0.85fr);
   }
   .row .act {
     text-align: left;
@@ -90,14 +121,14 @@
   .index-hero {
     padding: 32px 16px 8px;
   }
-  .directory {
-    padding: 24px 16px 56px;
-  }
   .kv {
     grid-template-columns: 1fr;
     gap: 2px 0;
   }
-  .table, .table tbody, .table tr, .table td {
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
     display: block;
   }
   .table thead {
@@ -116,27 +147,12 @@
   }
 }
 
-@media (max-width: 600px) {
-  .auth-side {
-    padding: 20px 24px;
-  }
-  .auth-main {
-    padding: 24px 16px;
-  }
-  .interval-row {
-    flex-wrap: wrap;
-  }
-  .interval-row .field {
-    flex-basis: 38%;
-  }
-  .agenda-filters {
-    display: block;
-  }
-  .filters .field {
-    width: 100%;
+@media (max-width: 560px) {
+  .row.faculty-result {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 }
-
 
 @media (max-width: 700px) {
   .agenda-scope-row {
@@ -153,10 +169,6 @@
   .agenda-reset-btn {
     align-self: stretch;
   }
-}
-
-
-@media (max-width: 700px) {
   .agenda-day-strip {
     display: flex;
     overflow-x: auto;
@@ -167,5 +179,146 @@
   .agenda-day-tab {
     min-width: 58px;
     flex-shrink: 0;
+  }
+  .availability-calendar .calendar-view-controls {
+    width: 100%;
+    gap: 12px;
+  }
+  .availability-calendar .calendar-view-controls .toggle {
+    flex: 1 1 100%;
+  }
+  .availability-calendar .toggle button {
+    flex: 1;
+    min-width: 0;
+  }
+  .availability-calendar .toolbar > .btn {
+    width: 100%;
+  }
+  .availability-calendar .week-head {
+    align-items: stretch;
+    gap: 12px;
+  }
+  .availability-calendar .week-nav {
+    width: 100%;
+  }
+  .availability-calendar .week-nav button:nth-child(2) {
+    flex: 1;
+  }
+  .availability-calendar .week-period {
+    align-items: stretch;
+    gap: 12px;
+  }
+  .availability-calendar .period-toggle {
+    width: 100%;
+  }
+  .availability-calendar .period-toggle button {
+    flex: 1;
+  }
+  .availability-calendar .calendar-days,
+  .availability-calendar .calendar-days.full-week {
+    grid-template-columns: 1fr;
+  }
+  .availability-calendar .calendar-day {
+    min-height: 0;
+  }
+  .workspace-v2 .card.overview-calendar {
+    padding: 24px;
+  }
+  .overview-calendar .week-head,
+  .overview-calendar .week-period {
+    gap: 20px;
+  }
+  .published-week-navigation {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .published-week-navigation .field {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .published-week-navigation > .btn {
+    flex: 1;
+    font-size: 12px;
+  }
+  .published-day-counts {
+    display: block;
+    margin: 6px 0 0 24px;
+  }
+  .workspace-v2 .page-head h1 {
+    font-size: 28px;
+    line-height: 1.25;
+  }
+  .workspace-v2 .faculty-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .faculty-welcome {
+    align-items: flex-start;
+  }
+  .faculty-welcome .avatar {
+    flex-shrink: 0;
+  }
+  .booking-stepper {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 16px;
+  }
+  .booking-stepper li {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .booking-stepper li:not(:last-child)::after {
+    display: none;
+  }
+  .calendar-days,
+  .calendar-days.full-week {
+    min-width: 0;
+    grid-template-columns: 1fr;
+  }
+  .selected-slot-summary {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 20px;
+  }
+  .selected-slot-summary .btn {
+    flex: auto;
+  }
+  .workspace-v2 .published-slots .appt-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .published-slots .slot-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .availability-tabs .btn:first-child,
+  .availability-tabs .btn:nth-child(2) {
+    min-width: 0;
+  }
+  .workspace-v2 .card {
+    padding: 20px;
+  }
+  .modal-panel {
+    padding: 24px;
+  }
+  .modal-actions {
+    flex-wrap: wrap;
+  }
+  .cancel-dialog .modal-actions {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-side {
+    padding: 20px 24px;
+  }
+  .auth-main {
+    padding: 24px 16px;
+  }
+  .auth-card {
+    padding: 28px 24px;
+  }
+  .auth-card h1 {
+    font-size: 30px;
   }
 }

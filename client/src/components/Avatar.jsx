@@ -1,33 +1,67 @@
 import { useState } from 'react';
 import { initials } from '../utils/format.js';
+import { personColor } from '../utils/presentation.js';
+import { apiUrl } from '../utils/api.js';
 
-export default function Avatar({ person, size }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const name = person?.name || '';
-  const avatarSrc = person?.avatar || person?.photo;
-  const showImage = Boolean(avatarSrc && !imgFailed);
-  const color = person?.color || '#2d5a48';
+const AVATAR_DIMENSIONS = {
+    sm: 36,
+    lg: 64,
+    xl: 96,
+};
 
-  return (
-    <div
-      className={`avatar ${size || ''}`}
-      style={{
-        background: showImage ? 'transparent' : color,
-      }}
-      aria-hidden="true"
-      title={name}
-    >
-      {showImage ? (
-        <img
-          src={avatarSrc}
-          alt={name}
-          className="avatar-img"
-          onError={() => setImgFailed(true)}
-          loading="lazy"
-        />
-      ) : (
-        initials(name)
-      )}
-    </div>
-  );
+const IMAGE_SRC_PATTERN = /^(?:\/|https?:\/\/|data:image\/)/i;
+
+const PRESET_AVATAR_STYLES = {
+    'Green monogram': { background: 'var(--green)', color: 'var(--surface)' },
+    'Blue monogram': { background: '#2c4e6c', color: 'var(--surface)' },
+};
+
+const MANAGED_PHOTO_PATTERN = /^\/api\/profile-photos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default function Avatar({ person, previewSrc = '', size = '' }) {
+    const [failedSrc, setFailedSrc] = useState('');
+    const name = person?.name || '';
+    const avatarSrc = person?.avatar || person?.photo || '';
+    const displayedSrc = previewSrc || avatarSrc;
+    const isManagedPhoto = MANAGED_PHOTO_PATTERN.test(avatarSrc);
+    const isImageSrc = IMAGE_SRC_PATTERN.test(displayedSrc);
+    let imageSrc = avatarSrc;
+    if (isManagedPhoto) {
+        imageSrc = apiUrl(avatarSrc.slice('/api'.length));
+    }
+    const resolvedImageSrc = previewSrc || imageSrc;
+    const imgFailed = isImageSrc && failedSrc === displayedSrc;
+    const showImage = isImageSrc && !imgFailed;
+    const color = personColor(person);
+    const dimension = AVATAR_DIMENSIONS[size] || 48;
+    let presetStyle = null;
+    if (!showImage) {
+        presetStyle = PRESET_AVATAR_STYLES[avatarSrc];
+    }
+    let style = presetStyle || { background: color };
+    let content = initials(name);
+    if (showImage) {
+        style = { background: 'transparent' };
+        content = (
+            <img
+                src={resolvedImageSrc}
+                alt=""
+                width={dimension}
+                height={dimension}
+                className="avatar-img"
+                onError={function () { setFailedSrc(displayedSrc); }}
+                loading="lazy"
+            />
+        );
+    }
+
+    return (
+        <div
+            className={`avatar ${size}`.trim()}
+            style={style}
+            aria-hidden="true"
+        >
+            {content}
+        </div>
+    );
 }

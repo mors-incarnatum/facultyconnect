@@ -1,45 +1,101 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { useApp } from './useApp.js';
+import { useAppointmentData, useAuthState, useFacultyDirectory, useStudentRecordsState } from './useApp.js';
+
+function slotSortKey(record) {
+    if (!record || !record.slot) {
+        return '';
+    }
+    return `${record.slot.date || ''}${record.slot.start || ''}`;
+}
 
 export function useDetailed() {
-  const { getSlot, getFaculty, getStudent } = useApp();
-  return useCallback((appointment) => {
-    const slot = getSlot(appointment.slotId);
-    return {
-      ...appointment,
-      slot,
-      faculty: getFaculty(slot?.facultyId),
-      student: getStudent(appointment.studentId),
-    };
-  }, [getSlot, getFaculty, getStudent]);
+    const { getSlot } = useAppointmentData();
+    const { getFaculty } = useFacultyDirectory();
+    const { getStudent } = useStudentRecordsState();
+    return useCallback(function (appointment) {
+        if (!appointment) {
+            return null;
+        }
+        const slot = getSlot(appointment.slotId) || null;
+        let facultyId;
+        if (slot) {
+            facultyId = slot.facultyId;
+        }
+        return Object.assign({}, appointment, {
+            slot: slot,
+            faculty: getFaculty(facultyId),
+            student: getStudent(appointment.studentId),
+        });
+    }, [getSlot, getFaculty, getStudent]);
 }
 
 export function useFacultyRecords() {
-  const { user, appointments, getSlot } = useApp();
-  const detail = useDetailed();
-  return appointments
-    .filter((a) => user?.role === 'faculty' && getSlot(a.slotId)?.facultyId === user.id)
-    .map(detail)
-    .sort((a, b) => (a.slot.date + a.slot.start).localeCompare(b.slot.date + b.slot.start));
+    const { user } = useAuthState();
+    const { appointments, getSlot } = useAppointmentData();
+    const detail = useDetailed();
+    return useMemo(function () {
+        if (!user || user.role !== 'faculty') {
+            return [];
+        }
+        return appointments
+            .filter(function (a) {
+                const slot = getSlot(a.slotId);
+                return Boolean(slot && slot.facultyId === user.id);
+            })
+            .map(detail)
+            .filter(function (record) {
+                return Boolean(record && record.slot);
+            })
+            .sort(function (a, b) {
+                return slotSortKey(a).localeCompare(slotSortKey(b));
+            });
+    }, [user, appointments, getSlot, detail]);
 }
 
 export function useStudentRecords() {
-  const { user, appointments } = useApp();
-  const detail = useDetailed();
-  return appointments
-    .filter((appointment) => user?.role === 'student' && appointment.studentId === user.id)
-    .map(detail);
+    const { user } = useAuthState();
+    const { appointments, getSlot } = useAppointmentData();
+    const detail = useDetailed();
+    return useMemo(function () {
+        if (!user || user.role !== 'student') {
+            return [];
+        }
+        return appointments
+            .filter(function (appointment) {
+                return appointment.studentId === user.id && Boolean(getSlot(appointment.slotId));
+            })
+            .map(detail)
+            .filter(function (record) {
+                return Boolean(record && record.slot);
+            })
+            .sort(function (a, b) {
+                return slotSortKey(a).localeCompare(slotSortKey(b));
+            });
+    }, [user, appointments, getSlot, detail]);
 }
 
 export function useAppointment() {
-  const { id } = useParams();
-  const { user, getAppointment, getSlot } = useApp();
-  const detail = useDetailed();
-  const appointment = getAppointment(id);
-  if (!appointment) return null;
-  const ownsAppointment = user?.role === 'student'
-    ? appointment.studentId === user.id
-    : user?.role === 'faculty' && getSlot(appointment.slotId)?.facultyId === user.id;
-  return ownsAppointment ? detail(appointment) : null;
+    const { id } = useParams();
+    const { user } = useAuthState();
+    const { getAppointment, getSlot } = useAppointmentData();
+    const detail = useDetailed();
+    const appointment = getAppointment(id);
+    if (!appointment) {
+        return null;
+    }
+    const slot = getSlot(appointment.slotId);
+    if (!slot) {
+        return null;
+    }
+    let ownsAppointment = false;
+    if (user && user.role === 'student') {
+        ownsAppointment = appointment.studentId === user.id;
+    } else if (user && user.role === 'faculty') {
+        ownsAppointment = slot.facultyId === user.id;
+    }
+    if (ownsAppointment) {
+        return detail(appointment);
+    }
+    return null;
 }

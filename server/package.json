@@ -1,0 +1,20 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "FacultyConnect Express + Mongoose Backend",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node -e \"process.env.NODE_ENV='development'; require('./index.js')\" -- --local",
+    "start": "node index.js",
+    "dev:test": "node -e \"process.env.NODE_ENV='test'; process.env.PORT='5001'; process.env.APP_ORIGIN='http://localhost:3001'; require('./index.js')\" -- --local"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^7.3.4",
+    "bcryptjs": "^3.0.2",
+    "connect-mongo": "^5.1.0",
+    "express-session": "^1.18.2",
+    "sharp": "^0.35.6"
+  }
+}

@@ -10,6 +10,7 @@ import StatusState from '../../components/StatusState.jsx';
 import WeekCalendar from '../../components/WeekCalendar.jsx';
 import { fmtLong, fmtRange, fmtShort } from '../../utils/format.js';
 import { countByStatus } from '../shared/statusCounts.js';
+import { businessClockTime } from '../../../../shared/businessTime.mjs';
 
 function greetingForHour(hour) {
     if (hour < 12) {
@@ -26,7 +27,7 @@ export default function StudentOverviewPage() {
     const { user } = useAuthState();
     const { getFaculty } = useFacultyDirectory();
     const { bookableFacultyIds, studentEnrolledSections, findClassConflict, isAvailable } = useStudentWorkspace();
-    const greeting = greetingForHour(now.getHours());
+    const greeting = greetingForHour(Number(businessClockTime(now).slice(0, 2)));
     const mine = useStudentRecords();
     const { pathname, search } = useLocation();
     const [slotChoices, setSlotChoices] = useState([]);

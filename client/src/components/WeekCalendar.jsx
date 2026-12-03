@@ -22,7 +22,7 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
     const { today } = useClockState();
     const { slots, appointments, getSlot } = useAppointmentData();
     const { getFaculty } = useFacultyDirectory();
-    const { isAvailable, findClassConflict } = useStudentWorkspace();
+    const { isAvailable, findClassConflict, isRecommendedSlot } = useStudentWorkspace();
     const slotFacultyIds = bookableFacultyIds || facultyIds;
     const [weekStart, setWeekStart] = useState(function () { return weekStartOf(today); });
     const [view, setView] = useState(function () {
@@ -36,6 +36,9 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
     const openSlots = useMemo(function () {
         return getOpenSlots(slots, slotFacultyIds, isAvailable, getFaculty);
     }, [slots, slotFacultyIds, isAvailable, getFaculty]);
+    const recommendedSlots = useMemo(function () {
+        return openSlots.filter(isRecommendedSlot);
+    }, [openSlots, isRecommendedSlot]);
 
     const pickedSlot = pickedSlotId ? getSlot(pickedSlotId) : null;
 
@@ -46,7 +49,7 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
         setWeekStart(weekStartOf(slot.date));
         setSelectedDate(slot.date);
         setPeriod(slot.start < '12:00' ? 'morning' : 'afternoon');
-        const weekday = parseDate(slot.date).getDay();
+        const weekday = parseDate(slot.date).getUTCDay();
         if (weekday === 0 || weekday === 6) {
             setIncludeWeekend(true);
         }
@@ -111,7 +114,7 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
     }
 
     function handleJumpNext() {
-        const next = findNextOpenSlot(openSlots, today);
+        const next = findNextOpenSlot(recommendedSlots, today);
         if (!next) {
             return;
         }
@@ -141,7 +144,7 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
                         })}
                     </div>
                 </div>
-                <button type="button" className="btn sm" disabled={!openSlots.length} onClick={handleJumpNext}>
+                <button type="button" className="btn sm" disabled={!recommendedSlots.length} onClick={handleJumpNext}>
                     Next available time
                 </button>
             </div>
@@ -152,6 +155,7 @@ export default function WeekCalendar({ facultyIds, bookableFacultyIds, studentId
                     weekStart={weekStart}
                     selectedDate={selectedDate}
                     openSlots={openSlots}
+                    recommendedSlots={recommendedSlots}
                     facultyIds={facultyIds}
                     pickedSlotId={pickedSlotId}
                     getFaculty={getFaculty}

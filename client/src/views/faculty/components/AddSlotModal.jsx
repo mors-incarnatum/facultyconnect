@@ -3,6 +3,7 @@ import Field from '../../../components/Field.jsx';
 import Modal from '../../../components/Modal.jsx';
 import { CAMPUS_OPTIONS } from '../../../utils/presentation.js';
 import FormErrorSummary from '../../../components/FormErrorSummary.jsx';
+import { slotSameDayError } from '../../../utils/validation.js';
 
 export default function AddSlotModal({
     today,
@@ -51,7 +52,7 @@ export default function AddSlotModal({
                         value={slotForm.end}
                         onChange={onChange}
                         required
-                        error={slotErrors.end}
+                        error={slotSameDayError(slotForm.start) || slotErrors.end}
                     />
                 </div>
                 <Field name="mode" label="Consultation mode" as="select" value={slotForm.mode} onChange={onChange} error={slotErrors.mode}>

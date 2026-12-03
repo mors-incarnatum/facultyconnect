@@ -32,8 +32,8 @@ function DayDatePane({
             <div className="agenda-day-strip" role="group" aria-label="Select day">
                 {weekDays.map(function (day) {
                     const dateObj = parseDate(day);
-                    const dow = DOW_NAMES[dateObj.getDay()];
-                    const num = dateObj.getDate();
+                    const dow = DOW_NAMES[dateObj.getUTCDay()];
+                    const num = dateObj.getUTCDate();
                     const slotCount = slotsByDate.get(day) || 0;
                     const isSelected = day === selectedDate;
                     const isToday = day === today;

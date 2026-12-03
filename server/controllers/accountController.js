@@ -10,24 +10,8 @@ const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
 const classPolicy = require('../../shared/classSchedulePolicy.mjs');
-
-function regenerateSession(req) {
-    return new Promise(function (resolve, reject) {
-        req.session.regenerate(function (err) {
-            if (err) return reject(err);
-            resolve();
-        });
-    });
-}
-
-function saveSession(req) {
-    return new Promise(function (resolve, reject) {
-        req.session.save(function (err) {
-            if (err) return reject(err);
-            resolve();
-        });
-    });
-}
+const sessionAuth = require('../middleware/sessionAuth.js');
+const { clearSessionCookie } = require('../config/sessionStore.js');
 
 function modelForRole(role) {
     return role === 'faculty' ? Faculty : Student;
@@ -319,11 +303,19 @@ const accountController = {
             }
 
             const nextHash = await credentials.hashPassword(body.newPassword);
-            await db.updateOne(User, { id: req.actor.id }, { $set: { passwordHash: nextHash } });
+            const changed = await db.updateOne(User, { _id: user._id, passwordHash: user.passwordHash }, {
+                $set: { passwordHash: nextHash }
+            });
+            if (changed.matchedCount !== 1) {
+                return res.status(409).send({ ok: false, error: 'Your password changed. Sign in again and retry.' });
+            }
 
-            await regenerateSession(req);
-            req.session.actorId = String(user._id);
-            await saveSession(req);
+            try {
+                await sessionAuth.startAuthenticatedSession(req, user._id, nextHash);
+            } catch (err) {
+                clearSessionCookie(req, res);
+                return res.status(401).send({ ok: false, error: 'Password updated. Sign in with your new password.' });
+            }
 
             return res.send({ ok: true });
         } catch (err) {

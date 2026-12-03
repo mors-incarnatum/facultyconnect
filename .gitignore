@@ -5,6 +5,7 @@ dist-static/
 .env
 .env.*
 !.env.example
+/server/data/.seed-password-hashes.json
 *.log
 
 /client/tests

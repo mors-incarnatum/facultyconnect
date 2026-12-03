@@ -11,9 +11,22 @@ const database = {
         connects to database
     */
     connect: async function (options) {
-        const connectionOptions = process.env.NODE_ENV === 'test' ? { dbName: 'facultyconnect_test' } : {};
-        await mongoose.connect(url, Object.assign(connectionOptions, options || {}));
+        const dbName = process.env.NODE_ENV === 'test' ? 'facultyconnect_test' : process.env.MONGODB_DB_NAME;
+        const connectionOptions = Object.assign({}, options, dbName ? { dbName: dbName } : {});
+        await mongoose.connect(url, connectionOptions);
         console.log('Connected to MongoDB database: ' + mongoose.connection.name);
+    },
+
+    disconnect: async function () {
+        await mongoose.disconnect();
+    },
+
+    transaction: async function (work) {
+        return await mongoose.connection.transaction(work, {
+            readPreference: 'primary',
+            readConcern: { level: 'snapshot' },
+            writeConcern: { w: 'majority' }
+        });
     },
 
     /*
@@ -26,8 +39,8 @@ const database = {
     /*
         inserts multiple `docs` to the database based on the model `model`
     */
-    insertMany: async function (model, docs) {
-        return await model.insertMany(docs);
+    insertMany: async function (model, docs, options) {
+        return await model.insertMany(docs, options);
     },
 
     /*

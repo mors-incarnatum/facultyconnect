@@ -1,6 +1,7 @@
 const format = require('./format.js');
 
 const clock = require('./clock.js');
+const { weeklySlotId, isWeeklySlotId } = require('./slotOccurrence.js');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 const schedulePolicy = require('../../shared/schedulePolicy.mjs');
 
@@ -251,8 +252,8 @@ function validateDayRow(row, fallbackLocation) {
 }
 
 function validateWeeklyHours(weekly, fallbackLocation) {
-    if (!Array.isArray(weekly)) {
-        return 'Invalid weekly schedule.';
+    if (!schedulePolicy.hasCompleteScheduleWeek(weekly)) {
+        return 'Provide one weekly availability row for each weekday from Monday to Friday.';
     }
     for (var i = 0; i < weekly.length; i++) {
         var error = validateDayRow(weekly[i], fallbackLocation);
@@ -346,15 +347,16 @@ function appendIntervalSlots(date, interval, context, result) {
             campus: slotCampus,
             source: 'weekly'
         };
-        if (clock.isFutureSlot(candidate, context.now) && !validateSlot(candidate, result)) {
-            result.push(Object.assign({ id: context.nextId() }, candidate));
+        var id = weeklySlotId(candidate);
+        if (!context.overrides.has(id) && clock.isFutureSlot(candidate, context.now) && !validateSlot(candidate, result)) {
+            result.push(Object.assign({ id: id }, candidate));
         }
         start = end;
     }
 }
 
 function appendDateSlots(date, weekdayLookup, context, result) {
-    var day = format.parseDate(date).getDay();
+    var day = format.parseDate(date).getUTCDay();
     var dayName = DAY_NAMES[day];
     var row = weekdayLookup[dayName];
     if (day === 0 || day === 6 || !row || !row.enabled || exceptionIncludes(context.exceptions, date)) {
@@ -381,6 +383,10 @@ function publishSchedule(options) {
     var result = (options.slots || []).filter(function (slotItem) {
         return isRetainedSlot(slotItem, options.facultyId, options.today, exceptions, referenced);
     });
+    // The ID of an edited recurrence still identifies its original date and time.
+    var overrides = new Set(result.filter(function (slot) {
+        return slot.source === 'manual' && isWeeklySlotId(slot.id);
+    }).map(function (slot) { return slot.id; }));
 
     var weekdayLookup = buildWeekdayLookup(options.weekly);
     var context = {
@@ -388,8 +394,8 @@ function publishSchedule(options) {
         exceptions: exceptions,
         location: location.trim(),
         campus: typeof options.campus === 'string' ? options.campus.trim() : '',
-        now: options.now || format.parseDate(options.today),
-        nextId: options.nextId
+        now: options.now || new Date(clock.slotTime({ date: options.today, start: '00:00' })),
+        overrides: overrides
     };
 
     for (var date = options.today; date && date <= until; date = format.addDays(date, 1)) {

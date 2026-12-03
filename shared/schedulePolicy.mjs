@@ -1,11 +1,17 @@
 // Shared weekly schedule limits and pure checks used by the browser and server.
 export const MAX_INTERVALS_PER_DAY = 12;
 export const MAX_EXCEPTIONS = 100;
+export const SCHEDULE_WEEKDAYS = Object.freeze(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
 
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 function minutes(value) {
     return Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+}
+
+export function hasCompleteScheduleWeek(rows) {
+    return Array.isArray(rows) && rows.length === SCHEDULE_WEEKDAYS.length
+        && SCHEDULE_WEEKDAYS.every((day) => rows.some((row) => row?.day === day));
 }
 
 export function validateScheduleDay(row, options = {}) {

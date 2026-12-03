@@ -1,6 +1,4 @@
-const format = require('./format.js');
-
-const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const { businessSlotTime } = require('../../shared/businessTime.mjs');
 
 function toNowMs(now) {
     if (!(now instanceof Date)) {
@@ -11,21 +9,7 @@ function toNowMs(now) {
 
 function slotTime(slot, field) {
     var key = field || 'start';
-    if (!slot || typeof slot.date !== 'string' || typeof slot[key] !== 'string') {
-        return NaN;
-    }
-    if (!TIME_PATTERN.test(slot[key])) {
-        return NaN;
-    }
-
-    var date = format.parseDate(slot.date);
-    if (isNaN(date.getTime())) {
-        return NaN;
-    }
-
-    var parts = slot[key].split(':');
-    date.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
-    return date.getTime();
+    return slot ? businessSlotTime(slot.date, slot[key]) : NaN;
 }
 
 function hasEnded(slot, now) {

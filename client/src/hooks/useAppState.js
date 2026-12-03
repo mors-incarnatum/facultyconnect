@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getJson } from '../utils/api.js';
-import { applyAutoDecline } from '../utils/presentation.js';
+import { ACTIVE, applyAutoDecline, shouldAutoDecline } from '../utils/presentation.js';
 import { findClassScheduleConflict, getAllowedFacultyIds, getEnrolledSections } from '../utils/enrollment.js';
 import { localDate } from '../utils/clock.js';
 import { useAccounts } from './useAccounts.js';
@@ -416,6 +416,33 @@ export function useAppState() {
         return findClassScheduleConflict(slot, studentEnrolledSections);
     }, [studentEnrolledSections]);
 
+    const ownActiveSlots = useMemo(function () {
+        if (!user || user.role !== 'student') return [];
+        return appointments.filter(function (appointment) {
+            return appointment.studentId === user.id && ACTIVE.includes(appointment.status);
+        }).map(function (appointment) {
+            const slot = slots.find(function (candidate) { return candidate.id === appointment.slotId; });
+            return slot && !shouldAutoDecline(appointment, slot, now) ? slot : null;
+        }).filter(Boolean);
+    }, [appointments, user, slots, now]);
+
+    const isRecommendedSlot = useCallback(function (slot) {
+        if (!slot || !bookableFacultyIds.includes(slot.facultyId)
+            || !appointmentActions.isAvailable(slot) || findClassConflict(slot)) return false;
+        return !ownActiveSlots.some(function (existing) {
+            return existing.id !== slot.id && existing.date === slot.date
+                && existing.start < slot.end && slot.start < existing.end;
+        });
+    }, [bookableFacultyIds, appointmentActions.isAvailable, findClassConflict, ownActiveSlots]);
+
+    const getRecommendedSlotsFor = useCallback(function (facultyId) {
+        return slots.filter(function (slot) {
+            return slot.facultyId === facultyId && isRecommendedSlot(slot);
+        }).sort(function (a, b) {
+            return (a.date + a.start).localeCompare(b.date + b.start);
+        });
+    }, [slots, isRecommendedSlot]);
+
     const updateProfile = useCallback(async function (payload) {
         const result = await accounts.updateProfile(payload);
         if (result.ok) {
@@ -505,6 +532,8 @@ export function useAppState() {
             setSelection: setSelection,
             isAvailable: appointmentActions.isAvailable,
             availableSlotsFor: appointmentActions.availableSlotsFor,
+            recommendedSlotsFor: getRecommendedSlotsFor,
+            isRecommendedSlot: isRecommendedSlot,
             createAppointment: appointmentActions.createAppointment,
             updateTopic: appointmentActions.updateTopic,
             deleteTopic: appointmentActions.deleteTopic,
@@ -512,7 +541,7 @@ export function useAppState() {
         };
     }, [courseSections, studentEnrolledSections, allowedFacultyIds, bookableFacultyIds, findClassConflict,
         syncFacultyAvailability, syncCheckedSlot, selection, appointmentActions.isAvailable,
-        appointmentActions.availableSlotsFor, appointmentActions.createAppointment,
+        appointmentActions.availableSlotsFor, getRecommendedSlotsFor, isRecommendedSlot, appointmentActions.createAppointment,
         appointmentActions.updateTopic, appointmentActions.deleteTopic, appointmentActions.setStatus]);
 
     const facultyWorkspaceContext = useMemo(function () {

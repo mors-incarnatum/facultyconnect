@@ -2,6 +2,7 @@ const schemaConstants = require('../models/schemaConstants.js');
 const schedulePolicy = require('../../shared/schedulePolicy.mjs');
 const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
+const { newPasswordError } = require('../../shared/passwordPolicy.mjs');
 const DAYS = schemaConstants.DAYS;
 const CAMPUSES = schemaConstants.OPTIONAL_CAMPUSES;
 const SCHEDULE_WEEKS = [1, 2, 3, 4, 6, 8, 12, 16];
@@ -149,7 +150,7 @@ function validateSchedule(schedule) {
         || schedule.location.length > 120
         || typeof schedule.campus !== 'string'
         || !CAMPUSES.includes(schedule.campus)
-        || schedule.weekly.length > 7) {
+        || !schedulePolicy.hasCompleteScheduleWeek(schedule.weekly)) {
         return { schedule: 'Use a valid weekly schedule.' };
     }
     if (schedule.exceptions.length > schedulePolicy.MAX_EXCEPTIONS) {
@@ -273,11 +274,8 @@ function registrationCheck(body) {
         fields.name = 'Enter a name between 2 and 100 characters.';
     }
     if (!checkEmail(body.email)) fields.email = 'Enter a valid email address.';
-    if (typeof body.password !== 'string' || body.password.length < 8) {
-        fields.password = 'Use at least 8 characters.';
-    } else if (Buffer.byteLength(body.password, 'utf8') > 72) {
-        fields.password = 'Password is too long. Use a shorter password.';
-    }
+    const passwordError = newPasswordError(body.password);
+    if (passwordError) fields.password = passwordError;
     if (typeof body.confirmPassword !== 'string' || body.confirmPassword !== body.password) {
         fields.confirmPassword = 'Passwords must match.';
     }
@@ -440,11 +438,10 @@ function passwordChangeCheck(body) {
     if (typeof body.currentPassword !== 'string' || !body.currentPassword || Buffer.byteLength(body.currentPassword, 'utf8') > 1024) {
         fields.currentPassword = 'Enter your current password.';
     }
-    if (typeof body.newPassword !== 'string' || body.newPassword.length < 8) {
-        fields.newPassword = 'Use at least 8 characters for your new password.';
-    } else if (Buffer.byteLength(body.newPassword, 'utf8') > 72) {
-        fields.newPassword = 'New password is too long. Use a shorter password.';
-    } else if (typeof body.currentPassword === 'string' && body.newPassword === body.currentPassword) {
+    const passwordError = newPasswordError(body.newPassword);
+    if (passwordError) {
+        fields.newPassword = passwordError;
+    } else if (body.newPassword === body.currentPassword) {
         fields.newPassword = 'Choose a new password different from your current password.';
     }
     if (typeof body.confirmPassword !== 'string' || body.confirmPassword !== body.newPassword) {

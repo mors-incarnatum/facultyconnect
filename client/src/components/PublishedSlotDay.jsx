@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useClockState } from '../hooks/useApp.js';
 import { isFutureSlot } from '../utils/clock.js';
 import StatusBadge from './StatusBadge.jsx';
-import { AUTO_DECLINE_HOURS, formatSlotLocation, isRequestOpen, modeLabel } from '../utils/presentation.js';
+import { AUTO_DECLINE_HOURS, formatSlotLocation, modeLabel } from '../utils/presentation.js';
 import { fmtShort, fmtRange } from '../utils/format.js';
 
 function PublishedSlotDay({ date, entries = [], referencedSlotIds }) {
@@ -16,13 +16,13 @@ function PublishedSlotDay({ date, entries = [], referencedSlotIds }) {
             <summary>
                 <span className="published-day-title">{fmtShort(date)}</span>
                 <span className="published-day-counts">
-                    {entries.length} {entries.length === 1 ? 'slot' : 'slots'} · {entries.length - reservedCount} available · {reservedCount} reserved
+                    {entries.length} {entries.length === 1 ? 'slot' : 'slots'} · {entries.filter(function (entry) { return entry.requestOpen && !entry.holder; }).length} available · {reservedCount} reserved
                 </span>
             </summary>
             <div className="published-day-slots">
-                {entries.map(function ({ slot, holder }) {
-                    const closedNote = !holder && isFutureSlot(slot, now) && !isRequestOpen(slot, now)
-                        ? ` · Closed to requests (less than ${AUTO_DECLINE_HOURS} hours away)`
+                {entries.map(function ({ slot, holder, requestOpen }) {
+                    const closedNote = !holder && isFutureSlot(slot, now) && !requestOpen
+                        ? ` · Request window closed (within ${AUTO_DECLINE_HOURS} hours of start)`
                         : '';
                     return (
                         <div className="appt-row" key={slot.id}>
@@ -32,7 +32,7 @@ function PublishedSlotDay({ date, entries = [], referencedSlotIds }) {
                                     {modeLabel(slot)} · {formatSlotLocation(slot)}{closedNote}
                                 </span>
                             </div>
-                            <StatusBadge status={(holder && holder.status) || 'available'} />
+                            <StatusBadge status={(holder && holder.status) || (requestOpen ? 'available' : 'closed')} />
                             <div className="slot-actions">
                                 {holder ? (
                                     <Link className="btn" to={`/faculty/consultations/${holder.id}`}>

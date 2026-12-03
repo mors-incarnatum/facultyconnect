@@ -2,29 +2,11 @@ const db = require('../config/db.js');
 const User = require('../models/UserModel.js');
 const credentials = require('../utils/credentials.js');
 const sessionAuth = require('../middleware/sessionAuth.js');
+const { clearSessionCookie } = require('../config/sessionStore.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
 
-const LOGIN_PROJECTION = 'id role name email pronouns avatar +passwordHash';
 const GENERIC_LOGIN_ERROR = { ok: false, error: 'Invalid email address or password.' };
-
-function regenerateSession(req) {
-    return new Promise(function (resolve, reject) {
-        req.session.regenerate(function (err) {
-            if (err) return reject(err);
-            resolve();
-        });
-    });
-}
-
-function saveSession(req) {
-    return new Promise(function (resolve, reject) {
-        req.session.save(function (err) {
-            if (err) return reject(err);
-            resolve();
-        });
-    });
-}
 
 const controller = {
     /* sends a compact successful response for the favicon request */
@@ -69,7 +51,7 @@ const controller = {
         const password = body.password;
 
         try {
-            const user = await db.findOne(User, { email: email }, LOGIN_PROJECTION);
+            const user = await db.findOne(User, { email: email }, sessionAuth.AUTH_CREDENTIAL_PROJECTION);
             const supportedRole = Boolean(user && ['student', 'faculty'].includes(user.role));
             const passwordMatches = supportedRole && user.passwordHash
                 && credentials.isPasswordWithinLimit(password)
@@ -80,9 +62,7 @@ const controller = {
                 return res.status(401).send(GENERIC_LOGIN_ERROR);
             }
 
-            await regenerateSession(req);
-            req.session.actorId = String(user._id);
-            await saveSession(req);
+            await sessionAuth.startAuthenticatedSession(req, user._id, user.passwordHash);
 
             return res.send({
                 ok: true,
@@ -97,20 +77,15 @@ const controller = {
     /* destroys the active server session and clears the session cookie */
     postLogout: validation.withValidation([
         validation.validateBody([], [], {})
-    ], function (req, res) {
+    ], async function (req, res) {
         res.set('Cache-Control', 'no-store');
-        if (!req.session || !req.session.actorId) {
-            res.clearCookie('fc.sid', { path: '/' });
+        try {
+            if (req.session && req.session.actorId) await sessionAuth.destroySession(req);
+            clearSessionCookie(req, res);
             return res.send({ ok: true, authenticated: false });
+        } catch (err) {
+            return res.status(503).send({ ok: false, error: 'Unable to sign out right now. Retry the request.' });
         }
-
-        req.session.destroy(function (err) {
-            if (err) {
-                return res.status(503).send({ ok: false, error: 'Unable to sign out right now. Retry the request.' });
-            }
-            res.clearCookie('fc.sid', { path: '/' });
-            return res.send({ ok: true, authenticated: false });
-        });
     })
 };
 

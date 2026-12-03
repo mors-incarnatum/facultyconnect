@@ -24,7 +24,7 @@ function collectUpcomingSlots(results, availableSlotsFor) {
 }
 
 export default function FacultySearchPage({ view }) {
-    const { availableSlotsFor, selection, setSelection, bookableFacultyIds, findClassConflict } = useStudentWorkspace();
+    const { isAvailable, isRecommendedSlot, recommendedSlotsFor, selection, setSelection, bookableFacultyIds, findClassConflict } = useStudentWorkspace();
     const { getSlot } = useAppointmentData();
     const { user } = useAuthState();
     const navigate = useNavigate();
@@ -76,12 +76,13 @@ export default function FacultySearchPage({ view }) {
     function canBookFaculty(faculty) {
         return Boolean(faculty && (bookableFacultyIds.includes(faculty.id) || faculty.offersGeneralConsultations === true));
     }
-    const options = selFaculty && canBookFaculty(selFaculty) ? availableSlotsFor(selFaculty.id) : [];
+    const canSelectFaculty = canBookFaculty(selFaculty);
+    const options = canSelectFaculty ? recommendedSlotsFor(selFaculty.id) : [];
     const rawSlotParam = params.get('slot') || '';
     const chosen = getSlot(!rawSlotParam || isSafeRecordId(rawSlotParam) ? (rawSlotParam || selection.slotId) : null);
-    const selSlot = options.find(function (s) {
-        return chosen && s.id === chosen.id;
-    }) || options[0] || null;
+    const selSlot = canSelectFaculty && chosen?.facultyId === selFaculty.id && isAvailable(chosen)
+        ? chosen
+        : options[0] || null;
     const invalidFilter = Boolean(queryError);
 
     function choose(facultyId, slotId) {
@@ -100,7 +101,7 @@ export default function FacultySearchPage({ view }) {
     }
 
     function pickFaculty(f) {
-        const firstSlot = availableSlotsFor(f.id)[0];
+        const firstSlot = recommendedSlotsFor(f.id)[0];
         choose(f.id, firstSlot ? firstSlot.id : null);
     }
 
@@ -120,7 +121,7 @@ export default function FacultySearchPage({ view }) {
         returnTo: location.pathname + location.search,
     });
     const bookableResults = results.filter(canBookFaculty);
-    const upNext = view === 'calendar' ? collectUpcomingSlots(bookableResults, availableSlotsFor) : [];
+    const upNext = view === 'calendar' ? collectUpcomingSlots(bookableResults, recommendedSlotsFor) : [];
     const showToolbar = view === 'list' || results.length === 0;
 
     return (
@@ -202,7 +203,7 @@ export default function FacultySearchPage({ view }) {
                         <FacultyDirectoryList
                             results={results}
                             selFaculty={selFaculty}
-                            availableSlotsFor={availableSlotsFor}
+                            availableSlotsFor={recommendedSlotsFor}
                             canBookFaculty={canBookFaculty}
                             onPickFaculty={pickFaculty}
                         />
@@ -211,7 +212,7 @@ export default function FacultySearchPage({ view }) {
                             results={bookableResults}
                             userId={user && user.id}
                             selSlot={selSlot}
-                            sameTime={sameTime}
+                            sameTime={sameTime.filter(isRecommendedSlot)}
                             upNext={upNext}
                             onSelectView={handleSelectView}
                             onPickSlots={handlePickSlots}

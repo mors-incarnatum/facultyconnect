@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 
 const WORK_FACTOR = 10;
-const MAX_PASSWORD_BYTES = 72;
+const { MAX_PASSWORD_BYTES } = require('../../shared/passwordPolicy.mjs');
 
 function passwordByteLength(password) {
     return Buffer.byteLength(password, 'utf8');

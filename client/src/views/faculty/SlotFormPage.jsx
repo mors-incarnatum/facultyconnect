@@ -4,11 +4,11 @@ import { useAuthState, useAppointmentData, useClockState, useFacultyWorkspace } 
 import Field from '../../components/Field.jsx';
 import PageHead from '../../components/PageHead.jsx';
 import MissingRecord from '../../components/MissingRecord.jsx';
-import { CAMPUS_OPTIONS } from '../../utils/presentation.js';
+import { AUTO_DECLINE_HOURS, CAMPUS_OPTIONS, isRequestOpen } from '../../utils/presentation.js';
 import { addMinutes, minutesBetween } from '../../utils/format.js';
 import { defaultSlotDateTime, slotTime } from '../../utils/clock.js';
 import FormErrorSummary from '../../components/FormErrorSummary.jsx';
-import { isCalendarDate, normalizeFieldErrors, validateText } from '../../utils/validation.js';
+import { isCalendarDate, normalizeFieldErrors, slotSameDayError, validateText } from '../../utils/validation.js';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -30,7 +30,7 @@ function buildInitialForm(slot, today, user, now) {
     };
 }
 
-function validateSlotForm(form, today, now) {
+function validateSlotForm(form, today, now, isNew) {
     const newErrors = {};
     if (!isCalendarDate(form.date)) {
         newErrors.date = 'Enter a valid date.';
@@ -38,9 +38,12 @@ function validateSlotForm(form, today, now) {
         newErrors.date = 'Choose today or a future date.';
     }
 
-    if (!newErrors.date && form.date === today && now instanceof Date
-        && !Number.isNaN(now.getTime()) && slotTime(form) <= now.getTime()) {
+    if (!newErrors.date && form.date === today && now instanceof Date && slotTime(form) <= now.getTime()) {
         newErrors.start = 'Choose a start time in the future.';
+    }
+    if (isNew && !newErrors.date && TIME_PATTERN.test(form.start || '')
+        && now instanceof Date && !isRequestOpen(form, now)) {
+        newErrors.start = `Choose a time more than ${AUTO_DECLINE_HOURS} hours away.`;
     }
 
     if (!form.start || !TIME_PATTERN.test(form.start)) {
@@ -49,6 +52,8 @@ function validateSlotForm(form, today, now) {
     if (!form.end || !TIME_PATTERN.test(form.end)) {
         newErrors.end = 'Enter a valid end time.';
     }
+    const sameDayError = slotSameDayError(form.start);
+    if (sameDayError) newErrors.end = sameDayError;
 
     if (!newErrors.start && !newErrors.end) {
         const duration = minutesBetween(form.start, form.end);
@@ -127,12 +132,7 @@ function SlotFormPage() {
             if (name === 'mode') {
                 next.campus = value === 'online' ? '' : (prev.campus || (user && user.campus) || 'Manila');
             }
-            if (name === 'start' && TIME_PATTERN.test(value)) {
-                const startMins = minutesBetween('00:00', value);
-                if (startMins + 30 < 24 * 60) {
-                    next.end = addMinutes(value, 30);
-                }
-            }
+            if (name === 'start') next.end = addMinutes(value, 30);
             return next;
         });
         setErrors(function (prev) {
@@ -152,7 +152,7 @@ function SlotFormPage() {
             return;
         }
         const formElement = event.currentTarget;
-        const nextErrors = validateSlotForm(form, today, now);
+        const nextErrors = validateSlotForm(form, today, now, !id);
         if (Object.keys(nextErrors).length > 0) {
             setSubmitAttempt(function (count) { return count + 1; });
             setErrors(nextErrors);
@@ -247,7 +247,7 @@ function SlotFormPage() {
                                 />
                                 <Field
                                     name="end"
-                                    error={errors.end}
+                                    error={slotSameDayError(form.start) || errors.end}
                                     label="End time"
                                     type="time"
                                     required

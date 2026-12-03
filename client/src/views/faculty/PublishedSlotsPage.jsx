@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { hasEnded, isFutureSlot } from '../../utils/clock.js';
+import { isRequestOpen } from '../../utils/presentation.js';
 import { useAppointmentData } from '../../hooks/useApp.js';
 import { useAuthState, useClockState } from '../../hooks/useApp.js';
 import Field from '../../components/Field.jsx';
@@ -10,7 +11,7 @@ import AvailabilityTabs from '../../components/AvailabilityTabs.jsx';
 import { addDays, cap, fmtShort, weekStartOf } from '../../utils/format.js';
 import { isCalendarDate } from '../../utils/validation.js';
 
-const SLOT_STATUS_OPTIONS = ['available', 'pending', 'confirmed'];
+const SLOT_STATUS_OPTIONS = ['available', 'pending', 'confirmed', 'closed'];
 
 function weekLabel(start) {
     const endIso = addDays(start, 6);
@@ -58,10 +59,10 @@ function PublishedSlotsPage() {
             return slot.facultyId === user.id && !hasEnded(slot, now);
         })
         .map(function (slot) {
-            return { slot: slot, holder: holderOf(slot.id) };
+            return { slot: slot, holder: holderOf(slot.id), requestOpen: isRequestOpen(slot, now) };
         })
-        .filter(function ({ slot, holder }) {
-            const slotStatus = (holder && holder.status) || 'available';
+        .filter(function ({ slot, holder, requestOpen }) {
+            const slotStatus = (holder && holder.status) || (requestOpen ? 'available' : 'closed');
             const visible = Boolean(holder) || isFutureSlot(slot, now);
             const matchesDate = !filterDate || slot.date === filterDate;
             const matchesStatus = !filterStatus || slotStatus === filterStatus;
@@ -74,6 +75,7 @@ function PublishedSlotsPage() {
     const weeks = Array.from(new Set(list.map(function ({ slot }) {
         return weekStartOf(slot.date);
     })));
+    const openCount = list.filter(function (entry) { return entry.requestOpen && !entry.holder; }).length;
     const activeWeek = weeks.includes(selectedWeek) ? selectedWeek : (weeks[0] || '');
     const weekIndex = activeWeek ? weeks.indexOf(activeWeek) : -1;
     const days = groupSlotsByDate(list, activeWeek);
@@ -198,7 +200,7 @@ function PublishedSlotsPage() {
                             </button>
                         </div>
                         <p className="muted small" role="status">
-                            Week {weekIndex + 1} of {weeks.length} with matching slots · {list.length} {list.length === 1 ? 'slot' : 'slots'} total
+                            Week {weekIndex + 1} of {weeks.length} with matching slots · {openCount} open {openCount === 1 ? 'slot' : 'slots'}
                         </p>
                         <div className="published-days" key={activeWeek}>
                             {Array.from(days).map(function ([date, entries]) {

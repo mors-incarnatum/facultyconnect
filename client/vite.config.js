@@ -27,6 +27,10 @@ export default defineConfig(function ({ mode }) {
 
     return {
         plugins: [react()],
+        // Both the Vercel rewrite and the Render web service expose the API on this origin.
+        ...(mode === "production" && {
+            define: { "import.meta.env.VITE_API_BASE_URL": JSON.stringify("/api") },
+        }),
         // Keep generated cache outside the dependency directory, which may be read-only.
         cacheDir: ".vite",
         server: {

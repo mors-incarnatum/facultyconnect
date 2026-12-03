@@ -21,6 +21,7 @@ export default function AppointmentDetailCard({
     const rankDept = [faculty.rank, faculty.department].filter(Boolean).join(' · ');
     const manageable = Boolean(slot) && canManageAppointment(sel, slot, now);
     const hasDescription = Boolean(sel.description && sel.description.trim());
+    const joinLocation = sel.status === 'confirmed' ? sel.joinLocation || '' : '';
 
     return (
         <aside className="card detail" aria-label="Appointment details">
@@ -49,7 +50,7 @@ export default function AppointmentDetailCard({
                     <div className="time">{fmtTime(slot.start)}–{fmtTime(slot.end)}</div>
                     <p className="muted">
                         {slot.mode === 'online'
-                            ? formatSlotLocation(Object.assign({}, slot, { location: sel.joinLocation || '' }))
+                            ? formatSlotLocation(Object.assign({}, slot, { location: joinLocation }))
                             : `${modeLabel(slot)} · ${formatSlotLocation(slot)}`}
                     </p>
                     <AppointmentGuidance status={sel.status} autoDeclined={sel.autoDeclined} slot={slot} />

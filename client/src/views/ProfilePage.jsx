@@ -4,7 +4,8 @@ import { useAppointmentData, useAuthState, useFeedback } from '../hooks/useApp.j
 import { getJson } from '../utils/api.js';
 import { findClassScheduleConflict as findSlotClassConflict } from '../utils/enrollment.js';
 import { departments } from '../utils/presentation.js';
-import { normalizeFieldErrors, utf8ByteLength } from '../utils/validation.js';
+import { normalizeFieldErrors } from '../utils/validation.js';
+import { newPasswordError } from '../../../shared/passwordPolicy.mjs';
 import Avatar from '../components/Avatar.jsx';
 import Field from '../components/Field.jsx';
 import FormErrorSummary from '../components/FormErrorSummary.jsx';
@@ -508,12 +509,11 @@ export default function ProfilePage() {
         if (!passwordForm.currentPassword) {
             nextErrors.currentPassword = 'Enter your current password.';
         }
-        if (!passwordForm.newPassword) {
-            nextErrors.newPassword = 'Enter a new password.';
-        } else if (passwordForm.newPassword.length < 8) {
-            nextErrors.newPassword = 'Use at least 8 characters for your new password.';
-        } else if (utf8ByteLength(passwordForm.newPassword) > 72) {
-            nextErrors.newPassword = 'New password is too long. Use a shorter password.';
+        const passwordError = passwordForm.newPassword
+            ? newPasswordError(passwordForm.newPassword)
+            : 'Enter a new password.';
+        if (passwordError) {
+            nextErrors.newPassword = passwordError;
         } else if (passwordForm.newPassword === passwordForm.currentPassword) {
             nextErrors.newPassword = 'Choose a new password different from your current password.';
         }
@@ -1155,7 +1155,7 @@ export default function ProfilePage() {
                                             required
                                         />
                                     </div>
-                                    <p className="muted small account-password-hint">Use at least 8 characters.</p>
+                                    <p className="muted small account-password-hint">Use at least 8 characters, including a non-whitespace character.</p>
 
                                     <div className="btn-row">
                                         <button type="submit" className="btn primary" disabled={savingPassword}>

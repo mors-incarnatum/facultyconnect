@@ -22,18 +22,14 @@ export function parseDate(iso) {
     if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
         return new Date(NaN);
     }
-    const parts = iso.split('-').map(Number);
-    return new Date(parts[0], parts[1] - 1, parts[2]);
+    return new Date(`${iso}T00:00:00.000Z`);
 }
 
 export function toIso(date) {
     if (!isValidDate(date)) {
         return '';
     }
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return date.toISOString().slice(0, 10);
 }
 
 export function addDays(iso, n) {
@@ -41,7 +37,7 @@ export function addDays(iso, n) {
     if (!isValidDate(d) || !Number.isFinite(n)) {
         return '';
     }
-    d.setDate(d.getDate() + n);
+    d.setUTCDate(d.getUTCDate() + n);
     return toIso(d);
 }
 
@@ -50,7 +46,7 @@ export function weekStartOf(iso) {
     if (!isValidDate(d)) {
         return '';
     }
-    const offset = (d.getDay() + 6) % 7;
+    const offset = (d.getUTCDay() + 6) % 7;
     return addDays(iso, -offset);
 }
 
@@ -59,7 +55,7 @@ export function fmtLong(iso) {
     if (!isValidDate(d)) {
         return '';
     }
-    return `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
+    return `${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
 export function fmtShort(iso) {
@@ -67,7 +63,7 @@ export function fmtShort(iso) {
     if (!isValidDate(d)) {
         return '';
     }
-    return `${DAYS[d.getDay()].slice(0, 3)}, ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+    return `${DAYS[d.getUTCDay()].slice(0, 3)}, ${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
 }
 
 export function fmtMonthDay(iso) {
@@ -75,7 +71,7 @@ export function fmtMonthDay(iso) {
     if (!isValidDate(d)) {
         return '';
     }
-    return `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+    return `${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
 }
 
 export function fmtDayHeader(iso) {
@@ -83,7 +79,7 @@ export function fmtDayHeader(iso) {
     if (!isValidDate(d)) {
         return '';
     }
-    return `${DAYS[d.getDay()].slice(0, 3)} ${d.getDate()}`;
+    return `${DAYS[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()}`;
 }
 
 export function fmtTime(hhmm, withSuffix = true) {

@@ -26,6 +26,7 @@ export default function AgendaView({
     weekStart,
     selectedDate,
     openSlots,
+    recommendedSlots = openSlots,
     facultyIds,
     pickedSlotId,
     getFaculty,
@@ -39,6 +40,8 @@ export default function AgendaView({
     const [facultyFilter, setFacultyFilter] = useState('');
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
+    const [validFromDate, setValidFromDate] = useState('');
+    const [validToDate, setValidToDate] = useState('');
     const [timeFilter, setTimeFilter] = useState('');
     const [selectedFacultyId, setSelectedFacultyId] = useState('');
     const [selectedDept, setSelectedDept] = useState('');
@@ -56,12 +59,12 @@ export default function AgendaView({
             endThisWeek,
             startNextWeek,
             endNextWeek,
-            fromDate,
-            toDate,
+            fromDate: validFromDate,
+            toDate: validToDate,
             facultyFilter,
             timeFilter,
         };
-    }, [scope, startThisWeek, endThisWeek, startNextWeek, endNextWeek, fromDate, toDate, facultyFilter, timeFilter]);
+    }, [scope, startThisWeek, endThisWeek, startNextWeek, endNextWeek, validFromDate, validToDate, facultyFilter, timeFilter]);
 
     const countThisWeek = useMemo(function () {
         return countSlotsInRange(openSlots, startThisWeek, endThisWeek);
@@ -93,8 +96,10 @@ export default function AgendaView({
         return groupDaySlotsByFaculty(activeDaySlots, getFaculty);
     }, [activeDaySlots, getFaculty]);
     const nextAvailableDay = useMemo(function () {
-        return findNextAvailableDay(agenda, openSlots, selectedDate);
-    }, [agenda, openSlots, selectedDate]);
+        const recommendedIds = new Set(recommendedSlots.map(function (slot) { return slot.id; }));
+        const recommendedAgenda = agenda.filter(function (slot) { return recommendedIds.has(slot.id); });
+        return findNextAvailableDay(recommendedAgenda, recommendedSlots, selectedDate);
+    }, [agenda, recommendedSlots, selectedDate]);
 
     const currentFacultyGroup = useMemo(function () {
         return groupedByFaculty.find(function (group) {
@@ -117,6 +122,16 @@ export default function AgendaView({
         setTimeFilter('');
         setFromDate('');
         setToDate('');
+        setValidFromDate('');
+        setValidToDate('');
+    }
+
+    const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
+    function updateDateRange(nextFrom, nextTo) {
+        if (!nextFrom || !nextTo || nextFrom <= nextTo) {
+            setValidFromDate(nextFrom);
+            setValidToDate(nextTo);
+        }
     }
 
     function ensureScopeAllowsWeek(targetDays) {
@@ -182,6 +197,8 @@ export default function AgendaView({
                     if (nextScope !== 'custom') {
                         setFromDate('');
                         setToDate('');
+                        setValidFromDate('');
+                        setValidToDate('');
                     }
                     if (nextScope === 'this-week' && weekStart !== startThisWeek) {
                         const thisDays = buildWeekDays(startThisWeek);
@@ -210,9 +227,10 @@ export default function AgendaView({
                 timeFilter={timeFilter}
                 onTimeFilterChange={setTimeFilter}
                 fromDate={fromDate}
-                onFromDateChange={function (val) { setFromDate(val); setScope('custom'); }}
+                onFromDateChange={function (val) { setFromDate(val); setScope('custom'); updateDateRange(val, toDate); }}
                 toDate={toDate}
-                onToDateChange={function (val) { setToDate(val); setScope('custom'); }}
+                onToDateChange={function (val) { setToDate(val); setScope('custom'); updateDateRange(fromDate, val); }}
+                invalidRange={invalidRange}
                 isFiltered={isFiltered}
                 onClearFilters={handleClearFilters}
             />

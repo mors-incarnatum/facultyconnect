@@ -8,11 +8,11 @@ const format = require('../utils/format.js');
 const presentation = require('../utils/presentation.js');
 const { declineExpiredAppointments } = require('./appointmentService.js');
 const { isDuplicateKey } = require('../utils/mongoErrors.js');
+const { isWeeklySlotId } = require('../utils/slotOccurrence.js');
+const { businessDate } = require('../../shared/businessTime.mjs');
 const CourseSection = require('../models/CourseSectionModel.js');
 const enrollment = require('../utils/enrollment.js');
 const classPolicy = require('../../shared/classSchedulePolicy.mjs');
-
-const MAX_ID_RETRIES = 3;
 
 function slotChanged(existing, desired) {
     return existing.date !== desired.date
@@ -49,7 +49,7 @@ function reconcileSlotIds(existingSlots, desiredSlots) {
     var reusableByKey = {};
     for (var k = 0; k < existingSlots.length; k++) {
         var oldSlot = existingSlots[k];
-        if (!initialDesiredIds[oldSlot.id]) {
+        if (oldSlot.source === 'weekly' && !isWeeklySlotId(oldSlot.id) && !initialDesiredIds[oldSlot.id]) {
             reusableByKey[slotKey(oldSlot)] = oldSlot;
         }
     }
@@ -68,20 +68,15 @@ function reconcileSlotIds(existingSlots, desiredSlots) {
     });
 }
 
-async function insertNewSlotsWithRetry(newSlots) {
+async function insertNewSlots(newSlots) {
     for (var i = 0; i < newSlots.length; i++) {
         var slot = newSlots[i];
-        for (var attempt = 0; attempt < MAX_ID_RETRIES; attempt++) {
-            try {
-                await db.insertOne(Slot, slot);
-                break;
-            } catch (err) {
-                if (!isDuplicateKey(err, 'id') || attempt + 1 >= MAX_ID_RETRIES) {
-                    throw err;
-                }
-                var allSlotIds = await db.findMany(Slot, {}, 'id');
-                slot = Object.assign({}, slot, { id: presentation.createSlotIdGenerator(allSlotIds)() });
-            }
+        try {
+            await db.insertOne(Slot, slot);
+        } catch (err) {
+            if (!isDuplicateKey(err, 'id')) throw err;
+            var existing = await db.findOne(Slot, { id: slot.id, facultyId: slot.facultyId });
+            if (!existing || slotChanged(existing, slot)) throw err;
         }
     }
 }
@@ -119,7 +114,7 @@ async function syncFacultySlots(facultyId, existingSlots, desiredSlots, appointm
         }
     }
 
-    await insertNewSlotsWithRetry(newSlots);
+    await insertNewSlots(newSlots);
 
     for (var u = 0; u < changedSlots.length; u++) {
         var changed = changedSlots[u];
@@ -198,12 +193,10 @@ async function publishFacultySchedule(facultyId, schedule) {
 
     var reads = await Promise.all([
         db.findMany(Slot, { facultyId: facultyId }),
-        db.findMany(Slot, {}, 'id'),
         db.findMany(CourseSection, { facultyId: facultyId, term: classPolicy.CURRENT_TERM }, '-_id -__v', { lean: true })
     ]);
     var existingFacultySlots = reads[0];
-    var allSlotIds = reads[1];
-    var facultySections = reads[2];
+    var facultySections = reads[1];
     var facultySlotIds = existingFacultySlots.map(function (slot) { return slot.id; });
 
     await declineExpiredAppointments();
@@ -220,9 +213,8 @@ async function publishFacultySchedule(facultyId, schedule) {
         exceptions: rawExceptions,
         location: rawLocation,
         campus: typeof schedule.campus === 'string' ? schedule.campus.trim() : '',
-        today: format.toIso(now),
+        today: businessDate(now),
         now: now,
-        nextId: presentation.createSlotIdGenerator(allSlotIds),
         weeks: clampedWeeks
     });
     if (!generated.ok) {

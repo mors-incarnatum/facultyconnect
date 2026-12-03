@@ -9,7 +9,8 @@ import ClassScheduleEditor from '../components/ClassScheduleEditor.jsx';
 import CourseSectionSelector from '../components/CourseSectionSelector.jsx';
 import { getJson } from '../utils/api.js';
 import { formatSectionSchedule } from '../utils/enrollment.js';
-import { validateEmail, utf8ByteLength, normalizeFieldErrors } from '../utils/validation.js';
+import { validateEmail, normalizeFieldErrors } from '../utils/validation.js';
+import { newPasswordError } from '../../../shared/passwordPolicy.mjs';
 import {
     CAMPUSES,
     YEAR_LEVELS,
@@ -38,8 +39,10 @@ function validateAccountStep(account, emailTaken) {
     else if (!validateEmail(email)) errors.email = 'Enter a valid email address (maximum 254 characters).';
     else if (emailTaken) errors.email = 'An account with this email already exists.';
     if (!account.password) errors.password = 'Enter a password.';
-    else if (account.password.length < 8) errors.password = 'Use a password with at least 8 characters.';
-    else if (utf8ByteLength(account.password) > 72) errors.password = 'Password is too long. Use a shorter password.';
+    else {
+        const passwordError = newPasswordError(account.password);
+        if (passwordError) errors.password = passwordError;
+    }
     if (!account.confirm) errors.confirm = 'Confirm your password.';
     else if (account.password !== account.confirm) errors.confirm = 'Passwords do not match.';
     return errors;

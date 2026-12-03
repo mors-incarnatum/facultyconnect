@@ -18,6 +18,7 @@ export default function AgendaFilterBar({
     onFromDateChange,
     toDate,
     onToDateChange,
+    invalidRange = false,
     isFiltered,
     onClearFilters,
 }) {
@@ -131,8 +132,11 @@ export default function AgendaFilterBar({
                             id={toId}
                             type="date"
                             value={toDate}
+                            aria-invalid={invalidRange || undefined}
+                            aria-describedby={invalidRange ? `${toId}-error` : undefined}
                             onChange={function (event) { onToDateChange(event.target.value); }}
                         />
+                        {invalidRange && <span id={`${toId}-error`} className="field-error" role="alert">Through must be on or after From.</span>}
                     </div>
                 </div>
             </details>

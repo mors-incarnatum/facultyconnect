@@ -1,4 +1,6 @@
-import { parseDate, toIso } from './format.js';
+import { businessDate, businessClockTime, businessSlotTime } from '../../../shared/businessTime.mjs';
+import { addDays } from './format.js';
+import { AUTO_DECLINE_HOURS } from '../../../shared/appointmentPolicy.mjs';
 
 function isValidClock(now) {
     return now instanceof Date && !Number.isNaN(now.getTime());
@@ -8,20 +10,7 @@ export function slotTime(slot, field = 'start') {
     if (!slot || typeof slot.date !== 'string' || typeof slot[field] !== 'string') {
         return NaN;
     }
-    const date = parseDate(slot.date);
-    if (Number.isNaN(date.getTime())) {
-        return NaN;
-    }
-    const parts = slot[field].split(':').map(Number);
-    if (parts.length !== 2 || parts.some(Number.isNaN)) {
-        return NaN;
-    }
-    const [hours, minutes] = parts;
-    if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
-        return NaN;
-    }
-    date.setHours(hours, minutes, 0, 0);
-    return date.getTime();
+    return businessSlotTime(slot.date, slot[field]);
 }
 
 export function hasEnded(slot, now) {
@@ -39,10 +28,7 @@ export function isFutureSlot(slot, now) {
 }
 
 export function localDate(now) {
-    if (!isValidClock(now)) {
-        return '';
-    }
-    return toIso(now);
+    return businessDate(now);
 }
 
 export function defaultSlotDateTime(today, now) {
@@ -50,12 +36,18 @@ export function defaultSlotDateTime(today, now) {
         return { date: today, start: '09:00' };
     }
 
-    const next = new Date(now);
-    next.setSeconds(0, 0);
-    next.setMinutes((Math.floor(next.getMinutes() / 30) + 1) * 30);
-
+    const deadline = new Date(now.getTime() + AUTO_DECLINE_HOURS * 60 * 60 * 1000);
+    let date = businessDate(deadline);
+    const time = businessClockTime(deadline);
+    const [hours, minutes] = time.split(':').map(Number);
+    let nextMinutes = (Math.floor((hours * 60 + minutes) / 30) + 1) * 30;
+    if (nextMinutes < 9 * 60) nextMinutes = 9 * 60;
+    if (nextMinutes >= 23 * 60 + 30) {
+        date = addDays(date, 1);
+        nextMinutes = 9 * 60;
+    }
     return {
-        date: toIso(next),
-        start: `${String(next.getHours()).padStart(2, '0')}:${String(next.getMinutes()).padStart(2, '0')}`,
+        date,
+        start: `${String(Math.floor(nextMinutes / 60)).padStart(2, '0')}:${String(nextMinutes % 60).padStart(2, '0')}`,
     };
 }

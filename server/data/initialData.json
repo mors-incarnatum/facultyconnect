@@ -4,7 +4,6 @@
       "id": "f1",
       "name": "Dr. Sofia Santos",
       "email": "sofia.santos@dlsu.edu.ph",
-      "pw": "sofia.santos#2026",
       "rank": "Associate Professor",
       "department": "Software Technology",
       "pronouns": "she/her",
@@ -21,13 +20,13 @@
       "consultationTip": "Bring your pseudocode or a failing edge-case test. We'll trace the call stack step-by-step together!",
       "office": "GK302A",
       "bio": "Algorithms enthusiast, competitive programming mentor, and big-O notation purist. Dr. Santos has guided hundreds of students through complex graph traversals, dynamic programming hurdles, and the dreaded CCDSALG machine project. Her consultations are collaborative problem-solving sessions where students are encouraged to draw out memory states and question edge cases.",
-      "campus": "Manila"
+      "campus": "Manila",
+      "offersGeneralConsultations": true
     },
     {
       "id": "f2",
       "name": "Dr. Miguel Reyes",
       "email": "miguel.reyes@dlsu.edu.ph",
-      "pw": "miguel.reyes#2026",
       "rank": "Assistant Professor",
       "department": "Software Technology",
       "pronouns": "he/him",
@@ -44,13 +43,13 @@
       "consultationTip": "Segfault? Bring your GDB backtrace or terminal output and we'll hunt down that dangling pointer in minutes.",
       "office": "GK302B",
       "bio": "Dedicated mentor for novice programmers navigating the foundational leap into C programming. Dr. Reyes believes that wrestling with memory allocation and structs is a rite of passage, not a roadblock. Renowned for his patient debugging style, terminal workflows, and relatable analogies (like explaining linked lists using Manila train cars).",
-      "campus": "Manila"
+      "campus": "Manila",
+      "offersGeneralConsultations": true
     },
     {
       "id": "f3",
       "name": "Prof. Andrea Cruz",
       "email": "andrea.cruz@dlsu.edu.ph",
-      "pw": "andrea.cruz#2026",
       "rank": "Professor",
       "department": "Computer Technology",
       "pronouns": "she/her",
@@ -67,13 +66,13 @@
       "consultationTip": "Stuck on Wireshark captures or pipeline stalls? Grab your lab sheets and packet capture files.",
       "office": "GK304",
       "bio": "Veteran computer architect and networking researcher with 15+ years in high-performance computing and packet-switched topologies. Prof. Cruz makes deep hardware concepts tangible, whether you're calculating subnet masks, deciphering CPU pipeline hazards, or configuring VLANs. Fiercely supportive of undergraduate research and women in systems engineering.",
-      "campus": "Manila"
+      "campus": "Manila",
+      "offersGeneralConsultations": true
     },
     {
       "id": "f4",
       "name": "Dr. Paolo Mendoza",
       "email": "paolo.mendoza@dlsu.edu.ph",
-      "pw": "paolo.mendoza#2026",
       "rank": "Lecturer",
       "department": "Information Technology",
       "pronouns": "he/him",
@@ -96,7 +95,6 @@
       "id": "f5",
       "name": "Dr. Camille Garcia",
       "email": "camille.garcia@dlsu.edu.ph",
-      "pw": "camille.garcia#2026",
       "rank": "Associate Professor",
       "department": "Software Technology",
       "pronouns": "she/her",
@@ -113,13 +111,13 @@
       "consultationTip": "Bring your class diagrams or git commit log. We can refactor any tangled inheritance hierarchy!",
       "office": "GK306",
       "bio": "Software engineering craftsman and OOP evangelist. Dr. Garcia champions SOLID principles, modular patterns, and comprehensive unit testing. Her consultations are celebrated for transforming messy, monolithic God objects into elegant, extensible class hierarchies. She also coaches capstone teams on agile velocity, conflict resolution, and PR etiquette.",
-      "campus": "Manila"
+      "campus": "Manila",
+      "offersGeneralConsultations": true
     },
     {
       "id": "f6",
       "name": "Prof. Rafael Domingo",
       "email": "rafael.domingo@dlsu.edu.ph",
-      "pw": "rafael.domingo#2026",
       "rank": "Professor",
       "department": "Information Technology",
       "pronouns": "he/him",
@@ -142,7 +140,6 @@
       "id": "f7",
       "name": "Dr. Bianca Ramirez",
       "email": "bianca.ramirez@dlsu.edu.ph",
-      "pw": "bianca.ramirez#2026",
       "rank": "Assistant Professor",
       "department": "Information Technology",
       "pronouns": "she/her",
@@ -165,7 +162,6 @@
       "id": "f8",
       "name": "Dr. Enzo Manaloto",
       "email": "enzo.manaloto@dlsu.edu.ph",
-      "pw": "enzo.manaloto#2026",
       "rank": "Associate Professor",
       "department": "Computer Technology",
       "pronouns": "he/him",
@@ -188,7 +184,6 @@
       "id": "f9",
       "name": "Prof. Aileen Navarro",
       "email": "aileen.navarro@dlsu.edu.ph",
-      "pw": "aileen.navarro#2026",
       "rank": "Assistant Professor",
       "department": "Information Technology",
       "pronouns": "she/her",
@@ -211,7 +206,6 @@
       "id": "f10",
       "name": "Dr. Lucas Dizon",
       "email": "lucas.dizon@dlsu.edu.ph",
-      "pw": "lucas.dizon#2026",
       "rank": "Associate Professor",
       "department": "Information Technology",
       "pronouns": "he/him",
@@ -234,7 +228,6 @@
       "id": "f11",
       "name": "Dr. Mariel Alcantara",
       "email": "mariel.alcantara@dlsu.edu.ph",
-      "pw": "mariel.alcantara#2026",
       "rank": "Assistant Professor",
       "department": "Software Technology",
       "pronouns": "she/her",
@@ -256,7 +249,6 @@
       "id": "f12",
       "name": "Prof. Joaquin Serrano",
       "email": "joaquin.serrano@dlsu.edu.ph",
-      "pw": "joaquin.serrano#2026",
       "rank": "Assistant Professor",
       "department": "Information Technology",
       "pronouns": "he/him",
@@ -278,7 +270,6 @@
       "id": "f13",
       "name": "Dr. Teresa Villanueva",
       "email": "teresa.villanueva@dlsu.edu.ph",
-      "pw": "teresa.villanueva#2026",
       "rank": "Associate Professor",
       "department": "Computer Technology",
       "pronouns": "she/her",
@@ -302,7 +293,6 @@
       "id": "s1",
       "name": "Alex Dela Cruz",
       "email": "alex_delacruz@dlsu.edu.ph",
-      "pw": "alex.delacruz#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/alex-delacruz.svg",
       "program": "BS Computer Science major in Software Technology",
@@ -320,7 +310,6 @@
       "id": "s2",
       "name": "Maya Reyes",
       "email": "maya_reyes@dlsu.edu.ph",
-      "pw": "maya.reyes#2026",
       "pronouns": "she/her",
       "avatar": "/avatars/maya-reyes.svg",
       "program": "BS Information Technology",
@@ -338,7 +327,6 @@
       "id": "s3",
       "name": "Daniel Tan",
       "email": "daniel_tan@dlsu.edu.ph",
-      "pw": "daniel.tan#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/daniel-tan.svg",
       "program": "BS Computer Science major in Computer Systems Engineering",
@@ -356,7 +344,6 @@
       "id": "s4",
       "name": "Isabella Navarro",
       "email": "isabella_navarro@dlsu.edu.ph",
-      "pw": "isabella.navarro#2026",
       "pronouns": "she/her",
       "avatar": "/avatars/isabella-navarro.svg",
       "program": "BS Information Systems",
@@ -374,7 +361,6 @@
       "id": "s5",
       "name": "Jacob Lim",
       "email": "jacob_lim@dlsu.edu.ph",
-      "pw": "jacob.lim#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/jacob-lim.svg",
       "program": "BS Computer Science major in Network and Information Security",
@@ -392,7 +378,6 @@
       "id": "s6",
       "name": "Nina Flores",
       "email": "nina_flores@dlsu.edu.ph",
-      "pw": "nina.flores#2026",
       "pronouns": "she/her",
       "avatar": "/avatars/nina-flores.svg",
       "program": "BS Computer Science major in Software Technology",
@@ -410,7 +395,6 @@
       "id": "s7",
       "name": "Ethan Garcia",
       "email": "ethan_garcia@dlsu.edu.ph",
-      "pw": "ethan.garcia#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/ethan-garcia.svg",
       "program": "BS Computer Science major in Software Technology",
@@ -428,7 +412,6 @@
       "id": "s8",
       "name": "Chloe Bautista",
       "email": "chloe_bautista@dlsu.edu.ph",
-      "pw": "chloe.bautista#2026",
       "pronouns": "she/her",
       "avatar": "/avatars/chloe-bautista.svg",
       "program": "BS Computer Science major in Software Technology",
@@ -446,7 +429,6 @@
       "id": "s9",
       "name": "Lucas Villanueva",
       "email": "lucas_villanueva@dlsu.edu.ph",
-      "pw": "lucas.villanueva#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/lucas-villanueva.svg",
       "program": "BS Computer Science major in Software Technology",
@@ -464,7 +446,6 @@
       "id": "s10",
       "name": "Priya Santos",
       "email": "priya.santos@dlsu.edu.ph",
-      "pw": "priya.santos#2026",
       "pronouns": "she/her",
       "avatar": "/avatars/priya-santos.svg",
       "program": "BS Computer Science major in Software Technology",
@@ -482,7 +463,6 @@
       "id": "s11",
       "name": "Gabriel Yu",
       "email": "gabriel.yu@dlsu.edu.ph",
-      "pw": "gabriel.yu#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/gabriel-yu.svg",
       "program": "BS Information Technology",
@@ -500,7 +480,6 @@
       "id": "s12",
       "name": "Adrian Velasco",
       "email": "adrian.velasco@dlsu.edu.ph",
-      "pw": "adrian.velasco#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/adrian-velasco.svg",
       "program": "BS Computer Science major in Computer Systems Engineering",
@@ -518,7 +497,6 @@
       "id": "s13",
       "name": "Mara Mendoza",
       "email": "mara.mendoza@dlsu.edu.ph",
-      "pw": "mara.mendoza#2026",
       "pronouns": "she/her",
       "avatar": "/avatars/mara-mendoza.svg",
       "program": "BS Information Systems",
@@ -536,7 +514,6 @@
       "id": "s14",
       "name": "Rafael Bautista",
       "email": "rafael.bautista@dlsu.edu.ph",
-      "pw": "rafael.bautista#2026",
       "pronouns": "he/him",
       "avatar": "/avatars/rafael-bautista.svg",
       "program": "BS Computer Science major in Network and Information Security",
@@ -2069,9 +2046,9 @@
       "end": "15:00",
       "mode": "in-person",
       "location": "GK302A",
-      "dayOffset": 3,
       "campus": "Manila",
-      "weekday": "Friday"
+      "date": "2026-12-11",
+      "source": "manual"
     },
     {
       "id": "sl02",
@@ -2080,9 +2057,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "GK302A",
-      "dayOffset": 3,
       "campus": "Manila",
-      "weekday": "Friday"
+      "date": "2026-12-11",
+      "source": "manual"
     },
     {
       "id": "sl03",
@@ -2091,9 +2068,9 @@
       "end": "16:00",
       "mode": "in-person",
       "location": "GK302A",
-      "dayOffset": 3,
       "campus": "Manila",
-      "weekday": "Friday"
+      "date": "2026-12-11",
+      "source": "manual"
     },
     {
       "id": "sl04",
@@ -2102,9 +2079,9 @@
       "end": "16:30",
       "mode": "in-person",
       "location": "GK302A",
-      "dayOffset": 3,
       "campus": "Manila",
-      "weekday": "Friday"
+      "date": "2026-12-11",
+      "source": "manual"
     },
     {
       "id": "sl05",
@@ -2113,9 +2090,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "MRE204",
-      "dayOffset": 6,
       "campus": "Laguna",
-      "weekday": "Monday"
+      "date": "2026-12-14",
+      "source": "manual"
     },
     {
       "id": "sl06",
@@ -2124,9 +2101,9 @@
       "end": "10:30",
       "mode": "in-person",
       "location": "MH202",
-      "dayOffset": 7,
       "campus": "Manila",
-      "weekday": "Tuesday"
+      "date": "2026-12-15",
+      "source": "manual"
     },
     {
       "id": "sl07",
@@ -2135,9 +2112,9 @@
       "end": "11:30",
       "mode": "in-person",
       "location": "GK302A",
-      "dayOffset": 2,
       "campus": "Manila",
-      "weekday": "Thursday"
+      "date": "2026-12-10",
+      "source": "manual"
     },
     {
       "id": "sl08",
@@ -2146,9 +2123,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "GK302A",
-      "dayOffset": -8,
       "campus": "Manila",
-      "weekday": "Monday"
+      "date": "2026-11-23",
+      "source": "manual"
     },
     {
       "id": "sl09",
@@ -2157,9 +2134,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "MRE204",
-      "dayOffset": -7,
       "campus": "Laguna",
-      "weekday": "Wednesday"
+      "date": "2026-11-25",
+      "source": "manual"
     },
     {
       "id": "sl10",
@@ -2168,9 +2145,9 @@
       "end": "08:00",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 6,
       "campus": "",
-      "weekday": "Monday"
+      "date": "2026-12-14",
+      "source": "manual"
     },
     {
       "id": "sl11",
@@ -2179,9 +2156,9 @@
       "end": "15:00",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 6,
       "campus": "",
-      "weekday": "Monday"
+      "date": "2026-12-14",
+      "source": "manual"
     },
     {
       "id": "sl12",
@@ -2190,9 +2167,9 @@
       "end": "13:30",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 3,
       "campus": "",
-      "weekday": "Friday"
+      "date": "2026-12-11",
+      "source": "manual"
     },
     {
       "id": "sl13",
@@ -2201,9 +2178,9 @@
       "end": "14:00",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 3,
       "campus": "",
-      "weekday": "Friday"
+      "date": "2026-12-11",
+      "source": "manual"
     },
     {
       "id": "sl14",
@@ -2212,9 +2189,9 @@
       "end": "15:30",
       "mode": "in-person",
       "location": "MH204",
-      "dayOffset": 8,
       "campus": "Manila",
-      "weekday": "Wednesday"
+      "date": "2026-12-16",
+      "source": "manual"
     },
     {
       "id": "sl15",
@@ -2223,9 +2200,9 @@
       "end": "11:30",
       "mode": "in-person",
       "location": "GK304",
-      "dayOffset": 1,
       "campus": "Manila",
-      "weekday": "Wednesday"
+      "date": "2026-12-09",
+      "source": "manual"
     },
     {
       "id": "sl16",
@@ -2234,9 +2211,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "GK304",
-      "dayOffset": 3,
       "campus": "Manila",
-      "weekday": "Friday"
+      "date": "2026-12-11",
+      "source": "manual"
     },
     {
       "id": "sl17",
@@ -2245,9 +2222,9 @@
       "end": "11:00",
       "mode": "in-person",
       "location": "MRR201",
-      "dayOffset": 9,
       "campus": "Laguna",
-      "weekday": "Thursday"
+      "date": "2026-12-17",
+      "source": "manual"
     },
     {
       "id": "sl18",
@@ -2256,9 +2233,9 @@
       "end": "10:30",
       "mode": "in-person",
       "location": "GK304",
-      "dayOffset": -6,
       "campus": "Manila",
-      "weekday": "Wednesday"
+      "date": "2026-11-25",
+      "source": "manual"
     },
     {
       "id": "sl19",
@@ -2267,9 +2244,9 @@
       "end": "10:00",
       "mode": "in-person",
       "location": "MRR201",
-      "dayOffset": 8,
       "campus": "Laguna",
-      "weekday": "Wednesday"
+      "date": "2026-12-16",
+      "source": "manual"
     },
     {
       "id": "sl20",
@@ -2278,9 +2255,9 @@
       "end": "16:45",
       "mode": "in-person",
       "location": "MH302",
-      "dayOffset": 6,
       "campus": "Manila",
-      "weekday": "Monday"
+      "date": "2026-12-14",
+      "source": "manual"
     },
     {
       "id": "sl21",
@@ -2289,9 +2266,9 @@
       "end": "09:30",
       "mode": "in-person",
       "location": "MH302",
-      "dayOffset": 0,
       "campus": "Manila",
-      "weekday": "Tuesday"
+      "date": "2026-12-08",
+      "source": "manual"
     },
     {
       "id": "sl22",
@@ -2300,9 +2277,9 @@
       "end": "16:45",
       "mode": "in-person",
       "location": "LC1-206",
-      "dayOffset": 2,
       "campus": "Laguna",
-      "weekday": "Thursday"
+      "date": "2026-12-10",
+      "source": "manual"
     },
     {
       "id": "sl23",
@@ -2311,9 +2288,9 @@
       "end": "16:45",
       "mode": "in-person",
       "location": "MH302",
-      "dayOffset": -5,
       "campus": "Manila",
-      "weekday": "Thursday"
+      "date": "2026-11-26",
+      "source": "manual"
     },
     {
       "id": "sl24",
@@ -2322,9 +2299,9 @@
       "end": "09:30",
       "mode": "in-person",
       "location": "LC1-206",
-      "dayOffset": 7,
       "campus": "Laguna",
-      "weekday": "Tuesday"
+      "date": "2026-12-15",
+      "source": "manual"
     },
     {
       "id": "sl25",
@@ -2333,9 +2310,9 @@
       "end": "10:00",
       "mode": "in-person",
       "location": "GK306",
-      "dayOffset": 1,
       "campus": "Manila",
-      "weekday": "Wednesday"
+      "date": "2026-12-09",
+      "source": "manual"
     },
     {
       "id": "sl26",
@@ -2344,9 +2321,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "MRR204",
-      "dayOffset": 2,
       "campus": "Laguna",
-      "weekday": "Thursday"
+      "date": "2026-12-10",
+      "source": "manual"
     },
     {
       "id": "sl27",
@@ -2355,9 +2332,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "GK306",
-      "dayOffset": 0,
       "campus": "Manila",
-      "weekday": "Tuesday"
+      "date": "2026-12-08",
+      "source": "manual"
     },
     {
       "id": "sl28",
@@ -2366,9 +2343,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "MRR204",
-      "dayOffset": 9,
       "campus": "Laguna",
-      "weekday": "Thursday"
+      "date": "2026-12-17",
+      "source": "manual"
     },
     {
       "id": "sl29",
@@ -2377,9 +2354,9 @@
       "end": "14:30",
       "mode": "in-person",
       "location": "GK306",
-      "dayOffset": -13,
       "campus": "Manila",
-      "weekday": "Wednesday"
+      "date": "2026-11-18",
+      "source": "manual"
     },
     {
       "id": "sl30",
@@ -2388,9 +2365,9 @@
       "end": "11:30",
       "mode": "in-person",
       "location": "MH201",
-      "dayOffset": 2,
       "campus": "Manila",
-      "weekday": "Thursday"
+      "date": "2026-12-10",
+      "source": "manual"
     },
     {
       "id": "sl31",
@@ -2399,9 +2376,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "LC2-104",
-      "dayOffset": 3,
       "campus": "Laguna",
-      "weekday": "Friday"
+      "date": "2026-12-11",
+      "source": "manual"
     },
     {
       "id": "sl32",
@@ -2410,9 +2387,9 @@
       "end": "11:30",
       "mode": "in-person",
       "location": "LC2-104",
-      "dayOffset": 7,
       "campus": "Laguna",
-      "weekday": "Tuesday"
+      "date": "2026-12-15",
+      "source": "manual"
     },
     {
       "id": "sl33",
@@ -2421,9 +2398,9 @@
       "end": "11:30",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 10,
       "campus": "",
-      "weekday": "Friday"
+      "date": "2026-12-18",
+      "source": "manual"
     },
     {
       "id": "sl34",
@@ -2432,9 +2409,9 @@
       "end": "12:00",
       "mode": "in-person",
       "location": "MH201",
-      "dayOffset": 0,
       "campus": "Manila",
-      "weekday": "Tuesday"
+      "date": "2026-12-08",
+      "source": "manual"
     },
     {
       "id": "sl35",
@@ -2443,9 +2420,9 @@
       "end": "16:45",
       "mode": "in-person",
       "location": "MRE204",
-      "dayOffset": 9,
       "campus": "Laguna",
-      "weekday": "Thursday"
+      "date": "2026-12-17",
+      "source": "manual"
     },
     {
       "id": "sl36",
@@ -2454,9 +2431,9 @@
       "end": "13:30",
       "mode": "online",
       "location": "Online consultation",
-      "dayOffset": 10,
       "campus": "",
-      "weekday": "Friday"
+      "date": "2026-12-18",
+      "source": "manual"
     },
     {
       "id": "sl37",
@@ -2465,9 +2442,9 @@
       "end": "11:30",
       "mode": "in-person",
       "location": "GK302A",
-      "dayOffset": 13,
       "campus": "Manila",
-      "weekday": "Monday"
+      "date": "2026-12-21",
+      "source": "manual"
     },
     {
       "id": "sl38",
@@ -2476,9 +2453,9 @@
       "end": "09:45",
       "mode": "in-person",
       "location": "MRW102",
-      "dayOffset": 14,
       "campus": "Laguna",
-      "weekday": "Tuesday"
+      "date": "2026-12-22",
+      "source": "manual"
     },
     {
       "id": "sl39",
@@ -2487,9 +2464,9 @@
       "end": "10:00",
       "mode": "in-person",
       "location": "MRR201",
-      "dayOffset": 15,
       "campus": "Laguna",
-      "weekday": "Wednesday"
+      "date": "2026-12-23",
+      "source": "manual"
     },
     {
       "id": "sl40",
@@ -2498,9 +2475,9 @@
       "end": "16:45",
       "mode": "in-person",
       "location": "LC1-206",
-      "dayOffset": 16,
       "campus": "Laguna",
-      "weekday": "Thursday"
+      "date": "2026-12-24",
+      "source": "manual"
     },
     {
       "id": "sl41",
@@ -2509,9 +2486,9 @@
       "end": "08:00",
       "mode": "in-person",
       "location": "MRR204",
-      "dayOffset": 17,
       "campus": "Laguna",
-      "weekday": "Friday"
+      "date": "2026-12-25",
+      "source": "manual"
     },
     {
       "id": "sl42",
@@ -2520,9 +2497,9 @@
       "end": "15:30",
       "mode": "in-person",
       "location": "MRE204",
-      "dayOffset": 17,
       "campus": "Laguna",
-      "weekday": "Friday"
+      "date": "2026-12-25",
+      "source": "manual"
     }
   ],
   "initialAppointments": [
@@ -2531,45 +2508,54 @@
       "studentId": "s1",
       "slotId": "sl01",
       "status": "confirmed",
-      "subject": "CCDSALG",
-      "topic": "Recursion and linked lists",
-      "description": "Review recursive list traversal and the linked-list machine project."
+      "subject": "STELEC1",
+      "topic": "Reviewing ST Elective 1 concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of ST Elective 1?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec28"
     },
     {
       "id": "a2",
       "studentId": "s1",
       "slotId": "sl10",
       "status": "pending",
-      "subject": "CCPROG1",
-      "topic": "Practical exam preparation",
-      "description": "Practice tracing loops, writing functions, and checking C program output."
+      "subject": "Course planning",
+      "topic": "Planning next term’s course load",
+      "consultationType": "general",
+      "description": "I would like help choosing a balanced set of courses for next term. Could we review my options and prerequisites?"
     },
     {
       "id": "a3",
       "studentId": "s1",
       "slotId": "sl08",
       "status": "completed",
-      "subject": "CCDSALG",
-      "topic": "Sorting algorithm analysis",
-      "description": "Walk through Big-O analysis for insertion sort and merge sort."
+      "subject": "STELEC1",
+      "topic": "Reviewing ST Elective 1 concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of ST Elective 1?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec28"
     },
     {
       "id": "a4",
       "studentId": "s1",
       "slotId": "sl18",
       "status": "declined",
-      "subject": "CSARCH1",
-      "topic": "Number representation review",
-      "description": "Ask about binary arithmetic, hexadecimal conversion, and signed integers."
+      "subject": "CSARCH2",
+      "topic": "Reviewing Introduction to Computer Organization and Architecture 2 concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Introduction to Computer Organization and Architecture 2?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec26"
     },
     {
       "id": "a5",
       "studentId": "s1",
       "slotId": "sl23",
       "status": "cancelled",
-      "subject": "CCAPDEV",
-      "topic": "Web application project planning",
-      "description": "Discuss dividing the FacultyConnect routes, views, and form validation tasks."
+      "subject": "STSWENG",
+      "topic": "Reviewing Advanced Software Engineering concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Advanced Software Engineering?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec24"
     },
     {
       "id": "a6",
@@ -2578,79 +2564,93 @@
       "status": "pending",
       "subject": "CCDSALG",
       "topic": "Binary tree traversal",
-      "description": "I keep mixing up preorder and postorder results and want to practice with examples."
+      "description": "I keep mixing up preorder and postorder results and want to practice with examples.",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec01"
     },
     {
       "id": "a7",
       "studentId": "s3",
       "slotId": "sl06",
       "status": "pending",
-      "subject": "CSALGCM",
-      "topic": "Dynamic programming review",
-      "description": "Need help defining the subproblems and recurrence for the knapsack problem."
+      "subject": "CEMCLRN",
+      "topic": "Reviewing CSE: Machine Learning concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of CSE: Machine Learning?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec50"
     },
     {
       "id": "a8",
       "studentId": "s4",
       "slotId": "sl09",
       "status": "completed",
-      "subject": "CSALGCM",
-      "topic": "Algorithm design feedback",
-      "description": "Review the correctness proof and time complexity of our proposed solution."
+      "subject": "Study planning",
+      "topic": "Building a weekly study routine",
+      "consultationType": "general",
+      "description": "Could we discuss a practical weekly study plan and ways to stay on track across my courses?"
     },
     {
       "id": "a9",
       "studentId": "s2",
       "slotId": "sl20",
       "status": "pending",
-      "subject": "CCAPDEV",
-      "topic": "Sprint retrospective",
-      "description": "Our team wants advice on handling uneven workload before the next project milestone."
+      "subject": "ITNET02",
+      "topic": "Reviewing Basic Routing and Switching concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Basic Routing and Switching?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec57"
     },
     {
       "id": "a10",
       "studentId": "s2",
       "slotId": "sl25",
       "status": "confirmed",
-      "subject": "CCPROG3",
-      "topic": "Java machine project review",
-      "description": "Check our class responsibilities, inheritance hierarchy, and event handlers."
+      "subject": "Academic progress",
+      "topic": "Setting priorities for this term",
+      "consultationType": "general",
+      "description": "I would like to review my progress this term and identify priorities for improving my overall performance."
     },
     {
       "id": "a11",
       "studentId": "s3",
       "slotId": "sl12",
       "status": "confirmed",
-      "subject": "CCPROG1",
-      "topic": "Programming quiz review",
-      "description": "Go over the nested-loop and function-call questions I missed on the quiz."
+      "subject": "CSOPESY",
+      "topic": "Reviewing Introduction to Operating Systems concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Introduction to Operating Systems?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec47"
     },
     {
       "id": "a12",
       "studentId": "s4",
       "slotId": "sl30",
       "status": "pending",
-      "subject": "CCINFOM",
-      "topic": "Database schema feedback",
-      "description": "Discuss primary keys, foreign keys, and normalization for our consultation database."
+      "subject": "ISANDE2",
+      "topic": "Reviewing Systems Design and Development concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Systems Design and Development?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec68"
     },
     {
       "id": "a13",
       "studentId": "s5",
       "slotId": "sl15",
       "status": "confirmed",
-      "subject": "CSARCH1",
-      "topic": "Instruction cycle walkthrough",
-      "description": "Walk through how registers and memory are used during instruction execution."
+      "subject": "Curriculum advising",
+      "topic": "Reviewing my degree pathway",
+      "consultationType": "general",
+      "description": "Could you help me understand how my completed courses fit the curriculum and what I should take next?"
     },
     {
       "id": "a14",
       "studentId": "s5",
       "slotId": "sl29",
       "status": "completed",
-      "subject": "CCPROG3",
-      "topic": "Object-oriented design review",
-      "description": "Clarify when to use interfaces, abstract classes, and composition in Java."
+      "subject": "Registration planning",
+      "topic": "Preparing for course registration",
+      "consultationType": "general",
+      "description": "I would like guidance on course registration, prerequisites, and building a manageable schedule for next term."
     },
     {
       "id": "a15",
@@ -2659,61 +2659,972 @@
       "status": "pending",
       "subject": "CCDSALG",
       "topic": "Sorting algorithm comparison",
-      "description": "Request to review the time complexity of merge sort and quicksort before the quiz."
+      "description": "Request to review the time complexity of merge sort and quicksort before the quiz.",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec01"
     },
     {
       "id": "a16",
       "studentId": "s3",
       "slotId": "sl36",
       "status": "pending",
-      "subject": "CCPROG2",
-      "topic": "Struct and pointer review",
-      "description": "Review passing structures to functions and allocating memory for linked records."
+      "subject": "CSOPESY",
+      "topic": "Reviewing Introduction to Operating Systems concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Introduction to Operating Systems?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec47"
     },
     {
       "id": "a17",
       "studentId": "s4",
       "slotId": "sl37",
       "status": "pending",
-      "subject": "CSALGCM",
-      "topic": "Greedy algorithm correctness",
-      "description": "Review an exchange argument and compare greedy and dynamic programming solutions."
+      "subject": "Learning strategies",
+      "topic": "Managing a demanding workload",
+      "consultationType": "general",
+      "description": "Could we talk about study strategies for balancing several demanding courses and preparing for assessments?"
     },
     {
       "id": "a18",
       "studentId": "s5",
       "slotId": "sl38",
       "status": "pending",
-      "subject": "CCPROG2",
-      "topic": "File processing in C",
-      "description": "Review reading records from a file and updating a dynamically allocated array."
+      "subject": "CSADPRG",
+      "topic": "Reviewing Advanced Programming and Theory of Programming Languages concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Advanced Programming and Theory of Programming Languages?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec18"
     },
     {
       "id": "a19",
       "studentId": "s1",
       "slotId": "sl39",
       "status": "confirmed",
-      "subject": "CSNETWK",
-      "topic": "Network design proposal",
-      "description": "Review subnet allocation and routing for our campus network design."
+      "subject": "CSARCH2",
+      "topic": "Reviewing Introduction to Computer Organization and Architecture 2 concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Introduction to Computer Organization and Architecture 2?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec26"
     },
     {
       "id": "a20",
       "studentId": "s2",
       "slotId": "sl40",
       "status": "pending",
-      "subject": "CCAPDEV",
-      "topic": "Route and form validation",
-      "description": "Review Express routes and error handling for our web application project."
+      "subject": "ITNET02",
+      "topic": "Reviewing Basic Routing and Switching concepts",
+      "description": "Could we discuss a challenging concept and work through an example to strengthen my understanding of Basic Routing and Switching?",
+      "consultationType": "course-specific",
+      "courseSectionId": "sec57"
     },
     {
       "id": "a21",
       "studentId": "s5",
       "slotId": "sl07",
       "status": "confirmed",
-      "subject": "CCDSALG",
-      "topic": "Graph traversal follow-up",
-      "description": "Review our breadth-first traversal trace. This past consultation is ready to mark completed."
+      "subject": "Academic goals",
+      "topic": "Planning goals for next term",
+      "consultationType": "general",
+      "description": "I would like help setting academic goals for next term and identifying campus resources that could support them."
+    }
+  ],
+  "initialSchedules": [
+    {
+      "facultyId": "f1",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK302A",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:30",
+              "end": "15:30",
+              "location": "MRE204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK302A",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "11:00",
+              "end": "13:00",
+              "location": "GK302A",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "14:00",
+              "end": "16:00",
+              "location": "MRE204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK302A",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f2",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:30",
+              "end": "15:30",
+              "location": "GK302B",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MRW102",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK302B",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:30",
+              "end": "15:30",
+              "location": "GK302B",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MRW102",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK302B",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f3",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "15:00",
+              "end": "17:00",
+              "location": "GK304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "UH201",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "11:00",
+              "end": "13:00",
+              "location": "UH201",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK304",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f4",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "12:30",
+              "end": "14:00",
+              "location": "MH302",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT206",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH302",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH302",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT206",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH302",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f5",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "RL204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "RL204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK306",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f6",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH201",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "EKR104",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH201",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH201",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "EKR104",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH201",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f7",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH305",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f8",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK305",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK305",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f9",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH304",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH304",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f10",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH306",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH306",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f11",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GK308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "GK308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "GK308",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f12",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "MH308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "MH308",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "MH308",
+      "campus": "Manila",
+      "weeks": 4
+    },
+    {
+      "facultyId": "f13",
+      "weekly": [
+        {
+          "day": "Monday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "UH205",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "13:00",
+              "end": "15:00",
+              "location": "UH205",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "enabled": false,
+          "intervals": [
+            {
+              "start": "10:00",
+              "end": "12:00",
+              "location": "UH205",
+              "campus": "Manila"
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "enabled": true,
+          "intervals": [
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "location": "GT204",
+              "campus": "Laguna"
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "location": "UH205",
+      "campus": "Manila",
+      "weeks": 4
     }
   ]
 }

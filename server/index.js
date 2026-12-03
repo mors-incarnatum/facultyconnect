@@ -1,5 +1,7 @@
 const fs = require('fs');
 const path = require('path');
+const { randomBytes } = require('node:crypto');
+const { once } = require('node:events');
 const dotenv = require('dotenv');
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
@@ -9,6 +11,7 @@ const routes = require('./routes/routes.js');
 const db = require('./config/db.js');
 const seed = require('./data/seed.js');
 const sessionStoreConfig = require('./config/sessionStore.js');
+const sessionAuth = require('./middleware/sessionAuth.js');
 const { declineExpiredAppointments } = require('./services/appointmentService.js');
 const httpErrors = require('./utils/httpErrors.js');
 
@@ -47,19 +50,16 @@ function configureStaticClient() {
 }
 
 function configureSession(secret, store) {
+    sessionAuth.configureCredentialStamp(secret);
     app.use('/api', session({
-        name: 'fc.sid',
+        name: sessionStoreConfig.COOKIE_NAME,
         secret: secret,
         store: store,
         resave: false,
         saveUninitialized: false,
-        cookie: {
-            httpOnly: true,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production' ? true : 'auto',
-            maxAge: sessionStoreConfig.COOKIE_MAX_AGE_MS,
-            path: '/'
-        }
+        cookie: Object.assign(sessionStoreConfig.sessionCookieOptions(), {
+            maxAge: sessionStoreConfig.COOKIE_MAX_AGE_MS
+        })
     }));
 
     app.use('/api', routes);
@@ -78,21 +78,40 @@ function configureSession(secret, store) {
     });
 }
 
+function resolveSessionSecret() {
+    const configured = process.env.SESSION_SECRET;
+    if (process.env.NODE_ENV === 'production' && (!configured || Buffer.byteLength(configured.trim(), 'utf8') < 32)) {
+        const err = new Error();
+        err.code = 'INVALID_SESSION_SECRET';
+        throw err;
+    }
+    return configured || randomBytes(32).toString('hex');
+}
+
+async function sweepExpiredAppointments() {
+    try {
+        await declineExpiredAppointments();
+    } catch (err) {
+        console.error('Unable to expire pending consultations.');
+    } finally {
+        // Consultation start times have minute precision. Finish before scheduling the next sweep.
+        const delay = 60000 - (Date.now() % 60000);
+        setTimeout(sweepExpiredAppointments, delay).unref();
+    }
+}
+
 async function main() {
     let startupStep = 'server configuration';
+    let databaseStarted = false;
     try {
-        const secret = process.env.SESSION_SECRET || 'facultyconnect-dev-session-secret-change-me';
-        if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
-            console.warn('Warning: SESSION_SECRET is not set; using fallback session secret.');
-        }
+        const secret = resolveSessionSecret();
         configureTrustProxy();
 
         startupStep = 'MongoDB connection';
+        databaseStarted = true;
         await db.connect();
         startupStep = 'sample data initialization';
         await seed.seedIfEmpty();
-        startupStep = 'expired appointment cleanup';
-        await declineExpiredAppointments();
 
         startupStep = 'session store initialization';
         const store = sessionStoreConfig.createSessionStore();
@@ -101,29 +120,11 @@ async function main() {
         configureStaticClient();
         configureSession(secret, store);
 
-        // Consultation start times have minute precision; each sweep completes before scheduling another.
-        const scheduleExpiry = function () {
-            const delay = 60000 - (Date.now() % 60000);
-            setTimeout(async function () {
-                try {
-                    await declineExpiredAppointments();
-                } catch (err) {
-                    console.error('Unable to expire pending consultations.');
-                } finally {
-                    scheduleExpiry();
-                }
-            }, delay).unref();
-        };
-        scheduleExpiry();
-
         startupStep = 'HTTP server startup';
-        const server = app.listen(port, function () {
-            console.log('app listening at port ' + port);
-        });
-        server.on('error', function () {
-            console.error('Server failed to start.');
-            process.exit(1);
-        });
+        const server = app.listen(port);
+        await once(server, 'listening');
+        console.log('app listening at port ' + port);
+        void sweepExpiredAppointments();
     } catch (err) {
         // Error messages can contain credentials or database data; log only safe identifiers.
         const errorName = typeof err?.name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,79}$/.test(err.name)
@@ -133,6 +134,13 @@ async function main() {
         const errorCode = safeCode ? ` (code ${err.code})` : '';
         console.error(`Application startup failed during ${startupStep}: ${errorName}${errorCode}.`);
         process.exitCode = 1;
+        if (databaseStarted) {
+            try {
+                await db.disconnect();
+            } catch (disconnectError) {
+                console.error('Unable to close the database connection after startup failure.');
+            }
+        }
     }
 }
 

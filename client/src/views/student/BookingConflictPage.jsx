@@ -9,13 +9,13 @@ export default function BookingConflictPage() {
     const { state } = useLocation();
     const { getSlot } = useAppointmentData();
     const { getFaculty } = useFacultyDirectory();
-    const { availableSlotsFor, setSelection } = useStudentWorkspace();
+    const { recommendedSlotsFor, setSelection } = useStudentWorkspace();
     const navigate = useNavigate();
     const rawSlotId = params.get('slot') || '';
     const slot = getSlot(isSafeRecordId(rawSlotId) ? rawSlotId : null);
     const f = slot ? getFaculty(slot.facultyId) : null;
     const others = slot && f
-        ? availableSlotsFor(f.id)
+        ? recommendedSlotsFor(f.id)
             .filter(function (s) {
                 return s.id !== slot.id;
             })

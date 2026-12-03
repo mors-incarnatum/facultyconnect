@@ -28,6 +28,7 @@ const classPolicy = require('../../shared/classSchedulePolicy.mjs');
 const presentation = require('../utils/presentation.js');
 const appointmentPolicy = require('../../shared/appointmentPolicy.mjs');
 const serializeSlotWrite = require('../utils/serializeSlotWrite.js');
+const { weeklySlotId, isWeeklySlotId } = require('../utils/slotOccurrence.js');
 const httpErrors = require('../utils/httpErrors.js');
 const validation = require('../utils/requestValidation.js');
 const { isDuplicateKey } = require('../utils/mongoErrors.js');
@@ -144,7 +145,7 @@ function buildSlotCandidate(body, facultyId, existing) {
         mode: mode,
         location: typeof body.location === 'string' ? body.location.trim() : '',
         campus: campus,
-        source: body.source || (existing != null && existing.source) || 'manual'
+        source: 'manual'
     };
 }
 
@@ -427,6 +428,10 @@ const facultyController = {
                 var isOverlap = error === 'This time overlaps an existing slot.';
                 return res.status(isOverlap ? 409 : 400).send({ ok: false, error: error });
             }
+            if (!id && !presentation.isRequestOpen(candidate, now)) {
+                var cutoffError = 'Choose a start time more than ' + appointmentPolicy.AUTO_DECLINE_HOURS + ' hours away.';
+                return res.status(400).send({ ok: false, error: cutoffError, fieldErrors: { start: cutoffError } });
+            }
 
             var facultySections = await db.findMany(
                 CourseSection,
@@ -443,12 +448,20 @@ const facultyController = {
             }
 
             if (id) {
-                var write = await db.updateOne(Slot, { id: id, facultyId: facultyId }, { $set: candidate });
+                var savedId = existing.source === 'weekly' && !isWeeklySlotId(id) ? weeklySlotId(existing) : id;
+                var write = await db.updateOne(Slot, {
+                    id: id,
+                    facultyId: facultyId,
+                    date: existing.date,
+                    start: existing.start,
+                    end: existing.end,
+                    source: existing.source
+                }, { $set: Object.assign({ id: savedId }, candidate) });
                 if (!write.matchedCount) {
                     return res.status(409).send({ ok: false, error: 'The slot changed. Refresh availability and retry.' });
                 }
-                var updatedSlot = await db.findOne(Slot, { id: id }, '-_id -__v');
-                return res.send({ ok: true, id: id, slot: updatedSlot });
+                var updatedSlot = await db.findOne(Slot, { id: savedId, facultyId: facultyId }, '-_id -__v');
+                return res.send({ ok: true, id: savedId, slot: updatedSlot });
             }
 
             var created = await insertSlotWithRetry(candidate);
@@ -456,6 +469,9 @@ const facultyController = {
                 ? res.send(created)
                 : res.status(409).send(created);
         } catch (err) {
+            if (err.code === 11000) {
+                return res.status(409).send({ ok: false, error: 'The slot changed. Refresh availability and retry.' });
+            }
             return httpErrors.respondError(res, err, 'Unable to save consultation slot.');
         }
     })),
@@ -509,6 +525,9 @@ const facultyController = {
             var result = await schedulePublication.publishFacultySchedule(req.actor.id, body.schedule);
             return res.status(result.status).send(result.data);
         } catch (err) {
+            if (err.code === 11000) {
+                return res.status(409).send({ ok: false, error: 'The slots changed. Refresh availability and retry.' });
+            }
             return httpErrors.respondError(res, err, 'Unable to publish weekly schedule.');
         }
     }))

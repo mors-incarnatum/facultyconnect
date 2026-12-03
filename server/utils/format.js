@@ -5,21 +5,14 @@ function parseDate(iso) {
     if (typeof iso !== 'string' || !DATE_PATTERN.test(iso)) {
         return new Date(NaN);
     }
-    var parts = iso.split('-');
-    var y = Number(parts[0]);
-    var m = Number(parts[1]);
-    var d = Number(parts[2]);
-    return new Date(y, m - 1, d);
+    return new Date(iso + 'T00:00:00.000Z');
 }
 
 function toIso(date) {
     if (!(date instanceof Date) || isNaN(date.getTime())) {
         return '';
     }
-    var year = date.getFullYear();
-    var month = String(date.getMonth() + 1).padStart(2, '0');
-    var day = String(date.getDate()).padStart(2, '0');
-    return year + '-' + month + '-' + day;
+    return date.toISOString().slice(0, 10);
 }
 
 function addDays(iso, n) {
@@ -27,7 +20,7 @@ function addDays(iso, n) {
     if (isNaN(d.getTime()) || typeof n !== 'number' || !isFinite(n)) {
         return '';
     }
-    d.setDate(d.getDate() + n);
+    d.setUTCDate(d.getUTCDate() + n);
     return toIso(d);
 }
 

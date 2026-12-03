@@ -10,6 +10,7 @@ import {
     STATUSES,
 } from '../../../shared/appointmentPolicy.mjs';
 import { validateScheduleDay, MAX_INTERVALS_PER_DAY } from '../../../shared/schedulePolicy.mjs';
+import { businessDate, businessClockTime } from '../../../shared/businessTime.mjs';
 
 export const UNIVERSITY = 'De La Salle University';
 export const SEMESTER = 'Term 1, AY 2026–2027';
@@ -26,9 +27,7 @@ export const AUTO_DECLINED_FACULTY_MESSAGE = AUTO_DECLINED_MESSAGE;
 export const REQUEST_CLOSED_MESSAGE = `Requests for this time closed ${AUTO_DECLINE_HOURS} hours before the consultation, so it can no longer be booked. Choose a later time.`;
 
 function formatDateTimeClock(date) {
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    return fmtTime(`${hours}:${minutes}`);
+    return fmtTime(businessClockTime(date));
 }
 
 export function requestDeadline(slot) {
@@ -54,7 +53,7 @@ export function formatDeadline(slot) {
         return '';
     }
     const d = new Date(deadlineMs);
-    return `${fmtShort(toIso(d))}, ${formatDateTimeClock(d)}`;
+    return `${fmtShort(businessDate(d))}, ${formatDateTimeClock(d)}`;
 }
 
 export function applyAutoDecline(appointments, slots, now) {
@@ -302,7 +301,8 @@ export function todayLabel(now) {
     if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
         return '';
     }
-    return `${fmtShort(toIso(now))}, ${now.getFullYear()} · ${formatDateTimeClock(now)} · Local time`;
+    const date = businessDate(now);
+    return `${fmtShort(date)}, ${date.slice(0, 4)} · ${formatDateTimeClock(now)} · Manila time`;
 }
 
 export function topicLine(a) {

@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthState, useClockState, useFacultyWorkspace, useFeedback } from '../../hooks/useApp.js';
-import { intervalsOf, validateWeeklyHours, isValidException, CAMPUS_OPTIONS, defaultWeeklyHours } from '../../utils/presentation.js';
+import { AUTO_DECLINE_HOURS, intervalsOf, validateWeeklyHours, isValidException, CAMPUS_OPTIONS, defaultWeeklyHours, isRequestOpen } from '../../utils/presentation.js';
 import PageHead from '../../components/PageHead.jsx';
 import AvailabilityTabs from '../../components/AvailabilityTabs.jsx';
 import { fmtShort, addDays, addMinutes, minutesBetween } from '../../utils/format.js';
-import { defaultSlotDateTime, slotTime } from '../../utils/clock.js';
+import { defaultSlotDateTime } from '../../utils/clock.js';
 import WeeklyScheduleEditor from './components/WeeklyScheduleEditor.jsx';
 import ExceptionManager, { exceptionKey, normalizeException } from './components/ExceptionManager.jsx';
 import AddSlotModal from './components/AddSlotModal.jsx';
 import FormErrorSummary from '../../components/FormErrorSummary.jsx';
-import { isCalendarDate, normalizeFieldErrors, validateText } from '../../utils/validation.js';
-import { MAX_EXCEPTIONS } from '../../../../shared/schedulePolicy.mjs';
+import { isCalendarDate, normalizeFieldErrors, slotSameDayError, validateText } from '../../utils/validation.js';
+import { MAX_EXCEPTIONS, SCHEDULE_WEEKDAYS } from '../../../../shared/schedulePolicy.mjs';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -48,12 +48,13 @@ function validateOneOffSlot(slotForm, today, now) {
     const errors = {};
     if (!isCalendarDate(slotForm.date)) errors.date = 'Enter a valid calendar date.';
     else if (slotForm.date < today) errors.date = 'Choose today or a future date.';
-    if (!errors.date && slotForm.date === today && now instanceof Date
-        && !Number.isNaN(now.getTime()) && slotTime(slotForm) <= now.getTime()) {
-        errors.start = 'Choose a start time in the future.';
+    if (!errors.date && TIME_PATTERN.test(slotForm.start || '') && now instanceof Date && !isRequestOpen(slotForm, now)) {
+        errors.start = `Choose a time more than ${AUTO_DECLINE_HOURS} hours away.`;
     }
     if (!TIME_PATTERN.test(slotForm.start || '')) errors.start = 'Enter a valid start time.';
     if (!TIME_PATTERN.test(slotForm.end || '')) errors.end = 'Enter a valid end time.';
+    const sameDayError = slotSameDayError(slotForm.start);
+    if (sameDayError) errors.end = sameDayError;
     if (!errors.start && !errors.end) {
         const duration = minutesBetween(slotForm.start, slotForm.end);
         if (duration <= 0) errors.end = 'End time must be after start time on the same day.';
@@ -83,7 +84,15 @@ function AvailabilityPage() {
     const [scheduleSubmitAttempt, setScheduleSubmitAttempt] = useState(0);
     const [submittingSchedule, setSubmittingSchedule] = useState(false);
 
-    const draft = scheduleDraft || facultySchedule;
+    const savedOrDraft = scheduleDraft || facultySchedule;
+    const weekdayRows = Array.isArray(savedOrDraft.weekly) ? savedOrDraft.weekly : [];
+    const draft = {
+        ...savedOrDraft,
+        weekly: SCHEDULE_WEEKDAYS.map(function (day) {
+            return weekdayRows.find(function (row) { return row?.day === day; })
+                || { day: day, enabled: false, intervals: [] };
+        }),
+    };
     const isDirty = Boolean(scheduleDraft);
     const publishWeeks = Number(draft.weeks) || 4;
     const lastDate = addDays(today, publishWeeks * 7 - 1);
@@ -278,9 +287,7 @@ function AvailabilityPage() {
         if (weeklyError) {
             nextErrors.weekly = weeklyError;
         }
-        const validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        const invalidNestedSchedule = !Array.isArray(draft.weekly) || draft.weekly.some(function (row) {
-            if (!row || !validDays.includes(row.day)) return true;
+        const invalidNestedSchedule = draft.weekly.some(function (row) {
             return intervalsOf(row).some(function (interval) {
                 const locationValue = interval.location || row.location || defaultLocation || '';
                 const campusValue = interval.campus || row.campus || defaultCampus || 'Manila';
@@ -366,12 +373,7 @@ function AvailabilityPage() {
             if (name === 'mode') {
                 next.campus = value === 'online' ? '' : (prev.campus || defaultCampus || 'Manila');
             }
-            if (name === 'start' && TIME_PATTERN.test(value)) {
-                const startMins = minutesBetween('00:00', value);
-                if (startMins + 30 < 24 * 60) {
-                    next.end = addMinutes(value, 30);
-                }
-            }
+            if (name === 'start') next.end = addMinutes(value, 30);
             return next;
         });
         setSlotError('');

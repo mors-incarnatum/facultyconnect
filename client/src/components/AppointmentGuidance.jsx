@@ -11,7 +11,9 @@ export default function AppointmentGuidance({ status, autoDeclined = false, slot
     } else if (status === 'confirmed') {
         message = 'Your consultation is confirmed. Review the topic and meeting details before attending.';
     } else if (status === 'completed') {
-        message = 'This consultation is complete. The details remain available in your appointment history.';
+        message = slot?.mode === 'online'
+            ? 'This consultation is complete. The meeting link is no longer available.'
+            : 'This consultation is complete. The details remain available in your appointment history.';
     } else if (status === 'declined') {
         message = autoDeclined
             ? AUTO_DECLINED_MESSAGE

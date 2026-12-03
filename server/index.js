@@ -79,6 +79,7 @@ function configureSession(secret, store) {
 }
 
 async function main() {
+    let startupStep = 'server configuration';
     try {
         const secret = process.env.SESSION_SECRET || 'facultyconnect-dev-session-secret-change-me';
         if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
@@ -86,12 +87,17 @@ async function main() {
         }
         configureTrustProxy();
 
+        startupStep = 'MongoDB connection';
         await db.connect();
+        startupStep = 'sample data initialization';
         await seed.seedIfEmpty();
+        startupStep = 'expired appointment cleanup';
         await declineExpiredAppointments();
 
+        startupStep = 'session store initialization';
         const store = sessionStoreConfig.createSessionStore();
         await store.collectionP;
+        startupStep = 'HTTP configuration';
         configureStaticClient();
         configureSession(secret, store);
 
@@ -110,6 +116,7 @@ async function main() {
         };
         scheduleExpiry();
 
+        startupStep = 'HTTP server startup';
         const server = app.listen(port, function () {
             console.log('app listening at port ' + port);
         });
@@ -118,7 +125,13 @@ async function main() {
             process.exit(1);
         });
     } catch (err) {
-        console.error('Application startup failed; check server configuration and database availability.');
+        // Error messages can contain credentials or database data; log only safe identifiers.
+        const errorName = typeof err?.name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,79}$/.test(err.name)
+            ? err.name : 'Error';
+        const safeCode = (typeof err?.code === 'number' && Number.isSafeInteger(err.code))
+            || (typeof err?.code === 'string' && /^[A-Z][A-Z0-9_]{0,39}$/.test(err.code));
+        const errorCode = safeCode ? ` (code ${err.code})` : '';
+        console.error(`Application startup failed during ${startupStep}: ${errorName}${errorCode}.`);
         process.exitCode = 1;
     }
 }

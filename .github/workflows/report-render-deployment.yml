@@ -1,0 +1,131 @@
+name: Report Render backend deployment
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: report-render-backend-deployment
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.repository == 'mors-incarnatum/facultyconnect' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      deployments: write
+    env:
+      RENDER_SERVICE_ID: srv-dc77f7s0916s73eqqg9g
+      DEPLOYMENT_ENVIRONMENT: production-backend
+      BACKEND_URL: https://facultyconnect-ykhj.onrender.com
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify Render and report the live deployment
+        shell: bash
+        env:
+          RENDER_DEPLOY_READ_KEY: ${{ secrets.RENDER_DEPLOY_READ_KEY }}
+        run: |
+          if [[ -z "$RENDER_DEPLOY_READ_KEY" ]]; then
+            echo '::error::Configure the RENDER_DEPLOY_READ_KEY Actions secret with Render Deploys read access.'
+            exit 1
+          fi
+
+          render_deploys_url="https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys"
+          github_deployments="repos/$GITHUB_REPOSITORY/deployments"
+          master_ref="repos/$GITHUB_REPOSITORY/git/ref/heads/master"
+          live_deploy=''
+
+          read_render() {
+            curl --fail --silent --show-error --max-time 20 --retry 3 \
+              --header 'Accept: application/json' \
+              --header "Authorization: Bearer $RENDER_DEPLOY_READ_KEY" "$1"
+          }
+
+          # Push runs wait for their exact commit. A manual run reports the currently live deploy.
+          for attempt in {1..80}; do
+            deploys=$(read_render "$render_deploys_url?limit=20")
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              live_deploy=$(jq -c 'first(.[].deploy | select(.status == "live")) // empty' <<< "$deploys")
+              break
+            fi
+
+            live_deploy=$(jq -c --arg sha "$GITHUB_SHA" \
+              'first(.[].deploy | select(.commit.id == $sha and .status == "live")) // empty' <<< "$deploys")
+            if [[ -n "$live_deploy" ]]; then
+              break
+            fi
+
+            render_status=$(jq -r --arg sha "$GITHUB_SHA" \
+              'first(.[].deploy | select(.commit.id == $sha) | .status) // empty' <<< "$deploys")
+            case "$render_status" in
+              build_failed|update_failed|pre_deploy_failed)
+                echo "::error::Render deployment for $GITHUB_SHA ended with status $render_status."
+                exit 1
+                ;;
+              canceled|deactivated)
+                echo "::notice::Render deployment for $GITHUB_SHA is $render_status."
+                exit 0
+                ;;
+            esac
+
+            if [[ "$attempt" == 1 || $((attempt % 4)) == 0 ]]; then
+              master_sha=$(gh api "$master_ref" --jq .object.sha)
+              if [[ "$master_sha" != "$GITHUB_SHA" ]]; then
+                echo '::notice::A newer master push will be checked by its own run.'
+                exit 0
+              fi
+            fi
+
+            if [[ "$attempt" != 80 ]]; then
+              sleep 15
+            fi
+          done
+
+          if [[ -z "$live_deploy" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || -n "$render_status" ]]; then
+              echo '::error::Render had no matching live deployment within the time allowed.'
+              exit 1
+            fi
+            echo '::notice::Render did not create a deployment for this push within the time allowed.'
+            exit 0
+          fi
+
+          render_id=$(jq -er '.id | select(test("^dep-[a-z0-9]+$"))' <<< "$live_deploy")
+          render_sha=$(jq -er '.commit.id | select(test("^[a-f0-9]{40}$"))' <<< "$live_deploy")
+          render_log_url="https://dashboard.render.com/web/$RENDER_SERVICE_ID/deploys/$render_id"
+
+          # Reuse the GitHub record if a previous run stopped before posting its status.
+          github_id=$(gh api --method GET --paginate --slurp "$github_deployments" \
+            -f sha="$render_sha" -f environment="$DEPLOYMENT_ENVIRONMENT" -f per_page=100 |
+            jq -r --arg render_id "$render_id" \
+              'first(.[][] | select(.task == "report:render" and .payload.render_deploy_id == $render_id) | .id) // empty')
+
+          current_status=$(read_render "$render_deploys_url/$render_id" | jq -er .status)
+          if [[ "$current_status" != live ]]; then
+            echo '::notice::Render replaced this deployment before it could be reported.'
+            exit 0
+          fi
+
+          if [[ -z "$github_id" ]]; then
+            github_id=$(jq -n --arg sha "$render_sha" --arg environment "$DEPLOYMENT_ENVIRONMENT" \
+              --arg render_id "$render_id" \
+              '{ref: $sha, environment: $environment, task: "report:render", production_environment: true,
+                auto_merge: false, required_contexts: [], description: "Render backend deployment",
+                payload: {render_deploy_id: $render_id}}' |
+              gh api --method POST "$github_deployments" --input - | jq -er .id)
+          else
+            github_state=$(gh api "$github_deployments/$github_id/statuses?per_page=1" \
+              --jq '.[0].state // ""')
+            if [[ "$github_state" == success ]]; then
+              echo "Render deployment $render_id is already recorded."
+              exit 0
+            fi
+          fi
+
+          gh api --method POST "$github_deployments/$github_id/statuses" \
+            -f state=success -f description='Verified live on Render' \
+            -f environment_url="$BACKEND_URL" -f log_url="$render_log_url" --silent
+          echo "Recorded live Render deployment $render_id for $render_sha."

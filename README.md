@@ -81,6 +81,7 @@ facultyconnect/
 │       ├── styles/     # Stylesheets
 │       ├── utils/      # API requests and validation
 │       └── views/      # Public, student, and faculty pages
+├── scripts/            # Code quality checks
 ├── server/             # Express and Mongoose
 │   ├── config/         # MongoDB connection and session store
 │   ├── controllers/    # Request handlers
@@ -109,14 +110,17 @@ You’ll need Node.js 22.12 or later, npm, and a MongoDB deployment that support
    npm ci
    ```
 
-2. Set `MONGODB_URI` and `MONGODB_DB_NAME` in `server/.env`. Here’s an example for a local replica set named `rs0`.
+2. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` (local replica set or MongoDB Atlas URI) and optionally `MONGODB_DB_NAME`.
 
    ```dotenv
    MONGODB_URI=mongodb://127.0.0.1:27017/?replicaSet=rs0
    MONGODB_DB_NAME=facultyconnect_dev
+   SESSION_SECRET=facultyconnect-dev-session-secret-change-me
+   PORT=5000
+   NODE_ENV=development
    ```
 
-   Add a private `SESSION_SECRET` to keep sessions valid across local server restarts. Without one, the server generates a new secret on each start. Do not commit `server/.env`. If you’re starting with an empty database, prepare the [sample accounts](#local-sample-accounts) before continuing.
+   Do not commit `server/.env`. If you’re starting with an empty database, prepare the [sample accounts](#local-sample-accounts) before continuing.
 
 3. Start the app.
 
@@ -128,21 +132,16 @@ You’ll need Node.js 22.12 or later, npm, and a MongoDB deployment that support
 
 #### Environment variables
 
-The server loads `server/.env` locally. Configure these values in the hosting provider for deployment instead of committing secrets.
-
 | Variable | Purpose and default |
 | --- | --- |
-| `MONGODB_URI` | MongoDB connection URI. Use a transaction-capable local replica set or cluster. |
-| `MONGODB_DB_NAME` | Database to use. If omitted, the server uses `facultyconnect_test`; test mode always selects that name on the configured host. |
-| `SESSION_SECRET` | Signs sessions. Production requires at least 32 UTF-8 bytes after trimming; use a unique, randomly generated secret. |
-| `NODE_ENV` | Selects production behavior when set to `production`; the development command sets `development`. |
-| `PORT` | Server port; defaults to `5000`. The host can provide this automatically. |
-| `TRUST_PROXY_HOPS` | Number of trusted proxy hops; defaults to `1` in production and disabled otherwise. Set it to match the hosting proxy. |
-| `TZ` | Server timezone; the Render Blueprint uses `Asia/Manila`. |
-| `SEED_PASSWORD_HASH_FILE` | Optional path to the private sample-account hash file for an empty database. Otherwise the server looks for the Render secret file, then the local hash file described below. |
-| `BACKEND_LOG_TOKEN` | Optional token for protected backend activity access. |
+| `MONGODB_URI` | Required. MongoDB connection URI for a transaction-capable replica set or Atlas cluster. |
+| `MONGODB_DB_NAME` | Optional. Database name; defaults to `facultyconnect_test` (always used by `npm run dev:test`). |
+| `SESSION_SECRET` | Optional in development. Signs `fc.sid` cookies and invalidates old sessions on password change. Loaded from `server/.env` (or the shell) locally; if omitted or blank, a random secret is generated on each startup. Production requires at least 32 UTF-8 bytes (auto-generated on Render via `render.yaml`). |
+| `PORT` | Optional. Express server port; defaults to `5000` (`5001` in `npm run dev:test`). |
+| `NODE_ENV` | Optional. `npm run dev` sets `development` and `npm run dev:test` sets `test`. Keep `development` or unset for local `npm start`. |
+| `SEED_PASSWORD_HASH_FILE` | Optional. Custom path to the sample-account hash file; omit to use `server/data/.seed-password-hashes.json` (do not leave blank). |
 
-For local Vite configuration, `VITE_CLIENT_PORT` defaults to `3000`, `VITE_API_PREFIX` to `/api`, and `VITE_API_TARGET` to `http://localhost:5000`. The client uses `VITE_API_BASE_URL` or `/api` during development; if changing the proxy prefix, set the client base URL to match. The standard production build uses the same-origin `/api` path; static and Render build modes can use `VITE_API_BASE_URL` or the API prefix. Never put secrets in `VITE_` variables: client build values can be exposed to browsers.
+Client overrides (`client/.env.example`) are optional—Vite defaults to port `3000` and proxies `/api` to `http://localhost:5000` (ports `3001` and `5001` in test mode). Never put secrets in `VITE_` variables.
 
 ### Serve the built app locally
 
@@ -153,35 +152,32 @@ npm run build
 npm start
 ```
 
-Open [FacultyConnect on port 5000](http://localhost:5000).
+Keep `NODE_ENV=development` or unset in `server/.env` when testing over local HTTP. Open [FacultyConnect on port 5000](http://localhost:5000).
 
 ### Deployment
 
-The project adopted separate frontend and backend components to meet the course’s architecture requirement. The initial Phase 3 setup served both the built React app and `/api` from one Express service on Render. The Phase 3 release published the React frontend to Vercel and kept the Express service on Render.
-
-Vercel builds the app from `client/` and forwards requests under `/api` to Render. The rewrite keeps sign-in and session requests on the app’s origin, so the browser sends the session cookie there. Express handles authentication and stores session data in MongoDB. [Vercel configuration](client/vercel.json)
-
-Render deployed the `Phase-3` branch as a Node.js web service. Express stays running to handle requests and expire pending consultations on schedule. The Render Blueprint builds the app, starts Express with `npm start`, and uses `/api/session` as the health check. Express can also serve the frontend when the client build is present. [Render Blueprint](render.yaml)
-
-For a Render deployment, configure `MONGODB_URI` as a secret and choose the intended `MONGODB_DB_NAME`. The Blueprint sets `NODE_ENV`, `TZ`, and `TRUST_PROXY_HOPS`, and generates `SESSION_SECRET`; keep the secret stable across restarts. For a new empty database, provide the seed hash file as a Render secret file at `/etc/secrets/seed-password-hashes.json`, or set `SEED_PASSWORD_HASH_FILE` to its private path. Startup can seed data, so verify the database target before starting the service.
-
-For the Vercel frontend, set the project root to `client/` and ensure the `/api` destination in `client/vercel.json` points to the intended Render service. The standard production build uses `/api`, so it does not need a separate API URL environment variable. Redeploy after changing build settings or the rewrite.
-
-The release used a fresh MongoDB database and kept the previous database available for rollback. On first startup, the seed inserted the sample accounts and related records in one transaction so they would commit together. [Startup seeding](server/data/seed.js)
+- **Render.** The initial Phase 3 deployment ran the React build and Express API on one Render web service. Render deployed the `Phase-3` branch, built the app, started Express with `npm start`, and checked health at `/api/session`. [Render Blueprint](render.yaml)
+- **Vercel.** The Phase 3 release moved the React frontend to Vercel and kept Express on Render. Vercel built from `client/` and forwarded `/api` requests to Render through a rewrite, keeping session requests on the frontend origin. [Vercel configuration](client/vercel.json)
+- **MongoDB.** The release pointed Render at a fresh database and kept the previous database available for rollback. On first startup, Express seeded the sample accounts and related records in one transaction. [Startup seeding](server/data/seed.js)
 
 ### Local sample accounts
 
-On first startup with an empty database, Express loads the sample records. Save a private JSON file at `server/data/.seed-password-hashes.json` first. It needs one separately salted bcrypt hash at cost 10 for each student and faculty ID. [Sample records](server/data/initialData.json)
+Express checks the configured MongoDB database at startup. If it finds any users, course sections, slots, appointments, or schedules, it skips seeding and leaves those records intact. Otherwise it loads the sample records in one transaction, which requires a MongoDB replica set or another transaction-capable deployment. [Sample records](server/data/initialData.json)
+
+Before starting the server against a fresh local database, generate the private hash file below. It must contain exactly one separately salted bcrypt cost-10 hash for each sample faculty and student ID. A missing or invalid file stops startup when seeding is required.
 
 <details>
 <summary>Generate local sample credentials</summary>
 
-Run `node` from the repository root and enter the following code in the Node.js prompt. It creates the hash file and prints a password for your local sample accounts.
+After running `npm ci`, run `node` from the repository root and paste the code below. It creates `server/data/.seed-password-hashes.json` and prints the shared password for the local sample accounts. If the file already exists, the command leaves it in place. Use the password that was generated for that file.
 
 ```js
 const { writeFileSync } = require('node:fs');
 const { randomBytes } = require('node:crypto');
-const { hashSync } = require('bcryptjs');
+const { createRequire } = require('node:module');
+const { resolve } = require('node:path');
+const requireFromServer = createRequire(resolve('server/package.json'));
+const { hashSync } = requireFromServer('bcryptjs');
 const fixtures = require('./server/data/initialData.json');
 const password = randomBytes(18).toString('base64url');
 const users = fixtures.initialFaculty.concat(fixtures.initialStudents);
@@ -192,7 +188,7 @@ writeFileSync(file, JSON.stringify(hashes), { flag: 'wx' });
 console.log(password);
 ```
 
-Enter `.exit` to close the prompt. After seeding, sign in with an email from the sample records and the generated password.
+Enter `.exit` to close the prompt, then run `npm run dev`. After seeding, sign in with a sample email from `server/data/initialData.json` and the generated password.
 
 </details>
 
@@ -201,17 +197,10 @@ Enter `.exit` to close the prompt. After seeding, sign in with an email from the
 Run these commands from the repository root.
 
 * `npm run dev` starts Vite on port 3000 and Express on port 5000.
-* `npm run dev:test` starts Vite on port 3001 and Express on port 5001. It uses the `facultyconnect_test` database on your configured MongoDB host. Use a disposable local instance or a dedicated test host.
+* `npm run dev:test` starts Vite on port 3001 and Express on port 5001 using `facultyconnect_test`.
 * `npm run lint` runs the code checks.
-* `npm run build` runs the checks and builds the app in `client/dist/`.
-* `npm start` starts Express and serves the built app if it’s available.
-
-Run an individual workspace command when you only need one part of the app.
-
-* `npm run dev --workspace client` starts Vite.
-* `npm run dev --workspace server` starts Express.
-* `npm run build:static --workspace client` builds a single HTML file in `client/dist-static/`. Sign-in and booking still need the Express server.
-* `npm run preview --workspace client` previews the built frontend.
+* `npm run build` runs `npm run lint` and builds the client in `client/dist/`.
+* `npm start` starts Express and serves `client/dist/` if present.
 
 <!-- TEAM MEMBERS -->
 ## Team members

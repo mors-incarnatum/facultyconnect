@@ -439,13 +439,13 @@ async function loadSlotsForWorkspace(eligibleFacultyIds, mySlotIds) {
                 { facultyId: { $in: eligibleFacultyIds } },
                 { id: { $in: mySlotIds } }
             ]
-        }, '-_id -__v');
+        }, '-_id -__v', { lean: true });
     }
     if (eligibleFacultyIds.length) {
-        return await db.findMany(Slot, { facultyId: { $in: eligibleFacultyIds } }, '-_id -__v');
+        return await db.findMany(Slot, { facultyId: { $in: eligibleFacultyIds } }, '-_id -__v', { lean: true });
     }
     if (mySlotIds.length) {
-        return await db.findMany(Slot, { id: { $in: mySlotIds } }, '-_id -__v');
+        return await db.findMany(Slot, { id: { $in: mySlotIds } }, '-_id -__v', { lean: true });
     }
     return [];
 }

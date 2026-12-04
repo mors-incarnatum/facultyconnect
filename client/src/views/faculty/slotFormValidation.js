@@ -27,7 +27,7 @@ function shouldReportCutoff({ errors, form, now, isNew }) {
     if (errors.date) {
         return false;
     }
-    if (!TIME_PATTERN.test(form.start || '')) {
+    if (!isValidTime(form.start)) {
         return false;
     }
     if (!(now instanceof Date)) {
